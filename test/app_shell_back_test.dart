@@ -63,7 +63,7 @@ void main() {
     await select(tester, ShellDomain.activity);
 
     await back(tester);
-    expect(find.text('screen Health'), findsOneWidget);
+    expect(find.text('screen Trends'), findsOneWidget);
     expect(exited(), isFalse);
     await back(tester);
     expect(find.text('screen Today'), findsOneWidget);
@@ -104,7 +104,7 @@ void main() {
       await select(tester, ShellDomain.activity);
     }
     await back(tester);
-    expect(find.text('screen Health'), findsOneWidget);
+    expect(find.text('screen Trends'), findsOneWidget);
     await back(tester);
     expect(find.text('screen Today'), findsOneWidget);
     expect(exited(), isFalse);
@@ -120,7 +120,7 @@ void main() {
     await select(tester, ShellDomain.today);
     await select(tester, ShellDomain.activity);
     await back(tester);
-    expect(find.text('screen Health'), findsOneWidget);
+    expect(find.text('screen Trends'), findsOneWidget);
     await back(tester);
     expect(find.text('screen Today'), findsOneWidget);
     expect(exited(), isFalse);
@@ -135,7 +135,7 @@ void main() {
     await select(tester, ShellDomain.health);
     await select(tester, ShellDomain.today);
     await back(tester);
-    expect(find.text('screen Health'), findsOneWidget);
+    expect(find.text('screen Trends'), findsOneWidget);
     await back(tester);
     expect(find.text('screen Today'), findsOneWidget);
     expect(exited(), isFalse);
@@ -161,7 +161,7 @@ void main() {
   ) async {
     await mount(tester);
     await select(tester, ShellDomain.health);
-    final context = tester.element(find.text('screen Health'));
+    final context = tester.element(find.text('screen Trends'));
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const Scaffold(body: Text('detail screen')),
@@ -171,7 +171,7 @@ void main() {
 
     await back(tester);
     expect(find.text('detail screen'), findsNothing);
-    expect(find.text('screen Health'), findsOneWidget);
+    expect(find.text('screen Trends'), findsOneWidget);
     expect(exited(), isFalse);
     await back(tester);
     expect(find.text('screen Today'), findsOneWidget);
@@ -181,14 +181,14 @@ void main() {
     await mount(tester);
     await select(tester, ShellDomain.health);
     showDialog<void>(
-      context: tester.element(find.text('screen Health')),
+      context: tester.element(find.text('screen Trends')),
       builder: (_) => const AlertDialog(content: Text('dialog')),
     );
     await tester.pumpAndSettle();
 
     await back(tester);
     expect(find.text('dialog'), findsNothing);
-    expect(find.text('screen Health'), findsOneWidget);
+    expect(find.text('screen Trends'), findsOneWidget);
     expect(exited(), isFalse);
     await back(tester);
     expect(find.text('screen Today'), findsOneWidget);
@@ -229,8 +229,8 @@ void main() {
 
       selection.value = ShellDomain.activity;
       await tester.pumpAndSettle();
-      expect(find.text('screen Activity'), findsOneWidget);
-      await tester.tap(find.text('increment Activity'));
+      expect(find.text('screen Workout'), findsOneWidget);
+      await tester.tap(find.text('increment Workout'));
       await tester.pump();
 
       selection.value = ShellDomain.today;
@@ -238,7 +238,7 @@ void main() {
       expect(find.text('Today count 1'), findsOneWidget);
       selection.value = ShellDomain.activity;
       await tester.pumpAndSettle();
-      expect(find.text('Activity count 1'), findsOneWidget);
+      expect(find.text('Workout count 1'), findsOneWidget);
     },
   );
 
@@ -268,18 +268,18 @@ void main() {
     // after the frame rather than during the build.
     await tester.pumpWidget(shell(second));
     await tester.pumpAndSettle();
-    expect(find.text('screen Activity'), findsOneWidget);
+    expect(find.text('screen Workout'), findsOneWidget);
     expect(notified, [ShellDomain.activity]);
 
     // The old notifier must no longer drive the shell.
     first.value = ShellDomain.health;
     await tester.pumpAndSettle();
-    expect(find.text('screen Activity'), findsOneWidget);
+    expect(find.text('screen Workout'), findsOneWidget);
 
     // Removing the notifier entirely must not throw.
     await tester.pumpWidget(shell(null));
     await tester.pumpAndSettle();
-    expect(find.text('screen Activity'), findsOneWidget);
+    expect(find.text('screen Workout'), findsOneWidget);
   });
 
   testWidgets('a deferred selection is discarded when the notifier moves on', (
@@ -313,7 +313,7 @@ void main() {
     );
     await tester.pumpWidget(shell(second));
     await tester.pumpAndSettle();
-    expect(find.text('screen Health'), findsOneWidget);
+    expect(find.text('screen Trends'), findsOneWidget);
     expect(notified, isNot(contains(ShellDomain.activity)));
     expect(notified, contains(ShellDomain.health));
   });

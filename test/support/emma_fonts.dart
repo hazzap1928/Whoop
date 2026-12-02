@@ -3,7 +3,6 @@
 // instead of the harness's one-em block face. Call alongside the Manrope
 // loader in setUpAll.
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 

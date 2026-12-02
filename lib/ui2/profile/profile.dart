@@ -20,6 +20,10 @@ import '../ui2.dart';
 import '../guides/guide_catalogue.dart' show bandGenerationOf;
 import '../guides/help_screen.dart' show HelpScreen;
 import '../screens/home_screen.dart' show deviceBatteryOf;
+import '../../ai/briefing.dart' show currentBriefingPeriod;
+import '../screens/ai_briefing.dart' show AiBriefingScreen;
+import '../screens/coach.dart' show CoachScreen, CoachSetup, coachReady;
+import '../screens/day_timeline.dart' show DayTimelineScreen;
 import '../../l10n/display_text.dart';
 import 'connected_apps.dart';
 import 'data.dart';
@@ -145,9 +149,12 @@ Widget settingsGroup(BuildContext c, String title, List<Widget> rows) {
 Future<void> goto(BuildContext c, Widget w) =>
     Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => w));
 
-/// The one way into the profile stack. [ProfileAvatar] calls this — profile
-/// is a pushed route, never a tab.
-void openProfile(BuildContext c) => goto(c, const ProfileHome());
+/// The one way into the profile stack. [ProfileAvatar] calls this. Profile is
+/// the Me tab now, so inside the shell this switches tabs; with no shell above
+/// (a pushed route, a golden) it pushes the screen as before.
+void openProfile(BuildContext c) {
+  if (!AppShell.select(c, ShellDomain.me)) goto(c, const ProfileHome());
+}
 
 /// The way into Profile, in the top-right of every tab. It used to be a gear
 /// on Home only, so four tabs out of five had no road to devices, battery,
@@ -274,7 +281,9 @@ class ProfileStats {
 }
 
 class ProfileHome extends StatefulWidget {
-  const ProfileHome({super.key});
+  /// True when this is the Me tab: no back chevron, a tab title instead.
+  final bool asTab;
+  const ProfileHome({super.key, this.asTab = false});
 
   @override
   State<ProfileHome> createState() => _ProfileHomeState();
@@ -319,6 +328,12 @@ class _ProfileHomeState extends State<ProfileHome> {
         future: _stats,
         builder: (c, snap) => ProfileHomeView(
           stats: snap.data,
+          asTab: widget.asTab,
+          onCoachChat: () => _open(
+              c, coachReady(c) ? const CoachScreen() : const CoachSetup()),
+          onBriefing: () => _open(c,
+              AiBriefingScreen(period: currentBriefingPeriod(DateTime.now()))),
+          onBreakdown: () => _open(c, const DayTimelineScreen()),
           onDevices: () => _open(c, const MyDevices()),
           onSettings: () => _open(c, const MoreSettings()),
           onExport: () => _open(c, const DataScreen()),
@@ -335,9 +350,20 @@ class ProfileHomeView extends StatelessWidget {
   final ProfileStats? stats;
   final VoidCallback? onDevices, onSettings, onExport, onEdit, onCoach, onHelp;
 
+  /// The doors that used to sit on Today (the coach chip, the briefing row and
+  /// "Breakdown of your day"). Null hides the row.
+  final VoidCallback? onCoachChat, onBriefing, onBreakdown;
+
+  /// Rendered as the Me tab: a title, no back chevron.
+  final bool asTab;
+
   const ProfileHomeView(
       {super.key,
       this.stats,
+      this.asTab = false,
+      this.onCoachChat,
+      this.onBriefing,
+      this.onBreakdown,
       this.onDevices,
       this.onCoach,
       this.onSettings,
@@ -357,7 +383,9 @@ class ProfileHomeView extends StatelessWidget {
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: S.x4),
-            child: NavBar(l?.profileTitle ?? 'Profile'),
+            child: asTab
+                ? ScreenTitle(ShellDomain.me.title(c))
+                : NavBar(l?.profileTitle ?? 'Profile'),
           ),
           Expanded(
             child: ListView(
@@ -409,6 +437,28 @@ class ProfileHomeView extends StatelessWidget {
                       sub: _languageLabel(c, c.watch<LocaleController>().code),
                       onTap: () => _pickLanguage(c))),
                 ]),
+                // Moved off Today in the EmmaFit layout, kept one tap away.
+                if (onCoachChat != null ||
+                    onBriefing != null ||
+                    onBreakdown != null)
+                  settingsGroup(c, l?.tabToday ?? 'Today', [
+                    if (onBriefing != null)
+                      SetRow(LucideIcons.sparkles, C.accent,
+                          l?.homeBriefingTitle ?? 'Briefing',
+                          onTap: onBriefing),
+                    if (onCoachChat != null)
+                      Builder(builder: (c) => SetRow(
+                          LucideIcons.messageCircle, C.accent,
+                          coachReady(c)
+                              ? (l?.homeAskCoach ?? 'Ask the coach')
+                              : (l?.homeCoachSetUpChip ?? 'Set up the coach'),
+                          onTap: onCoachChat)),
+                    if (onBreakdown != null)
+                      SetRow(LucideIcons.chartGantt, C.sleep,
+                          l?.homeBreakdownTitle ?? 'Breakdown of your day',
+                          sub: l?.homeBreakdownSubtitle ?? 'Hour by hour',
+                          onTap: onBreakdown),
+                  ]),
                 settingsGroup(c, l?.profileYourDataGroup ?? 'Your data', [
                   SetRow(LucideIcons.database, C.green,
                       l?.profileStorage ?? 'Storage',

@@ -519,8 +519,8 @@ ShellDomain domainForRoute(String route) => switch (routePath(route)) {
       // live session bar with its finish control is pinned to the shell there
       // — so screenForRoute stays null for it.
       kRouteWorkoutIdle => ShellDomain.activity,
-      // Battery and band alerts. Profile is pushed over Today.
-      kRouteProfile => ShellDomain.today,
+      // Battery and band alerts. Profile is the Me tab now.
+      kRouteProfile => ShellDomain.me,
       // The alarm safety notifications and the alarm-fired note: the alarm
       // lives on the Sleep tab now.
       kRouteAlarm => ShellDomain.sleep,
@@ -565,8 +565,9 @@ Widget? screenForRoute(String route) => switch (routePath(route)) {
       kRouteDetectedActivities => DetectedActivitiesScreen(focusId: routeId(route)),
       kRouteWorkoutSuggestion =>
         WorkoutSuggestionScreen(focusId: routeId(route)),
-      // Battery, band and sources all live behind this one.
-      kRouteProfile => const ProfileHome(),
+      // Battery, band and sources all live behind this one. It is the Me tab
+      // itself now, so the tab is the destination and nothing is pushed.
+      kRouteProfile => null,
       // The alarm safety notifications land where either can actually be
       // fixed — the schedule itself.
       kRouteAlarm => const AlarmScreen(),
@@ -729,6 +730,7 @@ class _ShellState extends State<AppMainShell> implements GuideShellLink {
         ShellDomain.sleep => const SleepTab(),
         ShellDomain.activity => const WorkoutScreen(),
         ShellDomain.health => const HealthScreen(),
+        ShellDomain.me => const ProfileHome(asTab: true),
       },
     );
   }

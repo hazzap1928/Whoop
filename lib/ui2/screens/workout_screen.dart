@@ -22,6 +22,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/db.dart';
+import '../../data/local_repository.dart' show LocalRepository;
 import '../../gps/gps_source.dart';
 import '../../gps/ghost_math.dart' show ghostUnusableReason;
 import '../../gps/route_math.dart' show totalDistanceMeters;
@@ -51,7 +52,7 @@ import '../grammar.dart';
 import '../guides/help_entry.dart';
 import '../revision.dart';
 import '../theme.dart';
-import '../../data/day_label.dart' show calendarDaysBetween;
+import '../../data/day_label.dart' show calendarDaysBetween, todayLabel;
 import 'log_workout.dart';
 import 'metric_detail.dart' show MetricDetail, detailLinkRow;
 import 'nutrition_screen.dart';
@@ -2246,33 +2247,7 @@ Future<_WorkoutData> _loadWorkoutData(AppState app) async {
       final rows = (await repo.getWorkouts(range: 'month'))['workouts'];
       if (rows is List) {
         for (final r in rows) {
-          if (r is! Map) continue;
-          final ts = (r['start_ts'] as num?)?.toInt();
-          if (ts == null) continue;
-          // An unknown type keeps its own name: a scored import is saved
-          // under the store's sport (`surfing`), which the catalogue may lack.
-          final a = activityByName(r['type'] as String?) ??
-              Activity(importedWorkoutTitle(r['type']), LucideIcons.activity,
-                  C.purple, Track.duration, 5.0);
-          past.add(_PastWorkout(
-            (r['id'] as String?) ?? '',
-            a,
-            DateTime.fromMillisecondsSinceEpoch(ts * 1000),
-            // duration_min is minutes; Motion.tick × 60 × n keeps the one
-            // Duration literal in theme.dart.
-            Motion.tick * 60 * ((r['duration_min'] as num?)?.toInt() ?? 0),
-            strain: (r['strain'] as num?)?.toDouble(),
-            calories: (r['calories'] as num?)?.round(),
-            // The session's mean over its own HR stream, computed by the repo
-            // — not the last sample anybody happened to see.
-            avgHr: (r['avg_hr'] as num?)?.round(),
-            maxHr: (r['max_hr'] as num?)?.toInt(),
-            hrr60: (r['hrr60'] as num?)?.round(),
-            vo2max: (r['vo2max_estimate'] as num?)?.toDouble(),
-            steps: (r['steps'] as num?)?.toInt(),
-            zoneMinutes: _decodeZoneMinutes(r['zone_min']),
-            private: r['private'] == true,
-          ));
+          if (_pastFromRow(r) case final w?) past.add(w);
         }
       }
     }
@@ -2429,4 +2404,71 @@ Future<_WorkoutData> _loadWorkoutData(AppState app) async {
       suggestions: await activeSuggestions(repo),
       importedLast: await lastImportAt(HealthImport.workouts),
     );
+}
+
+/// One `getWorkouts` row → the list's model, or null for a row with no start.
+/// Shared by the Workout tab's history and Today's Workouts list.
+_PastWorkout? _pastFromRow(Object? r) {
+  if (r is! Map) return null;
+  final ts = (r['start_ts'] as num?)?.toInt();
+  if (ts == null) return null;
+  // An unknown type keeps its own name: a scored import is saved
+  // under the store's sport (`surfing`), which the catalogue may lack.
+  final a = activityByName(r['type'] as String?) ??
+      Activity(importedWorkoutTitle(r['type']), LucideIcons.activity,
+          C.purple, Track.duration, 5.0);
+  return _PastWorkout(
+    (r['id'] as String?) ?? '',
+    a,
+    DateTime.fromMillisecondsSinceEpoch(ts * 1000),
+    // duration_min is minutes; Motion.tick × 60 × n keeps the one
+    // Duration literal in theme.dart.
+    Motion.tick * 60 * ((r['duration_min'] as num?)?.toInt() ?? 0),
+    strain: (r['strain'] as num?)?.toDouble(),
+    calories: (r['calories'] as num?)?.round(),
+    // The session's mean over its own HR stream, computed by the repo
+    // — not the last sample anybody happened to see.
+    avgHr: (r['avg_hr'] as num?)?.round(),
+    maxHr: (r['max_hr'] as num?)?.toInt(),
+    hrr60: (r['hrr60'] as num?)?.round(),
+    vo2max: (r['vo2max_estimate'] as num?)?.toDouble(),
+    steps: (r['steps'] as num?)?.toInt(),
+    zoneMinutes: _decodeZoneMinutes(r['zone_min']),
+    private: r['private'] == true,
+  );
+}
+
+/// A band-recorded session from today, as Today's Workouts list shows it. A
+/// thin public face over the Workout tab's own row model, so Today parses and
+/// opens a session exactly the way the history list does.
+class TodayWorkout {
+  final _PastWorkout _w;
+  const TodayWorkout._(this._w);
+  Activity get activity => _w.activity;
+  DateTime get start => _w.start;
+  Duration get duration => _w.duration;
+  double? get strain => _w.strain;
+}
+
+/// Today's saved sessions, oldest first.
+Future<List<TodayWorkout>> loadTodaysWorkouts(LocalRepository repo,
+    {DateTime? now}) async {
+  final today = todayLabel(now);
+  final rows = (await repo.getWorkouts(range: 'month'))['workouts'];
+  final out = <TodayWorkout>[
+    if (rows is List)
+      for (final r in rows)
+        if (_pastFromRow(r) case final w?)
+          if (todayLabel(w.start) == today) TodayWorkout._(w),
+  ]..sort((a, b) => a.start.compareTo(b.start));
+  return out;
+}
+
+/// Open [w]'s summary, read in full the way the history row reads it.
+Future<void> openTodayWorkout(BuildContext c, TodayWorkout w,
+    {double? weightKg}) async {
+  final nav = Navigator.of(c);
+  final r = await _detailOf(c.read<AppState>(), w._w);
+  await nav.push(MaterialPageRoute(
+      builder: (_) => ActivitySummary(r, weightKg: weightKg)));
 }

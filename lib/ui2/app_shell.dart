@@ -1,11 +1,11 @@
-// The four-tab shell.
+// The five-tab shell (EmmaFit).
 //
-// Today · Sleep · Activity · Health. Stable: the contents personalise, the
-// mental map does not. Each domain owns an accent, so colour tells you where
-// you are before the label does. Profile is not a tab; every tab's header
-// carries the avatar into it.
+// Today · Sleep · Workout · Trends · Me. Stable: the contents personalise, the
+// mental map does not. Workout is the Activity domain and Trends the Health
+// domain under their EmmaFit names; Me is the profile, which used to be a
+// pushed route behind the avatar and is now a tab (the avatar switches to it).
 //
-// There is no fifth tab, and the type system is what says so — [ShellDomain]
+// There is no sixth tab, and the type system is what says so — [ShellDomain]
 // is a closed enum and [AppShell] takes a builder keyed by it, so "just add a
 // tab for X" is a change to this file with a reviewer attached, not something
 // a screen can do on its own. Anything that feels like another destination is
@@ -18,12 +18,15 @@ import '../l10n/app_localizations.dart';
 import 'grammar.dart';
 import 'theme.dart';
 
-/// The four primary destinations, in bar order.
+/// The five primary destinations, in bar order. The enum NAMES are persisted
+/// (tab index) and used by deep links and guides, so `activity` and `health`
+/// keep their names; only their labels and icons changed.
 enum ShellDomain {
-  today('Today', LucideIcons.house, C.domHome),
+  today('Today', LucideIcons.circleDot, C.domHome),
   sleep('Sleep', LucideIcons.moon, C.domSleep),
-  activity('Activity', LucideIcons.dumbbell, C.domMove),
-  health('Health', LucideIcons.heartPulse, C.domHealth);
+  activity('Workout', LucideIcons.circlePlay, C.domMove),
+  health('Trends', LucideIcons.trendingUp, C.domHealth),
+  me('Me', LucideIcons.user, C.accent);
 
   const ShellDomain(this.label, this.icon, this.accent);
 
@@ -37,8 +40,12 @@ enum ShellDomain {
     return switch (this) {
           ShellDomain.today => l?.tabToday,
           ShellDomain.sleep => l?.tabSleep,
-          ShellDomain.activity => l?.tabActivity,
-          ShellDomain.health => l?.tabHealth,
+          ShellDomain.activity => l?.tabWorkout,
+          ShellDomain.health => l?.healthTabTrends,
+          // "Me" has no catalogue entry of its own; English says Me, every
+          // other language uses its existing word for Profile.
+          ShellDomain.me =>
+            (l == null || l.localeName.startsWith('en')) ? null : l.profileTitle,
         } ??
         label;
   }
@@ -88,6 +95,15 @@ class AppShell extends StatefulWidget {
 
   @override
   State<AppShell> createState() => _AppShellState();
+
+  /// Switch the enclosing shell to [d]. False when there is no shell above
+  /// [c] (a pushed route, a golden), so the caller can fall back.
+  static bool select(BuildContext c, ShellDomain d) {
+    final s = c.findAncestorStateOfType<_AppShellState>();
+    if (s == null) return false;
+    s._select(d);
+    return true;
+  }
 }
 
 class _AppShellState extends State<AppShell> {
@@ -223,8 +239,8 @@ class _TabBar extends StatelessWidget {
     final p = P.of(c);
     return Container(
       decoration: BoxDecoration(
-        color: p.card,
-        border: Border(top: BorderSide(color: p.line)),
+        color: p.nav,
+        border: Border(top: BorderSide(color: p.navLine)),
       ),
       child: SafeArea(
         top: false,
@@ -258,7 +274,8 @@ class _Tab extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
-    final ink = on ? p.on(domain.accent) : p.ink3;
+    // One accent for every selected tab (EmmaFit): blush, not the domain's.
+    final ink = on ? p.navActive : p.ink3;
     final label = domain.title(c);
     return Semantics(
       selected: on,
@@ -270,17 +287,9 @@ class _Tab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-            AnimatedContainer(
-              duration: motion(c, Motion.base),
-              padding: EdgeInsets.symmetric(
-                horizontal: on ? S.x3 : 0,
-                vertical: S.x1,
-              ),
-              decoration: BoxDecoration(
-                color: on ? p.wash(domain.accent) : const Color(0x00000000),
-                borderRadius: R.rPill,
-              ),
-              child: Icon(domain.icon, size: 20, color: ink),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: S.x1),
+              child: Icon(domain.icon, size: 22, color: ink),
             ),
               const SizedBox(height: 3),
               Text(

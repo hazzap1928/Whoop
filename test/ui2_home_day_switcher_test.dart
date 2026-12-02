@@ -63,6 +63,12 @@ class _Repo extends LocalRepository {
       {'has_sleep': true, 'duration_min': 250};
 }
 
+/// Fold the day switcher out from behind Today's date.
+Future<void> _openDays(WidgetTester t) async {
+  await t.tap(find.byKey(TodayHeader.dateKey));
+  await _settle(t);
+}
+
 Future<void> _settle(WidgetTester t, {int n = 40}) async {
   for (var i = 0; i < n; i++) {
     await t.pump(const Duration(milliseconds: 20));
@@ -119,8 +125,11 @@ void main() {
     await _settle(t);
 
     // Today's own readiness ring is showing (its number is real Text, not
-    // canvas-painted), and so is the stepper.
-    expect(find.text('70'), findsOneWidget);
+    // canvas-painted). The stepper is folded behind the date until tapped.
+    expect(find.text('70%'), findsOneWidget);
+    expect(find.bySemanticsLabel('Previous day'), findsNothing);
+    await t.tap(find.byKey(TodayHeader.dateKey));
+    await _settle(t);
     expect(find.bySemanticsLabel('Previous day'), findsOneWidget);
     // The newest day: forward is a dead arrow.
     expect(find.bySemanticsLabel('Next day'), findsOneWidget);
@@ -131,13 +140,13 @@ void main() {
     // Yesterday's readiness (42, off getDayOverview) replaced today's (70) —
     // proof the screen actually reloaded through `HomeData.loadForDay`
     // rather than just relabelling the same data.
-    expect(find.text('70'), findsNothing);
-    expect(find.text('42'), findsOneWidget);
+    expect(find.text('70%'), findsNothing);
+    expect(find.text('42%'), findsOneWidget);
 
     // Stepping forward again returns to today's own number.
     await t.tap(find.bySemanticsLabel('Next day'));
     await _settle(t);
-    expect(find.text('70'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
   });
 
   test('a past day is kept only for a short absence on the same day', () {
@@ -195,13 +204,14 @@ void main() {
       ),
     ));
     await _settle(t);
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
-    expect(find.text('42'), findsOneWidget);
+    expect(find.text('42%'), findsOneWidget);
 
     _background(t, clock, const Duration(minutes: 2));
     await _settle(t);
-    expect(find.text('42'), findsOneWidget);
+    expect(find.text('42%'), findsOneWidget);
     expect(find.text('Back to today'), findsOneWidget);
   });
 
@@ -220,13 +230,14 @@ void main() {
       ),
     ));
     await _settle(t);
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
-    expect(find.text('42'), findsOneWidget);
+    expect(find.text('42%'), findsOneWidget);
 
     _background(t, clock, const Duration(minutes: 2));
     await _settle(t);
-    expect(find.text('70'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
     expect(find.text('Back to today'), findsNothing);
   });
 
@@ -244,11 +255,11 @@ void main() {
       ),
     ));
     await _settle(t);
-    expect(find.text('70'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
 
     _background(t, clock, const Duration(minutes: 2));
     await _settle(t);
-    expect(find.text('70'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
     expect(find.text('Back to today'), findsNothing);
   });
 
@@ -269,20 +280,21 @@ void main() {
       ),
     ));
     await _settle(t);
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
-    expect(find.text('42'), findsOneWidget);
+    expect(find.text('42%'), findsOneWidget);
 
     // A glance at Control Center only makes the app inactive: stay put.
     _lifecycle(t, const [AppLifecycleState.inactive, AppLifecycleState.resumed]);
     await _settle(t);
-    expect(find.text('42'), findsOneWidget);
+    expect(find.text('42%'), findsOneWidget);
 
     // Away for half an hour: today, and no "Back to today".
     _background(t, clock, kHomeKeepDayAway);
     await _settle(t);
-    expect(find.text('70'), findsOneWidget);
-    expect(find.text('42'), findsNothing);
+    expect(find.text('70%'), findsOneWidget);
+    expect(find.text('42%'), findsNothing);
     expect(find.text('Back to today'), findsNothing);
   });
 
@@ -302,17 +314,18 @@ void main() {
       ),
     ));
     await _settle(t);
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
-    expect(find.text('42'), findsOneWidget);
+    expect(find.text('42%'), findsOneWidget);
 
     repo.failToday = true;
     final clock = _Clock();
     _background(t, clock, const Duration(hours: 8));
     await t.pump();
-    expect(find.text('42'), findsNothing);
+    expect(find.text('42%'), findsNothing);
     await _settle(t);
-    expect(find.text('42'), findsNothing);
+    expect(find.text('42%'), findsNothing);
     expect(find.text('Today could not be read'), findsOneWidget);
   });
 
@@ -335,11 +348,12 @@ void main() {
       ),
     ));
     await _settle(t);
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
     await t.tap(find.text('Back to today'));
     await _settle(t);
-    expect(find.text('70'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
     // Stored as "today" (null), which is what the day ring opens on — a
     // pinned date would hand the detail screen today's label instead.
     t.widget<RingTrio>(find.byType(RingTrio)).onOpen!(HomeRingKind.sleep);
@@ -347,43 +361,12 @@ void main() {
     expect(t.widget<SleepDetail>(find.byType(SleepDetail)).day, isNull);
   });
 
-  testWidgets('on a past day the day breakdown opens THAT day', (t) async {
-    final app = AppState.forTesting();
-    addTearDown(app.dispose);
-    app.repo = _Repo();
-
-    // Providers above the app, so the pushed route can see them too.
-    await t.pumpWidget(MultiProvider(
-      providers: [
-        ChangeNotifierProvider<AppState>.value(value: app),
-        ChangeNotifierProvider<ThemeController>.value(
-            value: ThemeController.seed(
-                AppThemeChoice.light, Brightness.light)),
-      ],
-      child: MaterialApp(
-        theme: buildTheme(Brightness.light),
-        home: const Scaffold(body: HomeScreen(hour: 9)),
-      ),
-    ));
-    await _settle(t);
-    await t.tap(find.bySemanticsLabel('Previous day'));
-    await _settle(t);
-
-    final row = find.text('Breakdown of your day');
-    await t.scrollUntilVisible(row, 300,
-        scrollable: find.byType(Scrollable).first);
-    await t.tap(row);
-    await _settle(t);
-    expect(t.widget<DayTimelineScreen>(find.byType(DayTimelineScreen)).day,
-        _yesterday);
-  });
-
   // The glance tiles show the switcher's day, so the screen behind a tap has
   // to be that day too. They used to open the trend screen on today's window:
   // a past day's "2,500" steps landed on today's count.
   for (final (label, key) in [
+    // Resting HR left Today's tiles for the Health monitor sheet (today only).
     ('2,500', 'steps'),
-    ('60', 'resting_hr'),
     ('300', 'calories'),
   ]) {
     testWidgets('on a past day the $key tile opens THAT day', (t) async {
@@ -404,7 +387,8 @@ void main() {
         ),
       ));
       await _settle(t);
-      await t.tap(find.bySemanticsLabel('Previous day'));
+      await _openDays(t);
+    await t.tap(find.bySemanticsLabel('Previous day'));
       await _settle(t);
 
       final tile = find.text(label);
@@ -448,6 +432,7 @@ void main() {
       ),
     ));
     await _settle(t);
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
     await t.tap(find.bySemanticsLabel('Next day'));
@@ -487,6 +472,7 @@ void main() {
     ));
     await _settle(t);
 
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
 
@@ -512,6 +498,7 @@ void main() {
     await _settle(t);
 
     final l = AppLocalizations.of(t.element(find.byType(HomeScreen)))!;
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel(l.metricDetailPreviousDay));
     await _settle(t);
 
@@ -532,14 +519,15 @@ void main() {
       ),
     ));
     await _settle(t);
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
 
-    final title = find.text('Some of this day\'s data is missing');
-    await t.scrollUntilVisible(title, 300,
-        scrollable: find.byType(Scrollable).first);
-    expect(title, findsOneWidget);
+    // EmmaFit Today has no combined "data missing" card: an absent tile
+    // reads "—" in place. What must still hold is that a past day never
+    // speaks as today, and offers the way back.
     expect(find.text('Some of today\'s data is missing'), findsNothing);
+    expect(find.text('Back to today'), findsOneWidget);
   });
 
   testWidgets('a failed read still shows the alarm door', (t) async {
@@ -579,19 +567,20 @@ void main() {
       ),
     ));
     await _settle(t);
-    expect(find.text('70'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
 
+    await _openDays(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
 
-    expect(find.text('70'), findsNothing);
+    expect(find.text('70%'), findsNothing);
     expect(find.textContaining('could not be read'), findsOneWidget);
     expect(find.text('Today could not be read'), findsNothing);
 
     await t.ensureVisible(find.text('Back to today'));
     await t.tap(find.text('Back to today'));
     await _settle(t);
-    expect(find.text('70'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
     expect(find.textContaining('could not be read'), findsNothing);
   });
 

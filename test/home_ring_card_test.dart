@@ -148,8 +148,12 @@ List<String> _whyOrder(WidgetTester t) {
 /// The top-left of each ring's label. The rings must not move when rows come
 /// and go in the bottom slot (no layout shift above the slot).
 Map<String, Offset> _ringPos(WidgetTester t) => {
+      // Title case under a numbered ring, upper case in the big-text rows.
       for (final l in ['RECOVERY', 'STRAIN', 'SLEEP'])
-        l: t.getTopLeft(find.text(l).first),
+        l: t.getTopLeft(find
+            .byWidgetPredicate(
+                (w) => w is Text && (w.data ?? '').toUpperCase() == l)
+            .first),
     };
 
 Map<String, dynamic> _drv(String label, double c, String detail) =>
@@ -624,7 +628,11 @@ void main() {
         await _rings(t, slept(), w: 320, scale: 1.3, locale: Locale(lang));
         expect(t.takeException(), isNull);
         final caption = find.byWidgetPredicate((w) =>
-            w is Text && (w.data ?? '').contains('92') && !(w.data ?? '').contains(':'));
+            // The bare "92%" inside the ring is the figure, not the caption.
+            w is Text &&
+            (w.data ?? '').contains('92') &&
+            (w.data ?? '') != '92%' &&
+            !(w.data ?? '').contains(':'));
         expect(caption, findsOneWidget, reason: 'one caption carrying the 92%');
         final para = t.renderObject<RenderParagraph>(caption);
         expect(para.didExceedMaxLines, isFalse,

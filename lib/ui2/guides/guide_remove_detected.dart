@@ -31,7 +31,8 @@ Guide get removeDetectedGuide => Guide(
             node: GuideNode.today,
             target: _card,
             anchor: _card,
-            action: GuideAction.tap,
+            // Below the fold on the EmmaFit Today (under Workouts).
+            action: GuideAction.scrollThenTap,
             caption: GuideCopy.removeCaptionOpenDetected,
           ),
           GuideStep(

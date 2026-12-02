@@ -172,9 +172,11 @@ void main() {
       // pushed page of Activity now, so the tap pushes it.
       expect(screenForRoute(kRouteWater), isA<NutritionScreen>());
       expect((screenForRoute(kRouteWater)! as NutritionScreen).page, isTrue);
-      expect(domainForRoute('/profile'), ShellDomain.today);
-      expect(screenForRoute('/profile'), isA<ProfileHome>(),
+      // Profile is the Me tab (EmmaFit): the battery notification lands on
+      // the tab itself, which carries the band, and pushes nothing.
+      expect(domainForRoute('/profile'), ShellDomain.me,
           reason: 'the battery notification promises the band, not Today');
+      expect(screenForRoute('/profile'), isNull);
       expect(domainForRoute('/recap'), ShellDomain.health);
       // Unknown / retired routes must not crash a cold launch.
       expect(domainForRoute(''), ShellDomain.today);

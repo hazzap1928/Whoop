@@ -87,6 +87,20 @@ const _tooShort = <double?>[50, 51, 50];
 // gallery shows is a state the screen can actually produce. Hand-built ring
 // objects would drift from it the first time the mapping changed.
 
+/// The Health monitor's gallery sample: four readings in range, one above.
+final _galleryVitals = TodayVitals(ownNight: true, rows: [
+  VitalReading('resting_hr', 'Resting heart rate', LucideIcons.heart, 52, 'bpm',
+      const UsualRange(49, 55), (x) => '${x.round()}'),
+  VitalReading('hrv', 'HRV', LucideIcons.activity, 68, 'ms',
+      const UsualRange(55, 80), (x) => '${x.round()}'),
+  VitalReading('resp_rate', 'Respiratory rate', LucideIcons.wind, 14.6,
+      'br/min', const UsualRange(13.8, 15.4), (x) => x.toStringAsFixed(1)),
+  VitalReading('spo2', 'Blood oxygen', LucideIcons.droplet, null, '%', null,
+      (x) => '${x.round()}'),
+  VitalReading('skin_temp', 'Skin temperature', LucideIcons.thermometer, 1.9,
+      'SD', const UsualRange(-0.8, 0.9), (x) => x.toStringAsFixed(2)),
+]);
+
 /// All three measured. Sleep has a computed need behind it, so its ring has a
 /// denominator that is the user's own rather than the hardcoded 480.
 const _ringsMeasured = HomeData(
@@ -327,6 +341,47 @@ Map<String, Widget> componentCases() => {
       // The way into Profile from every tab's header. No AppState here, so
       // it draws the plain glyph rather than an initial.
       'profile_avatar': const ProfileAvatar(),
+      // ── EmmaFit Today ──
+      'today_header': TodayHeader(
+          name: 'Emma',
+          date: 'Thursday 3 December',
+          greeting: 'Good morning, Emma',
+          onAvatar: () {}),
+      'today_message': const TodayMessageCard(
+          "Steady recovery. A normal day suits you."),
+      'today_health_monitor':
+          HealthMonitorTile(_galleryVitals, onTap: () {}),
+      'today_stress_monitor': StressMonitorTile(
+          stress: const Metric(value: 41, confidence: .8),
+          band: const UsualRange(30, 55),
+          onTap: () {}),
+      'today_live_hr': LiveHeartRateRow(live: false, onTap: () {}),
+      'today_workouts': TodayWorkoutsSection(
+        workouts: const [],
+        detected: [
+          ActivitySuggestion(
+              id: 'gallery',
+              kind: ActivityKind.workout,
+              startTs: 1764748800,
+              endTs: 1764751200,
+              revision: 1,
+              details: const {'avg_bpm': 118}),
+        ],
+        moreToReview: 1,
+        target: 'Target strain 9.8–12.4',
+        onStart: () {},
+        onOpen: (_) {},
+        onLabel: (_, _) {},
+        onReview: (_) {},
+      ),
+      'today_steps_calories': const StepsCaloriesRow(
+          steps: Metric(value: 6240, confidence: 1),
+          calories: Metric(value: 1850, confidence: .7),
+          caloriesTotal: Metric.empty,
+          stepGoal: 10000),
+      'today_bedtime': const BedtimeAlarmCard(
+          bedtime: Metric(value: 1350, confidence: .7),
+          need: Metric(value: 465, confidence: .7)),
       // The stepper every single-day screen wears. Shot mid-history, where
       // both arrows are live and the middle opens the calendar — the state a
       // user spends all their time in once there is more than a week on disk.
