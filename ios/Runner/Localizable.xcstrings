@@ -185,140 +185,140 @@
         }
       }
     },
-    "Ask OpenStrap for today's recovery.": {
+    "Ask EmmaFit for today's recovery.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frag OpenStrap nach deiner heutigen Erholung."
+            "value": "Frag EmmaFit nach deiner heutigen Erholung."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta a OpenStrap por tu recuperación de hoy."
+            "value": "Pregunta a EmmaFit por tu recuperación de hoy."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demandez à OpenStrap votre récupération du jour."
+            "value": "Demandez à EmmaFit votre récupération du jour."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap से आज की रिकवरी पूछें।"
+            "value": "EmmaFit से आज की रिकवरी पूछें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Узнайте у OpenStrap сегодняшнее восстановление."
+            "value": "Узнайте у EmmaFit сегодняшнее восстановление."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ถาม OpenStrap เรื่องการฟื้นตัวของวันนี้"
+            "value": "ถาม EmmaFit เรื่องการฟื้นตัวของวันนี้"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "向 OpenStrap 查询今天的恢复。"
+            "value": "向 EmmaFit 查询今天的恢复。"
           }
         }
       }
     },
-    "Ask OpenStrap for today's strain.": {
+    "Ask EmmaFit for today's strain.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frag OpenStrap nach deinem heutigen Strain."
+            "value": "Frag EmmaFit nach deinem heutigen Strain."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta a OpenStrap por tu esfuerzo de hoy."
+            "value": "Pregunta a EmmaFit por tu esfuerzo de hoy."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demandez à OpenStrap votre effort du jour."
+            "value": "Demandez à EmmaFit votre effort du jour."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap से आज का स्ट्रेन पूछें।"
+            "value": "EmmaFit से आज का स्ट्रेन पूछें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Узнайте у OpenStrap сегодняшнюю нагрузку."
+            "value": "Узнайте у EmmaFit сегодняшнюю нагрузку."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ถาม OpenStrap เรื่องความหนักของวันนี้"
+            "value": "ถาม EmmaFit เรื่องความหนักของวันนี้"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "向 OpenStrap 查询今天的消耗。"
+            "value": "向 EmmaFit 查询今天的消耗。"
           }
         }
       }
     },
-    "Ask OpenStrap how you slept.": {
+    "Ask EmmaFit how you slept.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frag OpenStrap, wie du geschlafen hast."
+            "value": "Frag EmmaFit, wie du geschlafen hast."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta a OpenStrap cómo dormiste."
+            "value": "Pregunta a EmmaFit cómo dormiste."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demandez à OpenStrap comment vous avez dormi."
+            "value": "Demandez à EmmaFit comment vous avez dormi."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap से पूछें कि आप कैसे सोए।"
+            "value": "EmmaFit से पूछें कि आप कैसे सोए।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Узнайте у OpenStrap, как вы спали."
+            "value": "Узнайте у EmmaFit, как вы спали."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ถาม OpenStrap ว่าคุณนอนเป็นอย่างไร"
+            "value": "ถาม EmmaFit ว่าคุณนอนเป็นอย่างไร"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "问问 OpenStrap 你睡得怎么样。"
+            "value": "问问 EmmaFit 你睡得怎么样。"
           }
         }
       }
@@ -691,48 +691,48 @@
         }
       }
     },
-    "I don't have today's numbers yet. Open OpenStrap and sync your band.": {
+    "I don't have today's numbers yet. Open EmmaFit and sync your band.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ich habe die heutigen Werte noch nicht. Öffne OpenStrap und synchronisiere dein Band."
+            "value": "Ich habe die heutigen Werte noch nicht. Öffne EmmaFit und synchronisiere dein Band."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todavía no tengo los datos de hoy. Abre OpenStrap y sincroniza tu banda."
+            "value": "Todavía no tengo los datos de hoy. Abre EmmaFit y sincroniza tu banda."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je n'ai pas encore les chiffres d'aujourd'hui. Ouvrez OpenStrap et synchronisez votre bracelet."
+            "value": "Je n'ai pas encore les chiffres d'aujourd'hui. Ouvrez EmmaFit et synchronisez votre bracelet."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "मेरे पास आज के आँकड़े अभी नहीं हैं। OpenStrap खोलें और अपना बैंड सिंक करें।"
+            "value": "मेरे पास आज के आँकड़े अभी नहीं हैं। EmmaFit खोलें और अपना बैंड सिंक करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "У меня пока нет сегодняшних данных. Откройте OpenStrap и синхронизируйте браслет."
+            "value": "У меня пока нет сегодняшних данных. Откройте EmmaFit и синхронизируйте браслет."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ยังไม่มีตัวเลขของวันนี้ เปิด OpenStrap แล้วซิงค์สายรัดของคุณ"
+            "value": "ยังไม่มีตัวเลขของวันนี้ เปิด EmmaFit แล้วซิงค์สายรัดของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "我还没有今天的数据。打开 OpenStrap 并同步你的手环。"
+            "value": "我还没有今天的数据。打开 EmmaFit 并同步你的手环。"
           }
         }
       }
@@ -921,48 +921,48 @@
         }
       }
     },
-    "Recovery, HRV, resting heart rate, sleep and strain from OpenStrap's latest sync, as JSON for your own Shortcuts. A number that isn't there is null.": {
+    "Recovery, HRV, resting heart rate, sleep and strain from EmmaFit's latest sync, as JSON for your own Shortcuts. A number that isn't there is null.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erholung, HRV, Ruhepuls, Schlaf und Strain aus der letzten Synchronisierung von OpenStrap, als JSON für deine eigenen Kurzbefehle. Ein fehlender Wert ist null."
+            "value": "Erholung, HRV, Ruhepuls, Schlaf und Strain aus der letzten Synchronisierung von EmmaFit, als JSON für deine eigenen Kurzbefehle. Ein fehlender Wert ist null."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recuperación, VFC, frecuencia cardiaca en reposo, sueño y esfuerzo de la última sincronización de OpenStrap, en JSON para tus propios Atajos. Un dato que no existe es null."
+            "value": "Recuperación, VFC, frecuencia cardiaca en reposo, sueño y esfuerzo de la última sincronización de EmmaFit, en JSON para tus propios Atajos. Un dato que no existe es null."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Récupération, VFC, fréquence cardiaque au repos, sommeil et effort issus de la dernière synchronisation d'OpenStrap, en JSON pour vos propres Raccourcis. Une valeur absente vaut null."
+            "value": "Récupération, VFC, fréquence cardiaque au repos, sommeil et effort issus de la dernière synchronisation d'EmmaFit, en JSON pour vos propres Raccourcis. Une valeur absente vaut null."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap के आख़िरी सिंक से रिकवरी, HRV, विश्राम हृदय गति, नींद और स्ट्रेन, आपके अपने शॉर्टकट के लिए JSON में। जो संख्या मौजूद नहीं है वह null है।"
+            "value": "EmmaFit के आख़िरी सिंक से रिकवरी, HRV, विश्राम हृदय गति, नींद और स्ट्रेन, आपके अपने शॉर्टकट के लिए JSON में। जो संख्या मौजूद नहीं है वह null है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Восстановление, ВСР, пульс в покое, сон и нагрузка из последней синхронизации OpenStrap в формате JSON для ваших быстрых команд. Отсутствующее значение равно null."
+            "value": "Восстановление, ВСР, пульс в покое, сон и нагрузка из последней синхронизации EmmaFit в формате JSON для ваших быстрых команд. Отсутствующее значение равно null."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "การฟื้นตัว HRV อัตราการเต้นหัวใจขณะพัก การนอน และความหนักจากการซิงค์ล่าสุดของ OpenStrap เป็น JSON สำหรับคำสั่งลัดของคุณเอง ค่าที่ไม่มีจะเป็น null"
+            "value": "การฟื้นตัว HRV อัตราการเต้นหัวใจขณะพัก การนอน และความหนักจากการซิงค์ล่าสุดของ EmmaFit เป็น JSON สำหรับคำสั่งลัดของคุณเอง ค่าที่ไม่มีจะเป็น null"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "来自 OpenStrap 最近一次同步的恢复、HRV、静息心率、睡眠和消耗，以 JSON 形式供你自己的快捷指令使用。缺失的数值为 null。"
+            "value": "来自 EmmaFit 最近一次同步的恢复、HRV、静息心率、睡眠和消耗，以 JSON 形式供你自己的快捷指令使用。缺失的数值为 null。"
           }
         }
       }
@@ -1151,48 +1151,48 @@
         }
       }
     },
-    "Start a guided resonance-breathing session in OpenStrap.": {
+    "Start a guided resonance-breathing session in EmmaFit.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starte in OpenStrap eine geführte Resonanzatmung."
+            "value": "Starte in EmmaFit eine geführte Resonanzatmung."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia en OpenStrap una sesión guiada de respiración de resonancia."
+            "value": "Inicia en EmmaFit una sesión guiada de respiración de resonancia."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Démarrez une séance guidée de respiration en résonance dans OpenStrap."
+            "value": "Démarrez une séance guidée de respiration en résonance dans EmmaFit."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap में गाइडेड रेज़ोनेंस-ब्रीदिंग सत्र शुरू करें।"
+            "value": "EmmaFit में गाइडेड रेज़ोनेंस-ब्रीदिंग सत्र शुरू करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Начните в OpenStrap сессию резонансного дыхания с подсказками."
+            "value": "Начните в EmmaFit сессию резонансного дыхания с подсказками."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เริ่มเซสชันหายใจแบบเรโซแนนซ์พร้อมคำแนะนำใน OpenStrap"
+            "value": "เริ่มเซสชันหายใจแบบเรโซแนนซ์พร้อมคำแนะนำใน EmmaFit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 OpenStrap 中开始一次引导式共振呼吸练习。"
+            "value": "在 EmmaFit 中开始一次引导式共振呼吸练习。"
           }
         }
       }
@@ -1519,48 +1519,48 @@
         }
       }
     },
-    "Turn on tomorrow's alarm at whatever time you already set for that weekday in OpenStrap.": {
+    "Turn on tomorrow's alarm at whatever time you already set for that weekday in EmmaFit.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schalte den Wecker für morgen zu der Uhrzeit ein, die du in OpenStrap für diesen Wochentag schon eingestellt hast."
+            "value": "Schalte den Wecker für morgen zu der Uhrzeit ein, die du in EmmaFit für diesen Wochentag schon eingestellt hast."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa la alarma de mañana a la hora que ya configuraste para ese día de la semana en OpenStrap."
+            "value": "Activa la alarma de mañana a la hora que ya configuraste para ese día de la semana en EmmaFit."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activez l'alarme de demain à l'heure déjà réglée pour ce jour de la semaine dans OpenStrap."
+            "value": "Activez l'alarme de demain à l'heure déjà réglée pour ce jour de la semaine dans EmmaFit."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "कल का अलार्म उसी समय पर चालू करें जो आपने OpenStrap में उस दिन के लिए पहले से रखा है।"
+            "value": "कल का अलार्म उसी समय पर चालू करें जो आपने EmmaFit में उस दिन के लिए पहले से रखा है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Включите будильник на завтра на время, уже заданное для этого дня недели в OpenStrap."
+            "value": "Включите будильник на завтра на время, уже заданное для этого дня недели в EmmaFit."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิดนาฬิกาปลุกของพรุ่งนี้ตามเวลาที่คุณตั้งไว้แล้วสำหรับวันนั้นใน OpenStrap"
+            "value": "เปิดนาฬิกาปลุกของพรุ่งนี้ตามเวลาที่คุณตั้งไว้แล้วสำหรับวันนั้นใน EmmaFit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按照你在 OpenStrap 中为该星期几设置的时间开启明天的闹钟。"
+            "value": "按照你在 EmmaFit 中为该星期几设置的时间开启明天的闹钟。"
           }
         }
       }

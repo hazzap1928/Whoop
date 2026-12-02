@@ -599,140 +599,140 @@
         }
       }
     },
-    "Open OpenStrap and sync your band.": {
+    "Open EmmaFit and sync your band.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne OpenStrap und synchronisiere dein Band."
+            "value": "Öffne EmmaFit und synchronisiere dein Band."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre OpenStrap y sincroniza tu banda."
+            "value": "Abre EmmaFit y sincroniza tu banda."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez OpenStrap et synchronisez votre bracelet."
+            "value": "Ouvrez EmmaFit et synchronisez votre bracelet."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap खोलें और अपना बैंड सिंक करें।"
+            "value": "EmmaFit खोलें और अपना बैंड सिंक करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Откройте OpenStrap и синхронизируйте браслет."
+            "value": "Откройте EmmaFit и синхронизируйте браслет."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิด OpenStrap แล้วซิงค์สายรัดของคุณ"
+            "value": "เปิด EmmaFit แล้วซิงค์สายรัดของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 OpenStrap 并同步你的手环。"
+            "value": "打开 EmmaFit 并同步你的手环。"
           }
         }
       }
     },
-    "OpenStrap · HRV not measured": {
+    "EmmaFit · HRV not measured": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · HRV nicht gemessen"
+            "value": "EmmaFit · HRV nicht gemessen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · VFC no medida"
+            "value": "EmmaFit · VFC no medida"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · VFC non mesurée"
+            "value": "EmmaFit · VFC non mesurée"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · HRV नहीं मापा गया"
+            "value": "EmmaFit · HRV नहीं मापा गया"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · ВСР не измерена"
+            "value": "EmmaFit · ВСР не измерена"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · ยังไม่ได้วัด HRV"
+            "value": "EmmaFit · ยังไม่ได้วัด HRV"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · 未测量 HRV"
+            "value": "EmmaFit · 未测量 HRV"
           }
         }
       }
     },
-    "OpenStrap · no recent data": {
+    "EmmaFit · no recent data": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · keine aktuellen Daten"
+            "value": "EmmaFit · keine aktuellen Daten"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · sin datos recientes"
+            "value": "EmmaFit · sin datos recientes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · aucune donnée récente"
+            "value": "EmmaFit · aucune donnée récente"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · हाल का कोई डेटा नहीं"
+            "value": "EmmaFit · हाल का कोई डेटा नहीं"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · нет свежих данных"
+            "value": "EmmaFit · нет свежих данных"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · ไม่มีข้อมูลล่าสุด"
+            "value": "EmmaFit · ไม่มีข้อมูลล่าสุด"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenStrap · 暂无最新数据"
+            "value": "EmmaFit · 暂无最新数据"
           }
         }
       }
