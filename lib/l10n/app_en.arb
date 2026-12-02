@@ -16290,7 +16290,7 @@
   "@reportDatabaseRow": {
     "description": "Issue report: switch to attach the database. Off by default."
   },
-  "reportDatabaseWarning": "Your sleep, heart rate and other health data from the last 14 days (fewer days of second-by-second data if the ticket would be too big), plus your daily scores and settings. It goes only if this is on, and the server deletes it after 14 days. A ticket with health data can be up to 95 MB, so use Wi-Fi if you can.",
+  "reportDatabaseWarning": "Your sleep, heart rate and other health data from the last 14 days (fewer days of second-by-second data if the file would be very big), plus your daily scores and settings. It goes in the file only if this is on.",
   "@reportDatabaseWarning": {
     "description": "Issue report: plain warning under the database switch."
   },
@@ -16298,7 +16298,7 @@
   "@reportIncludedGroup": {
     "description": "Issue report: heading over the list of files in the report."
   },
-  "reportIncludedNote": "The category, title, description, app version, platform, system version, phone model, install ID, and whether a database or screenshot is attached travel unencrypted so we can track the report, and are kept for 90 days. Everything else is encrypted on this phone before it leaves, so only the maintainers can read it, and is deleted after 30 days, or after 14 days if your database is attached. “Share locally” is different: the ZIP it hands to the share sheet is not encrypted.",
+  "reportIncludedNote": "Nothing is uploaded from this screen. “Share locally” hands an unencrypted ZIP to the share sheet, and it goes only where you send it.",
   "@reportIncludedNote": {
     "description": "Issue report: note under the file list."
   },

@@ -289,7 +289,7 @@ class _LogFoodSheetState extends State<LogFoodSheet> {
 
   /// Scan, then look the code up.
   ///
-  /// Lookup is on by default, so this normally goes straight to the camera.
+  /// Lookup is off by default in this build, so the first Scan asks first.
   /// The prompt below is for the person who turned it OFF and then tapped
   /// Scan: refusing silently there reads as a broken scanner. It is asked
   /// BEFORE the camera opens, not after — someone who would decline should not

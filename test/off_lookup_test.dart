@@ -427,14 +427,15 @@ void main() {
       expect(r.outcome, OffOutcome.refused);
     });
 
-    test('a fresh install may look up', () async {
+    test('a fresh install does not look up until the user agrees', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       SharedPreferences.setMockInitialValues(const {});
       await Prefs.ensureLoaded();
       // Loaded, and the key has never been written: THIS is the fresh install,
-      // and it is on. What leaves is the barcode, never anything about the
-      // person holding it.
+      // and in this build it is off until the user turns it on.
       expect(Prefs.loaded, isTrue);
+      expect(offLookupAllowed, isFalse);
+      expect(await setOffLookupAllowed(true), isTrue);
       expect(offLookupAllowed, isTrue);
     });
 

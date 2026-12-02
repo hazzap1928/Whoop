@@ -685,10 +685,6 @@ dependencies:
   notification_listener_service: ^1.0.0
   flutter_secure_storage: ^10.3.1
   gpt_markdown: ^1.1.7
-  firebase_core: ^4.11.0
-  firebase_crashlytics: ^5.2.4
-  firebase_performance: ^0.11.4+3
-  firebase_analytics: ^12.4.3
   pdf: ^3.12.0
   device_calendar: ^4.3.3
 

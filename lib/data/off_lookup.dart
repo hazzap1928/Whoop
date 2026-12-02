@@ -81,8 +81,11 @@ const _userAgent =
 /// default counts.
 const kOffConsentKey = 'nutrition.barcode_lookup';
 
+/// This build defaults lookup OFF (upstream defaults it on): a fresh install
+/// sends nothing to openfoodfacts.org until the user agrees, either in
+/// Settings › Privacy or at the prompt the food log shows when Scan is tapped.
 bool get offLookupAllowed =>
-    Prefs.loaded && Prefs.getBool(kOffConsentKey, true);
+    Prefs.loaded && Prefs.getBool(kOffConsentKey, false);
 
 /// Record the choice, and say whether it was actually RECORDED.
 ///

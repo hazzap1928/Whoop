@@ -14,9 +14,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/widgets.dart' show Locale;
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../compute/derivation_engine.dart' show kAlgoVersion;
 import '../data/db.dart';
@@ -27,8 +25,8 @@ import '../sync/file_log.dart';
 import '../telemetry/telemetry_service.dart';
 import 'report_crypto.dart';
 
-/// The report service. One constant; the Worker answers under /v1.
-const String kReportBaseUrl = 'https://reports.openstrap.site';
+// Uploading to the OpenStrap report server is removed in this build: a report
+// is only ever built locally and handed to the share sheet.
 
 /// Server limits (bytes of the sealed blob). UPLOAD limits only: a local
 /// share has no size cap. 95 MB stays under the 100 MB request body the
@@ -449,24 +447,6 @@ Future<String> _recentLog() async {
   return utf8.decode(parts.expand((e) => e).toList(), allowMalformed: true);
 }
 
-/// A report the Worker accepted, kept on this phone so it can be deleted.
-class SentReport {
-  final String id, deleteToken;
-  final DateTime expiresAt;
-  const SentReport(this.id, this.deleteToken, this.expiresAt);
-
-  Map<String, Object?> toJson() => {
-        'id': id,
-        'deleteToken': deleteToken,
-        'expiresAt': expiresAt.toUtc().toIso8601String(),
-      };
-
-  static SentReport fromJson(Map<String, dynamic> j) => SentReport(
-      j['id'] as String,
-      j['deleteToken'] as String,
-      DateTime.parse(j['expiresAt'] as String));
-}
-
 /// A non-201 answer. [status] 0 means the request never got an answer.
 class ReportSendError implements Exception {
   final int status;
@@ -490,91 +470,3 @@ Future<File> sealReport(File zip) async {
 /// base64url without padding, as the Worker reads X-Report-Meta.
 String reportMetaHeader(Map<String, Object?> serverMeta) =>
     base64Url.encode(utf8.encode(jsonEncode(serverMeta))).replaceAll('=', '');
-
-/// POST the sealed file as the raw request body, streamed from disk with its
-/// length up front (the Worker refuses a body without one). Throws
-/// [ReportSendError] on anything but 201.
-Future<SentReport> sendReport(Map<String, Object?> serverMeta, File blob,
-    {http.Client? client}) async {
-  final c = client ?? http.Client();
-  try {
-    final req = http.StreamedRequest('POST', Uri.parse('$kReportBaseUrl/v1/reports'))
-      ..headers['Content-Type'] = 'application/octet-stream'
-      ..headers['X-Report-Meta'] = reportMetaHeader(serverMeta)
-      ..contentLength = await blob.length();
-    unawaited(req.sink.addStream(blob.openRead()).whenComplete(req.sink.close));
-    // ponytail: one overall timeout; a 95 MB upload on a slow link needs
-    // minutes, so it scales with size. Add progress-based stall detection if
-    // uploads hang in practice.
-    final timeout = Duration(seconds: 90 + req.contentLength! ~/ (100 * 1024));
-    final res = await http.Response.fromStream(
-        await c.send(req).timeout(timeout));
-    if (res.statusCode != 201) {
-      String? err;
-      try {
-        err = (jsonDecode(res.body) as Map)['error'] as String?;
-      } catch (_) {}
-      throw ReportSendError(res.statusCode, err);
-    }
-    final sent = SentReport.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
-    // The Worker has the report: a local bookkeeping failure must not look
-    // like a failed send (a retry would burn another daily slot).
-    try {
-      await _store([...await loadSentReports(), sent]);
-    } catch (_) {}
-    return sent;
-  } on ReportSendError {
-    rethrow;
-  } catch (e) {
-    throw ReportSendError(0, '$e');
-  } finally {
-    if (client == null) c.close();
-  }
-}
-
-/// DELETE a report this phone sent. A 404 counts as gone (it expired).
-Future<void> deleteReport(SentReport r, {http.Client? client}) async {
-  final c = client ?? http.Client();
-  try {
-    final res = await c.delete(Uri.parse('$kReportBaseUrl/v1/reports/${r.id}'),
-        headers: {'X-Delete-Token': r.deleteToken}).timeout(
-        const Duration(seconds: 30));
-    if (res.statusCode != 204 && res.statusCode != 404) {
-      throw ReportSendError(res.statusCode);
-    }
-  } on ReportSendError {
-    rethrow;
-  } catch (e) {
-    throw ReportSendError(0, '$e');
-  } finally {
-    if (client == null) c.close();
-  }
-  await _store([
-    for (final s in await loadSentReports())
-      if (s.id != r.id) s
-  ]);
-}
-
-const String _kSentReports = 'issue_reports_sent';
-
-/// Reports sent from this phone that have not expired yet, newest last.
-Future<List<SentReport>> loadSentReports() async {
-  final prefs = await SharedPreferences.getInstance();
-  final now = DateTime.now();
-  try {
-    final list = jsonDecode(prefs.getString(_kSentReports) ?? '[]') as List;
-    return [
-      for (final e in list)
-        if (SentReport.fromJson((e as Map).cast()).expiresAt.isAfter(now))
-          SentReport.fromJson(e.cast())
-    ];
-  } catch (_) {
-    return [];
-  }
-}
-
-Future<void> _store(List<SentReport> list) async {
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString(
-      _kSentReports, jsonEncode([for (final s in list) s.toJson()]));
-}
