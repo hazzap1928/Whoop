@@ -1,3 +1,6 @@
+// EmmaFit note: the two voices are now DM Sans (text) and Space Grotesk
+// (numbers), both bundled; the Manrope/Barlow history below is kept for context.
+//
 // OpenStrap theme — TWO type voices, ember-coral on paper (day) or char
 // (night). `AppText` is the type scale; every numeric/metric style carries
 // tabular figures so big numbers align and count-ups don't jitter. Text colours
@@ -54,6 +57,8 @@ import 'tokens.dart';
 /// than resolved through google_fonts, which fetches the family from
 /// fonts.gstatic.com on first launch — before the consent screen, and contrary
 /// to PRIVACY.md. Same call shape as `GoogleFonts.manrope(...)`, no network.
+/// EmmaFit: every text style is DM Sans (bundled, assets/fonts/DMSans). The
+/// helper keeps its old name so the call sites below are unchanged.
 TextStyle _manrope({
   double? fontSize,
   FontWeight? fontWeight,
@@ -61,7 +66,8 @@ TextStyle _manrope({
   double? letterSpacing,
   Color? color,
 }) => TextStyle(
-  fontFamily: 'Manrope',
+  fontFamily: 'DM Sans',
+  fontFamilyFallback: const ['Manrope'],
   fontSize: fontSize,
   fontWeight: fontWeight,
   height: height,
@@ -85,7 +91,9 @@ class AppText {
     required double height,
     required double letterSpacing,
   }) => TextStyle(
-    fontFamily: 'Barlow Condensed',
+    // EmmaFit: every number is Space Grotesk (assets/fonts/SpaceGrotesk).
+    fontFamily: 'Space Grotesk',
+    fontFamilyFallback: const ['Barlow Condensed'],
     fontSize: fontSize,
     fontWeight: fontWeight,
     height: height,
@@ -193,7 +201,7 @@ ThemeData buildOpenStrapTheme(Palette p) {
         surface: p.surface,
         onSurface: p.ink,
         primary: p.brand,
-        onPrimary: Colors.white,
+        onPrimary: p.isDark ? AppColors.onAccent : Colors.white,
         secondary: p.brandDeep,
       );
 
@@ -209,7 +217,7 @@ ThemeData buildOpenStrapTheme(Palette p) {
             ? Typography.material2021().white
             : Typography.material2021().black)
         .apply(
-      fontFamily: 'Manrope',
+      fontFamily: 'DM Sans',
       bodyColor: p.ink,
       displayColor: p.ink,
     ),
@@ -281,7 +289,7 @@ ThemeData buildOpenStrapTheme(Palette p) {
         // AppColors.critical at the call site (see profile_screen's confirm
         // dialog) — that pattern is unaffected by this change.
         backgroundColor: p.brand,
-        foregroundColor: Colors.white,
+        foregroundColor: p.isDark ? AppColors.onAccent : Colors.white,
         disabledBackgroundColor: p.inkMuted.withValues(alpha: 0.35),
         minimumSize: const Size(0, 56),
         elevation: 0,

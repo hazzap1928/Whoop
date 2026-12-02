@@ -22,6 +22,7 @@ import 'package:openstrap_edge/ui2/profile/devices.dart';
 import 'package:openstrap_edge/ui2/profile/profile.dart';
 import 'package:openstrap_edge/ui2/profile/settings.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
+import 'support/emma_fonts.dart';
 
 /// Fixed, so a test is never a function of the calendar or of a real band.
 final _synced = DateTime(2026, 8, 22, 7, 12);
@@ -160,6 +161,7 @@ Widget _frame(Widget child, Brightness b, double scale) => MediaQuery(
 /// The bundled type, so text measures as it does on a phone instead of as the
 /// harness's block glyphs.
 Future<void> _loadType() async {
+  await loadEmmaFonts();
   final files = Directory('assets/fonts/Manrope')
       .listSync()
       .whereType<File>()

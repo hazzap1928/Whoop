@@ -34,19 +34,74 @@ import 'package:flutter/material.dart';
 /// them fail AA on white. Run them through [P.on] (accent as text) or
 /// [P.fill] (accent as a filled surface under [P.inkOnFill]) first.
 class C {
+  // ── EmmaFit brand tokens (../design/DESIGN_BRIEF.md) ──
+  /// Blush — primary buttons, strain, selected states.
+  static const accent = Color(0xFFF49AB2);
+
+  /// Text/icons on an [accent] fill.
+  static const onAccent = Color(0xFF2A0F1A);
+
+  /// Rose — zone 5, emphasis.
+  static const accentDeep = Color(0xFFC2456F);
+
+  /// Icons on hero cards.
+  static const accentSoft = Color(0xFFFFD3DC);
+
+  /// Avatar circle, selected chip background.
+  static const avatarFill = Color(0xFF2A1820);
+
+  /// Hero / message-card gradient: [heroFrom] → [heroTo] at 135°, or
+  /// [heroFrom] → surface at 160°. Use [heroGradient].
+  static const heroFrom = Color(0xFF3A1E2B);
+  static const heroTo = Color(0xFF24151C);
+  static const heroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [heroFrom, heroTo],
+  );
+
+  /// Mint — recovery, "normal", connected.
+  static const recovery = Color(0xFF6FE3B4);
+
+  /// Blush — strain (same pigment as [accent]).
+  static const strain = accent;
+
+  /// Lavender — sleep.
+  static const sleep = Color(0xFFB4A9FF);
+
+  /// Stress levels. Medium uses [recovery] (mint).
+  static const stressLow = Color(0xFF8EC5FF);
+  static const stressMedium = recovery;
+  static const stressHigh = Color(0xFFF5B76B);
+
+  /// The recording dot, and only that.
+  static const recording = Color(0xFFF27A7A);
+
+  /// HR zones 1–5, light blush to deep rose.
+  static const zone1 = Color(0xFFFBE6EC);
+  static const zone2 = Color(0xFFF9CBD8);
+  static const zone3 = Color(0xFFF49AB2);
+  static const zone4 = Color(0xFFE07A95);
+  static const zone5 = Color(0xFFC2456F);
+  static const zones = <Color>[zone1, zone2, zone3, zone4, zone5];
+
+  // ── Legacy pigment names, remapped onto the EmmaFit palette so the screens
+  //    that already spend them pick up the brief's semantics:
+  //    green = recovery/good, blue = sleep, purple = strain, orange = amber
+  //    warning, red = alert. ──
   // primary
-  static const green = Color(0xFF22C55E);
-  static const greenD = Color(0xFF16A34A);
-  static const blue = Color(0xFF3B82F6);
-  static const purple = Color(0xFF8B5CF6);
+  static const green = recovery;
+  static const greenD = Color(0xFF3FBF8E);
+  static const blue = sleep;
+  static const purple = strain;
 
   // secondary
-  static const orange = Color(0xFFF97316);
-  static const red = Color(0xFFEF4444);
+  static const orange = stressHigh;
+  static const red = recording;
   static const teal = Color(0xFF14B8A6);
   static const yellow = Color(0xFFEAB308);
-  static const pink = Color(0xFFEC4899);
-  static const indigo = Color(0xFF6366F1);
+  static const pink = accentDeep;
+  static const indigo = sleep;
 
   /// Two light blues the ramps need and nothing else does: the light-sleep
   /// lane sits between REM and deep, and zone 1 sits below `blue`. They live
@@ -110,11 +165,11 @@ class C {
   /// Each domain owns an accent — the mental map is colour-coded, and the map
   /// is the point. Today, Sleep, Activity and Health are the four tabs; food
   /// and mind keep their accents as sections inside Activity and Health.
-  static const domHome = green;
-  static const domSleep = indigo;
-  static const domHealth = blue;
+  static const domHome = accent;
+  static const domSleep = sleep;
+  static const domHealth = recovery;
   static const domFood = orange;
-  static const domMove = purple;
+  static const domMove = strain;
   static const domMind = teal;
 
   /// Every accent the contrast test sweeps. Adding a colour above without
@@ -122,6 +177,8 @@ class C {
   static const all = <Color>[
     green, greenD, blue, purple, orange, red, teal, yellow, pink, indigo,
     sky, blueSoft,
+    accent, accentDeep, accentSoft, recovery, sleep, stressLow, stressHigh,
+    recording, zone1, zone2, zone3, zone4, zone5,
     domHome, domSleep, domHealth, domFood, domMove, domMind,
   ];
 }
@@ -135,28 +192,43 @@ class P {
 
   static P of(BuildContext c) => P(Theme.of(c).brightness == Brightness.dark);
 
-  Color get bg => dark ? const Color(0xFF0B1017) : C.n50;
-  Color get card => dark ? const Color(0xFF151C26) : C.white;
-  Color get card2 => dark ? const Color(0xFF1D2632) : C.n100;
-  Color get line => dark ? const Color(0xFF232D3B) : C.n200;
-  Color get track => dark ? const Color(0xFF232D3B) : C.n200;
+  // Dark values are the EmmaFit brief's tokens: background, surface,
+  // surfaceRaised, divider, track. The app is locked to dark
+  // (theme_controller.dart); the light values are kept for the tests and
+  // the component gallery.
+  Color get bg => dark ? const Color(0xFF0B0A0C) : C.n50;
+  Color get card => dark ? const Color(0xFF17131A) : C.white;
+  Color get card2 => dark ? const Color(0xFF221C21) : C.n100;
+  Color get line => dark ? const Color(0xFF241E22) : C.n200;
+  Color get track => dark ? const Color(0xFF2A2328) : C.n200;
+
+  /// Bottom tab bar fill and its top hairline.
+  Color get nav => dark ? const Color(0xFF121014) : C.white;
+  Color get navLine => line;
+
+  /// The selected tab's icon + label. Unselected tabs use [ink3].
+  Color get navActive => dark ? C.accent : on(C.accent);
+
+  /// Dashed border on auto-detected cards, outline of unselected chips.
+  Color get chipLine => dark ? const Color(0xFF3A3035) : C.n300;
 
   /// The colour an elevated surface casts. Black in the dark theme: a navy
   /// shadow is lighter than the dark page and reads as a glow, not a shadow.
   Color get shadow => dark ? const Color(0xFF000000) : C.n900;
 
-  Color get ink => dark ? const Color(0xFFF1F5F9) : C.n900;
-  Color get ink2 => dark ? const Color(0xFF94A3B8) : C.n600;
+  Color get ink => dark ? const Color(0xFFF5EFF1) : C.n900;
+  Color get ink2 => dark ? const Color(0xFFB9AEB3) : C.n600;
 
   /// The muted caption ink. Hand-solved to clear 4.5:1 on [card2], the darkest
   /// (light theme) / lightest (dark theme) surface it can sit on — so it is
   /// legible on every surface, not just the one it was eyeballed against.
   /// The values it replaces measured 4.34:1 and 3.21:1 respectively.
-  Color get ink3 => dark ? const Color(0xFF7F8DA0) : const Color(0xFF627188);
+  Color get ink3 => dark ? const Color(0xFF8E8388) : const Color(0xFF627188);
 
-  /// The ink that goes on top of a [fill]. White by construction — [fill]
-  /// darkens the accent until white clears AA on it.
-  Color get inkOnFill => C.white;
+  /// The ink that goes on top of a [fill]. In the dark theme it is the brief's
+  /// `onAccent` (deep plum) and [fill] lightens the accent until it clears AA
+  /// under it; in the light theme it is white and [fill] darkens instead.
+  Color get inkOnFill => dark ? C.onAccent : C.white;
 
   /// [accent] rendered as TEXT on one of this brightness' surfaces, nudged
   /// toward the page ink until it clears [_aa] against the worst legal
@@ -177,7 +249,9 @@ class P {
 
   /// [accent] rendered as a FILLED surface under [inkOnFill], darkened until
   /// white text on it clears [_aa]. Buttons, chips, CTA badges.
-  Color fill(Color accent) => _solve(accent, const Color(0xFF000000), C.white, false);
+  Color fill(Color accent) => dark
+      ? _solve(accent, C.white, C.onAccent, true)
+      : _solve(accent, const Color(0xFF000000), C.white, false);
 
   /// A tinted wash of [accent] — the InsightCard / Pill / active-tab
   /// background. Never carries text of its own colour; pair it with [on].
@@ -188,17 +262,11 @@ class P {
   Color wash(Color accent, {double strength = 1}) =>
       accent.withValues(alpha: (dark ? .18 : .11) * strength.clamp(0.0, 1.0));
 
+  /// Elevation. The dark theme has NO drop shadows (EmmaFit brief):
+  /// separation comes from the surface colour alone.
   List<BoxShadow> el(int level) {
     if (level <= 0) return const [];
-    if (dark) {
-      return [
-        BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: .32 + level * .06),
-          blurRadius: 6.0 * level,
-          offset: Offset(0, level.toDouble()),
-        ),
-      ];
-    }
+    if (dark) return const [];
     return [
       BoxShadow(
         color: C.n900.withValues(alpha: .04 + level * .015),
@@ -255,14 +323,19 @@ class P {
 
 /// ── TYPE ── 7 steps, 3 weights, tabular figures on anything that changes ──
 ///
-/// The family is the platform's own text face where it exists, falling back to
-/// the bundled Manrope (assets/fonts/Manrope) everywhere else — so Android and
-/// the golden tests render the same shapes the design was drawn in rather than
-/// silently landing on Roboto.
+/// EmmaFit type: DM Sans (bundled, assets/fonts/DMSans, 400/500/700) for all
+/// text and Space Grotesk (assets/fonts/SpaceGrotesk, 500/700) for every number
+/// — the `n*` ramp. Both are bundled, never fetched. Manrope stays as the
+/// fallback for glyphs neither covers.
 class F {
-  static const _f = '.SF Pro Text';
+  static const _f = 'DM Sans';
   static const _fb = ['Manrope'];
+  static const _num = 'Space Grotesk';
   static const _tab = [FontFeature.tabularFigures()];
+
+  /// The family names, for a TextStyle built outside this ramp.
+  static const text = _f;
+  static const numeric = _num;
 
   // The 7 steps.
   static const display = TextStyle(
@@ -284,14 +357,14 @@ class F {
       fontFamilyFallback: _fb,
       fontSize: 22,
       height: 28 / 22,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: -.4);
   static const head = TextStyle(
       fontFamily: _f,
       fontFamilyFallback: _fb,
       fontSize: 17,
       height: 24 / 17,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: -.2);
   static const body = TextStyle(
       fontFamily: _f,
@@ -306,42 +379,42 @@ class F {
       fontFamilyFallback: _fb,
       fontSize: 11,
       height: 14 / 11,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       letterSpacing: .5);
 
   // Numerals — a parallel display ramp. Tabular, so a live value never jitters
   // its own layout as digits change.
   static const n48 = TextStyle(
-      fontFamily: _f,
+      fontFamily: _num,
       fontFamilyFallback: _fb,
       fontSize: 48,
       height: 1,
       fontWeight: FontWeight.w700,
-      letterSpacing: -1.8,
+      letterSpacing: -1.2,
       fontFeatures: _tab);
   static const n34 = TextStyle(
-      fontFamily: _f,
+      fontFamily: _num,
       fontFamilyFallback: _fb,
       fontSize: 34,
       height: 1,
       fontWeight: FontWeight.w700,
-      letterSpacing: -1.2,
+      letterSpacing: -.8,
       fontFeatures: _tab);
   static const n24 = TextStyle(
-      fontFamily: _f,
+      fontFamily: _num,
       fontFamilyFallback: _fb,
       fontSize: 24,
       height: 1,
       fontWeight: FontWeight.w700,
-      letterSpacing: -.7,
+      letterSpacing: -.4,
       fontFeatures: _tab);
   static const n17 = TextStyle(
-      fontFamily: _f,
+      fontFamily: _num,
       fontFamilyFallback: _fb,
       fontSize: 17,
       height: 1,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -.3,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -.2,
       fontFeatures: _tab);
 }
 
@@ -364,12 +437,14 @@ class S {
 }
 
 /// ── RADII ─────────────────────────────────────────────────────────────────
+/// EmmaFit: cards 18–20 ([lg]), hero cards 24–28 ([xl]/[xxl]), buttons and
+/// chips are pills ([rButton] / [rPill]).
 class R {
   static const sm = 8.0;
   static const md = 12.0;
-  static const lg = 16.0;
+  static const lg = 20.0;
   static const xl = 24.0;
-  static const xxl = 32.0;
+  static const xxl = 28.0;
   static const pill = 999.0;
 
   static const rSm = BorderRadius.all(Radius.circular(sm));
@@ -378,6 +453,9 @@ class R {
   static const rXl = BorderRadius.all(Radius.circular(xl));
   static const rXxl = BorderRadius.all(Radius.circular(xxl));
   static const rPill = BorderRadius.all(Radius.circular(pill));
+
+  /// Every button is a pill.
+  static const rButton = rPill;
 }
 
 /// ── MOTION ── one gate, no exceptions ─────────────────────────────────────
@@ -499,15 +577,181 @@ class _Gated extends PageTransitionsBuilder {
 
 ThemeData buildTheme(Brightness b) {
   final p = P(b == Brightness.dark);
+  // Material's own widgets (buttons, chips, switches, sheets, dialogs, the
+  // NavigationBar) draw from here, so they match the ui2 components without
+  // each call site restyling them.
+  final primary = p.dark ? C.accent : p.fill(C.accent);
+  final scheme = ColorScheme.fromSeed(
+    seedColor: C.accent,
+    brightness: b,
+    surface: p.card,
+  ).copyWith(
+    primary: primary,
+    onPrimary: p.inkOnFill,
+    secondary: p.dark ? C.recovery : p.fill(C.recovery),
+    onSurface: p.ink,
+    onSurfaceVariant: p.ink2,
+    outline: p.chipLine,
+    outlineVariant: p.line,
+    surfaceContainerLowest: p.bg,
+    surfaceContainerLow: p.card,
+    surfaceContainer: p.card,
+    surfaceContainerHigh: p.card2,
+    surfaceContainerHighest: p.card2,
+  );
+  const pill = StadiumBorder();
+  final label = F.body.copyWith(fontWeight: FontWeight.w700);
   return ThemeData(
     brightness: b,
     scaffoldBackgroundColor: p.bg,
-    colorScheme:
-        ColorScheme.fromSeed(seedColor: C.green, brightness: b, surface: p.card),
-    fontFamily: '.SF Pro Text',
+    canvasColor: p.bg,
+    colorScheme: scheme,
+    dividerColor: p.line,
+    fontFamily: F.text,
     fontFamilyFallback: const ['Manrope'],
     splashFactory: NoSplash.splashFactory,
     highlightColor: const Color(0x00000000),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: primary,
+      selectionHandleColor: primary,
+      selectionColor: p.wash(C.accent),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: p.bg,
+      foregroundColor: p.ink,
+      surfaceTintColor: const Color(0x00000000),
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: F.head.copyWith(color: p.ink),
+    ),
+    cardTheme: CardThemeData(
+      color: p.card,
+      surfaceTintColor: const Color(0x00000000),
+      shadowColor: const Color(0x00000000),
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: const RoundedRectangleBorder(borderRadius: R.rLg),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: primary,
+        foregroundColor: p.inkOnFill,
+        disabledBackgroundColor: p.card2,
+        disabledForegroundColor: p.ink3,
+        minimumSize: const Size(0, S.tap),
+        elevation: 0,
+        shape: pill,
+        textStyle: label,
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: p.card2,
+        foregroundColor: p.ink,
+        minimumSize: const Size(0, S.tap),
+        elevation: 0,
+        shadowColor: const Color(0x00000000),
+        shape: pill,
+        textStyle: label,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: p.ink,
+        minimumSize: const Size(0, S.tap),
+        side: BorderSide(color: p.chipLine),
+        shape: pill,
+        textStyle: label,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: p.dark ? C.accent : p.on(C.accent),
+        minimumSize: const Size(0, S.tap),
+        shape: pill,
+        textStyle: label,
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: p.ink),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: const Color(0x00000000),
+      selectedColor: p.dark ? C.avatarFill : p.wash(C.accent),
+      disabledColor: p.card2,
+      side: BorderSide(color: p.chipLine),
+      shape: pill,
+      labelStyle: F.cap.copyWith(color: p.ink),
+      secondaryLabelStyle: F.cap.copyWith(color: p.dark ? C.accent : p.on(C.accent)),
+      checkmarkColor: p.dark ? C.accent : p.on(C.accent),
+      elevation: 0,
+      pressElevation: 0,
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) =>
+          s.contains(WidgetState.selected) ? p.inkOnFill : p.ink3),
+      trackColor: WidgetStateProperty.resolveWith((s) =>
+          s.contains(WidgetState.selected) ? primary : p.track),
+      trackOutlineColor:
+          const WidgetStatePropertyAll(Color(0x00000000)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: primary,
+      linearTrackColor: p.track,
+      circularTrackColor: p.track,
+    ),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: primary,
+      inactiveTrackColor: p.track,
+      thumbColor: primary,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: p.nav,
+      surfaceTintColor: const Color(0x00000000),
+      indicatorColor: const Color(0x00000000),
+      elevation: 0,
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+          color: s.contains(WidgetState.selected) ? p.navActive : p.ink3)),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => F.over.copyWith(
+          color: s.contains(WidgetState.selected) ? p.navActive : p.ink3)),
+    ),
+    bottomNavigationBarTheme: BottomNavigationBarThemeData(
+      backgroundColor: p.nav,
+      selectedItemColor: p.navActive,
+      unselectedItemColor: p.ink3,
+      elevation: 0,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.card,
+      surfaceTintColor: const Color(0x00000000),
+      modalBackgroundColor: p.card,
+      elevation: 0,
+      modalElevation: 0,
+      dragHandleColor: p.chipLine,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(R.xxl))),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.card,
+      surfaceTintColor: const Color(0x00000000),
+      elevation: 0,
+      shape: const RoundedRectangleBorder(borderRadius: R.rXxl),
+      titleTextStyle: F.head.copyWith(color: p.ink),
+      contentTextStyle: F.body.copyWith(color: p.ink2),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: p.card2,
+      contentTextStyle: F.body.copyWith(color: p.ink),
+      actionTextColor: p.dark ? C.accent : p.on(C.accent),
+      elevation: 0,
+      shape: const RoundedRectangleBorder(borderRadius: R.rLg),
+    ),
+    dividerTheme: DividerThemeData(color: p.line, thickness: 1, space: 1),
+    listTileTheme: ListTileThemeData(
+      iconColor: p.ink2,
+      textColor: p.ink,
+    ),
     pageTransitionsTheme: PageTransitionsTheme(builders: {
       for (final e in const PageTransitionsTheme().builders.entries)
         e.key: _Gated(e.value),

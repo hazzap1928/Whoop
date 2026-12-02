@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openstrap_edge/models/metric.dart';
 import 'package:openstrap_edge/ui2/screens/screens.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
+import 'support/emma_fonts.dart';
 
 /// Deterministic, so a failure is never noise.
 List<double> _series(int n, double base, double amp) => List<double>.generate(
@@ -226,6 +227,7 @@ Widget _frame(Widget child, Brightness b, double scale) => MediaQuery(
 );
 
 Future<void> _loadType() async {
+  await loadEmmaFonts();
   final files = Directory(
     'assets/fonts/Manrope',
   ).listSync().whereType<File>().where((f) => f.path.endsWith('.ttf'));

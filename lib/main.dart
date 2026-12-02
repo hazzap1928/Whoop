@@ -16,6 +16,7 @@ import 'sync/headless_boot.dart';
 import 'sync/ios_bg_task.dart';
 import 'sync/ios_shortcut_sync.dart';
 import 'theme/theme_controller.dart';
+import 'theme/font_licences.dart';
 import 'widget/widget_service.dart';
 import 'telemetry/firebase_bridge.dart';
 import 'package:workmanager/workmanager.dart';
@@ -33,6 +34,8 @@ const _kStartupInitTimeout = Duration(seconds: 6);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Bundled DM Sans / Space Grotesk OFL texts → LicenseRegistry (lazy).
+  registerFontLicences();
 
   // Initialize Firebase (overridden by dummy values until flutterfire configure).
   // OPTIONAL: a build with no real google-services.json / GoogleService-Info.plist

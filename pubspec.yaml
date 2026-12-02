@@ -617,7 +617,8 @@ dependencies:
   latlong2: ^0.9.1
   geolocator: ^13.0.2
 
-  # Type: Manrope + Barlow Condensed are BUNDLED under assets/fonts/ (declared
+  # Type: DM Sans + Space Grotesk (EmmaFit design), and the older Manrope +
+  # Barlow Condensed, are BUNDLED under assets/fonts/ (declared
   # in flutter.fonts below), not pulled at runtime — see the note there.
 
   # Declarative motion (flutter_animate) and the five-pack icon mix that
@@ -765,6 +766,10 @@ flutter:
     # Lucide glyph can't stand in for GitHub/Discord/Reddit's own logos.
     # Official simple-icons SVGs, single fill path, tinted at paint time.
     - assets/icons/
+    # The bundled fonts' OFL texts, read at startup by registerFontLicences()
+    # (lib/theme/font_licences.dart) so they are in Flutter's LicenseRegistry.
+    - assets/fonts/DMSans/OFL.txt
+    - assets/fonts/SpaceGrotesk/OFL.txt
   # Both families are bundled, not fetched. google_fonts resolves a missing
   # family over HTTP to fonts.gstatic.com on first launch — before the user
   # has seen the consent screen, and contrary to PRIVACY.md. It also lets the
@@ -772,6 +777,23 @@ flutter:
   # SIL Open Font License (OFL.txt alongside the .ttf files, from
   # https://github.com/google/fonts).
   fonts:
+    # EmmaFit: DM Sans for all text, Space Grotesk for every number.
+    # Static instances cut from google/fonts' variable masters (DM Sans at
+    # opsz 14); OFL.txt alongside each.
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans/DMSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans/DMSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans/DMSans-700.ttf
+          weight: 700
+    - family: Space Grotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk/SpaceGrotesk-500.ttf
+          weight: 500
+        - asset: assets/fonts/SpaceGrotesk/SpaceGrotesk-700.ttf
+          weight: 700
     - family: Barlow Condensed
       fonts:
         - asset: assets/fonts/BarlowCondensed/BarlowCondensed-Bold.ttf

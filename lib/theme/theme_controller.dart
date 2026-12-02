@@ -16,6 +16,12 @@ import '../widget/widget_service.dart';
 import 'tokens.dart';
 import 'theme.dart';
 
+/// EmmaFit is dark only (../design/DESIGN_BRIEF.md). While this is true the
+/// controller renders dark whatever the stored choice or OS brightness, and
+/// the Appearance row in Settings is hidden. The System/Light/Dark machinery
+/// below is kept intact so flipping this back restores it.
+const bool kDarkModeLocked = true;
+
 /// What the user picked. `system` defers to the OS brightness.
 enum AppThemeChoice { system, light, dark }
 
@@ -63,7 +69,9 @@ class ThemeController extends ChangeNotifier {
   AppThemeChoice get choice => _choice;
 
   /// The brightness actually being rendered.
-  Brightness get effective => switch (_choice) {
+  Brightness get effective => kDarkModeLocked
+      ? Brightness.dark
+      : switch (_choice) {
         AppThemeChoice.light => Brightness.light,
         AppThemeChoice.dark => Brightness.dark,
         AppThemeChoice.system => _platform,

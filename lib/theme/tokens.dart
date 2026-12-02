@@ -3,7 +3,8 @@
 // Night: the paper burns down to warm charcoal — same ember, never cold black.
 // The accent stays coral across both modes; warmth is the constant, not lightness.
 //
-// Big tabular numbers (Space Grotesk) over clean body (Inter) — see theme.dart.
+// EmmaFit: kDarkPalette carries ../design/DESIGN_BRIEF.md's tokens and the
+// app is locked to it. Numbers are Space Grotesk, text DM Sans — see theme.dart.
 // The honesty system (confidence dots, est./relative/beta labels) is preserved.
 //
 // Mode switching: every mode-varying role lives on [Palette]; [AppColors] exposes
@@ -17,6 +18,8 @@ import 'package:flutter/material.dart';
 /// coral REM/Deep tones; replaces the old cool-blue which clashed with the
 /// ember palette).
 const Color kLightStageColor = Color(0xFFF6B07A);
+
+// EmmaFit brand semantics on the legacy AppColors surface.
 
 /// A complete set of mode-varying colour roles. Two const instances exist
 /// ([kLightPalette], [kDarkPalette]); the active one is swapped at runtime.
@@ -132,38 +135,52 @@ const Palette kLightPalette = Palette(
   loadDetraining: Color(0xFF7CA8F0),
 );
 
-/// Night — "Ember on Char". Warm charcoal, never cold black. Ink is the paper
-/// colour; coral lifts ~8% so it reads cleanly on dark; the pale "*Soft" tints
-/// become deep warm ember/earth fills so light ink sits on them comfortably.
+/// Night — EmmaFit (../design/DESIGN_BRIEF.md). The app is locked to this
+/// palette (theme_controller.dart). Blush is the brand accent; mint, lavender
+/// and amber carry recovery/good, sleep and warning.
 const Palette kDarkPalette = Palette(
   brightness: Brightness.dark,
-  bg: Color(0xFF14110D), // warm near-black char
-  surface: Color(0xFF1E1A15), // cards, lifted off bg
-  surfaceAlt: Color(0xFF2A251F), // inset / skeleton base
-  surfaceSunk: Color(0xFF100E0A), // wells, darker than bg
-  cool: Color(0xFF20242E), // cool secondary, darkened
-  coolInk: Color(0xFFC3CADB), // ink on the cool surface
-  divider: Color(0xFF302A22),
-  ink: Color(0xFFF1ECE3), // warm off-white — the paper becomes the ink
-  inkSoft: Color(0xFFB6AB9C),
-  inkMuted: Color(0xFF7E7466),
-  coral: Color(0xFFFF6B47), // a hair brighter on dark
-  coralDeep: Color(0xFFFF8159), // "deep" = stronger/lighter coral on dark text
-  coralSoft: Color(0xFF3A2018), // deep warm ember tint fill
-  coralInk: Color(0xFFFFB59E), // light coral text on coralSoft
-  brand: Color(0xFF3FD3E3), // a hair brighter on dark, same family as light
-  brandDeep: Color(0xFF63E3EF),
-  brandSoft: Color(0xFF102E32), // deep teal tint fill
-  brandInk: Color(0xFFA6ECF2), // light cyan text on brandSoft
-  good: Color(0xFF34C988),
-  goodSoft: Color(0xFF15281F),
-  warn: Color(0xFFF7B53A),
-  warnSoft: Color(0xFF31280F),
-  bad: Color(0xFFF26168),
-  badSoft: Color(0xFF331A1B),
-  confLow: Color(0xFF5A5248),
-  loadDetraining: Color(0xFF8FB4F2),
+  bg: Color(0xFF0B0A0C), // background
+  surface: Color(0xFF17131A), // cards, tiles
+  surfaceAlt: Color(0xFF221C21), // surfaceRaised
+  surfaceSunk: Color(0xFF121014), // navBar / wells
+  cool: Color(0xFF2A2328), // track
+  coolInk: Color(0xFFB9AEB3), // textSecondary
+  divider: Color(0xFF241E22),
+  ink: Color(0xFFF5EFF1), // textPrimary
+  inkSoft: Color(0xFFB9AEB3), // textSecondary
+  inkMuted: Color(0xFF8E8388), // textTertiary
+  coral: Color(0xFFE07A95), // zone 4 — low/urgent scores
+  coralDeep: Color(0xFFC2456F), // accentDeep (rose)
+  coralSoft: Color(0xFF3A1E2B), // heroGradient start
+  coralInk: Color(0xFFFFD3DC), // accentSoft
+  brand: Color(0xFFF49AB2), // accent (blush)
+  brandDeep: Color(0xFFF49AB2),
+  brandSoft: Color(0xFF2A1820), // avatarFill
+  brandInk: Color(0xFFFFD3DC), // accentSoft
+  good: Color(0xFF6FE3B4), // recovery (mint)
+  goodSoft: Color(0xFF14302A),
+  warn: Color(0xFFF5B76B), // stressHigh (amber)
+  warnSoft: Color(0xFF33261A),
+  bad: Color(0xFFF27A7A), // recording
+  badSoft: Color(0xFF331A1E),
+  confLow: Color(0xFF4A3A42),
+  loadDetraining: Color(0xFF8EC5FF), // stressLow
 );
+
+/// EmmaFit HR zones 1–5 (light blush → deep rose), and the other semantic
+/// colours from the brief that have no slot on [Palette].
+const List<Color> kEmmaZones = [
+  Color(0xFFFBE6EC),
+  Color(0xFFF9CBD8),
+  Color(0xFFF49AB2),
+  Color(0xFFE07A95),
+  Color(0xFFC2456F),
+];
+const Color kEmmaRecovery = Color(0xFF6FE3B4);
+const Color kEmmaSleep = Color(0xFFB4A9FF);
+const Color kEmmaStrain = Color(0xFFF49AB2);
+const Color kEmmaOnAccent = Color(0xFF2A0F1A);
 
 /// Palette — warm paper + coral. Same public names as before; mode-varying roles
 /// now resolve through [active], which the theme controller swaps at runtime.
@@ -193,8 +210,8 @@ class AppColors {
 
   // ── Dark hero surfaces — INVARIANT across modes (always-dark cards: the
   //    device card, the live-workout screen, splash overlays). ──
-  static const night = Color(0xFF181613);
-  static const nightAlt = Color(0xFF24211D);
+  static const night = Color(0xFF0B0A0C);
+  static const nightAlt = Color(0xFF17131A);
 
   // ── Ink ramp for permanently-dark surfaces (the live session screen) ──
   //
@@ -218,13 +235,13 @@ class AppColors {
   /// already pass — the live session screen simply wasn't using them, and
   /// reached for raw `Colors.whiteNN` instead. This adds the third step that
   /// was missing so there is a token for every role and no reason to.
-  static const onNightMuted = Color(0xFF9C9B99);
+  static const onNightMuted = Color(0xFF9E9398);
 
   /// Primary ink on a dark session surface — 14.23:1.
-  static const onNight = Color(0xFFF4F1EC);
+  static const onNight = Color(0xFFF5EFF1);
 
   /// Secondary ink (values, unselected controls) — 6.21:1.
-  static const onNightSoft = Color(0xFFA8A096);
+  static const onNightSoft = Color(0xFFB9AEB3);
 
   // ── Accent — ember coral (mode-varying). Alert/urgent semantics ONLY —
   //    see `brand` below for the routine identity accent. ──
@@ -260,17 +277,25 @@ class AppColors {
   static Color get loadHigh => active.bad;
 
   // ── Live-session ember glow — INVARIANT (always on the dark live screen). ──
-  static const glow1 = Color(0xFFFF7A4D);
-  static const glow2 = Color(0xFFFF3D1F);
+  static const glow1 = Color(0xFFF49AB2);
+  static const glow2 = Color(0xFFC2456F);
 
   /// Color band for a normalized 0..1 score. Coral-forward: low scores trend
   /// deep, high scores vivid; green reserved for genuinely strong.
   static Color scoreColor(double t) {
     if (t.isNaN) return confLow;
     if (t >= 0.75) return good;
-    if (t >= 0.45) return coral;
+    if (t >= 0.45) return warn;
     return coralDeep;
   }
+
+  // ── EmmaFit domain semantics ──
+  static const recovery = kEmmaRecovery;
+  static const sleep = kEmmaSleep;
+  static const strain = kEmmaStrain;
+
+  /// Ink on an [accent] fill (dark theme).
+  static const onAccent = kEmmaOnAccent;
 
   static Color confidenceColor(double c) {
     if (c >= 0.75) return confHigh;
@@ -286,6 +311,8 @@ class AppColors {
   /// The zone ramp resolved against a SPECIFIC palette rather than whatever is
   /// active. Needed because not every surface follows the app theme.
   static Color zoneIn(Palette p, int z) {
+    // EmmaFit: the dark palette uses the brief's blush→rose ramp.
+    if (p.isDark && z.clamp(0, 5) > 0) return kEmmaZones[z.clamp(1, 5) - 1];
     switch (z.clamp(0, 5)) {
       case 0:
         return p.cool; // resting / below zone 1
@@ -409,15 +436,15 @@ class Sp {
   static const x7 = 28.0;
   static const x8 = 32.0;
   static const x10 = 40.0;
-  static const screen = 20.0; // generous side gutter
+  static const screen = 18.0; // EmmaFit side padding
 }
 
 /// Radii — soft, generous (modern rounded cards).
 class R {
   R._();
-  static const card = 28.0;
-  static const cardSm = 20.0;
-  static const chip = 14.0;
+  static const card = 24.0; // hero cards 24–28
+  static const cardSm = 20.0; // cards 18–20
+  static const chip = 999.0; // chips are pills
   static const pill = 999.0;
 }
 
@@ -453,6 +480,7 @@ class Shadows {
   /// Elevation for a card by mode. In dark we drop shadows entirely (invisible
   /// on char) and let the lifted surface + border carry depth.
   static List<BoxShadow> cardFor(bool dark) => dark ? const [] : card;
+  // (EmmaFit: dark never casts card shadows — see Elevation.shadows.)
 }
 
 /// Elevation scale — semantic depths mapped onto [Shadows]. Every level honours
@@ -478,7 +506,7 @@ class Elevation {
   ];
   static const List<BoxShadow> _darkE3 = [
     BoxShadow(color: Color(0x73000000), blurRadius: 32, offset: Offset(0, 16)),
-    BoxShadow(color: Color(0x1AFF7A4D), blurRadius: 36, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x1AF49AB2), blurRadius: 36, offset: Offset(0, 6)),
   ];
 
   /// Resolve a level for the current mode — dark drops the drop-shadow entirely.
@@ -490,6 +518,8 @@ class Elevation {
   /// Mode-correct shadow list for a semantic level 0..3.
   static List<BoxShadow> shadows(int level, {bool? dark}) {
     final d = dark ?? AppColors.isDark;
+    // EmmaFit: no drop shadows on cards in dark; surface colour separates.
+    if (d && level <= 2) return e0;
     return switch (level.clamp(0, 3)) {
       0 => e0,
       1 => d ? e0 : e1,
@@ -504,7 +534,7 @@ class Elevation {
     final d = dark ?? AppColors.isDark;
     if (!d || level <= 0) return null;
     final c = level >= 3
-        ? const Color(0xFF3D362C) // brighter hairline on the lifted hero
+        ? const Color(0xFF2A2328) // track — hairline on the lifted hero
         : AppColors.divider;
     return Border.all(color: c, width: 1);
   }

@@ -49,6 +49,7 @@ import 'package:openstrap_edge/state/clock_format.dart' show formatClockOf;
 import 'package:openstrap_edge/state/locale_controller.dart';
 import 'package:openstrap_edge/ui2/screens/screens.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
+import 'support/emma_fonts.dart';
 
 Metric _m(num v) => Metric(value: v, confidence: .8, tier: MetricTier.high);
 
@@ -585,6 +586,7 @@ void main() {
           .listSync()
           .whereType<File>()
           .where((f) => f.path.endsWith('.ttf'));
+      await loadEmmaFonts();
       for (final family in ['Manrope', '.SF Pro Text']) {
         final loader = FontLoader(family);
         for (final file in fonts) {

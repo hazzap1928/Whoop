@@ -38,6 +38,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/wger_weightlifting_selection.dart';
+import 'support/emma_fonts.dart';
 
 // ── deterministic fixtures ─────────────────────────────────────────────────
 
@@ -121,6 +122,7 @@ Widget _frame(Widget child, Brightness b, double scale) => MediaQuery(
     );
 
 Future<void> _loadType() async {
+  await loadEmmaFonts();
   final files = Directory('assets/fonts/Manrope')
       .listSync()
       .whereType<File>()

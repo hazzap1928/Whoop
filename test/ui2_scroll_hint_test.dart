@@ -17,11 +17,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
+import 'support/emma_fonts.dart';
 
 /// The type the app ships. Without it the harness measures its fallback
 /// glyphs, and a width assertion against the wrong font is a width assertion
 /// against nothing.
 Future<void> _loadType() async {
+  await loadEmmaFonts();
   final files = Directory('assets/fonts/Manrope')
       .listSync()
       .whereType<File>()

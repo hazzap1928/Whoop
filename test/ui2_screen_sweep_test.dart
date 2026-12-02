@@ -26,8 +26,10 @@ import 'package:openstrap_edge/ui2/activity/day_strain.dart';
 import 'package:openstrap_edge/ui2/activity/zones.dart';
 import 'package:openstrap_edge/ui2/screens/screens.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
+import 'support/emma_fonts.dart';
 
 Future<void> _loadType() async {
+  await loadEmmaFonts();
   final files = Directory('assets/fonts/Manrope')
       .listSync()
       .whereType<File>()

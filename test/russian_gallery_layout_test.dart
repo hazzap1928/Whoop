@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openstrap_edge/l10n/app_localizations.dart';
 import 'package:openstrap_edge/ui2/profile/gallery.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
+import 'support/emma_fonts.dart';
 
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    await loadEmmaFonts();
     final fonts = Directory(
       'assets/fonts/Manrope',
     ).listSync().whereType<File>().where((f) => f.path.endsWith('.ttf'));
