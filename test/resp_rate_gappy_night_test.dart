@@ -70,10 +70,17 @@ void main() {
 
   test('a genuinely low heart rate is still withheld, and the note says so',
       () {
-    final b = _night(hrBpm: 45);
+    // EmmaFit fork: the floor is 44 bpm (upstream 48), so 42 is the withheld
+    // case here; this test used 45 while the floor was 48.
+    final b = _night(hrBpm: 42);
     final rsa = _m(_m(b, 'respiration'), 'rsa');
     expect(_m(b, 'scalars')['resp_rate'], isNull);
     expect(rsa['note'] as String, contains('alias'));
-    expect(rsa['note'] as String, contains('45'));
+    expect(rsa['note'] as String, contains('42'));
+  });
+
+  test('EmmaFit: a 45 bpm night now carries a breathing rate', () {
+    final b = _night(hrBpm: 45);
+    expect(_m(b, 'scalars')['resp_rate'], isNotNull);
   });
 }

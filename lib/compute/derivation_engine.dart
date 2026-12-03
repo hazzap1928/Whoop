@@ -2000,7 +2000,12 @@ import 'vendor_sleep.dart';
 // next midnight belongs to the next day only. Band days move through
 // active minutes when their floor was first frozen out of order; stored day
 // output only.
-const int kAlgoVersion = 141;
+// 141 → 142 (analytics change, EmmaFit fork): the breathing rate from beat
+// timing is published down to a sleeping heart rate of 44 bpm instead of 48
+// (hazzap1928/analytics `emmafit` @ fbf99de, rsaMinCeilingHz). Nights whose
+// sleeping heart rate sits between 44 and 48 bpm can now carry a breathing
+// rate, and whatever reads it; every other night's output is the same.
+const int kAlgoVersion = 142;
 /// The sibling SHAs this version was derived against, asserted against
 /// pubspec.yaml in test/db_serve_version_and_reads_test.dart.
 ///
@@ -2196,7 +2201,9 @@ const int kAlgoVersion = 141;
 // REPIN @ b92686a: analytics main, #113 merge (hmm stager and lutealFlags moved
 // in from edge, code unchanged), no kAlgoVersion bump: WHOOP output is the
 // same.
-const String kAnalyticsPin = 'b92686a20e4a9a1852d5e43c52d3e3b42f360e7b';
+// REPIN @ fbf99de: EmmaFit fork (hazzap1928/analytics, branch `emmafit`),
+// b92686a plus the 48 -> 44 bpm breathing-rate floor, for v142.
+const String kAnalyticsPin = 'fbf99de38ec52718a47cae261abbc8c5c38fb8e5';
 // Repinned to analytics main's tip, which carries BOTH PR #72 (hrv_freq
 // Welch gap guard) and PR #73 (overreachingConjunction rhr quantum guard) —
 // the two independent kAlgoVersion bumps above (93 and 94). Verified both

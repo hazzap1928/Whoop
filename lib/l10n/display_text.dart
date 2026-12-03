@@ -412,7 +412,7 @@ String localizedText(AppLocalizations? l, String text) {
       l.supplementBanisterTRIMPFamilyLogCompressed553d36,
     "Bedtime" => l.supplementBedtimee3cb8b,
     "Blood oxygen" => l.supplementBloodOxygen8cd845,
-    "Breathing rate recovered from respiratory sinus arrhythmia — the periodic modulation breathing imposes on beat timing. The spectral peak is found in overlapping five-minute stretches of clean beats (Lomb–Scargle on native beat times) and the night's rate is their median, reported only when most stretches agree. At a sleeping heart rate near or below 48 bpm the beats are too slow to resolve normal breathing, and the rate is withheld." =>
+    "Breathing rate recovered from respiratory sinus arrhythmia — the periodic modulation breathing imposes on beat timing. The spectral peak is found in overlapping five-minute stretches of clean beats (Lomb–Scargle on native beat times) and the night's rate is their median, reported only when most stretches agree. At a sleeping heart rate near or below 44 bpm the beats are too slow to resolve normal breathing, and the rate is withheld." =>
       l.investigateMethodRespRate,
     "Breathing variability" => l.supplementBreathingVariability99a552,
     "Calibrating" => l.homeCalibrating,

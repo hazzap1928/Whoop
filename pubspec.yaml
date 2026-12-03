@@ -548,7 +548,10 @@ dependencies:
       # and cosinor policies require kAlgoVersion 124.
       # analytics main @ #113 merge: hmm stager and lutealFlags moved in from edge.
       # Logic unchanged, so WHOOP output is unchanged.
-      ref: b92686a20e4a9a1852d5e43c52d3e3b42f360e7b
+      # EmmaFit fork, branch `emmafit` @ fbf99de: upstream b92686a plus ONE
+      # change -- the minimum sleeping heart rate for publishing a breathing
+      # rate is 44 bpm instead of 48. kAlgoVersion 142.
+      ref: fbf99de38ec52718a47cae261abbc8c5c38fb8e5
 
   # BLE — flutter_blue_plus is the maintained cross-platform GATT client.
   flutter_blue_plus: ^1.36.8

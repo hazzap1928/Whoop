@@ -186,7 +186,7 @@ const _specs = <String, MetricSpec>{
         'peak is found in overlapping five-minute stretches of clean beats '
         '(Lomb–Scargle on native beat times) and the night\'s rate is their '
         'median, reported only when most stretches agree. At a sleeping heart '
-        'rate near or below 48 bpm the beats are too slow to resolve normal '
+        'rate near or below 44 bpm the beats are too slow to resolve normal '
         'breathing, and the rate is withheld.',
     citation: 'Welch 1967 · Lomb–Scargle (Press & Rybicki 1989)',
     requires: {InputSignal.rrIntervals},
