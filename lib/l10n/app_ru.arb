@@ -9524,5 +9524,14 @@
   "notifLowBatteryTitle": "Браслет разряжается 🔋",
   "notifChargingTitle": "Браслет заряжается 🔌",
   "notifBatteryForecastTitle": "Зарядите браслет перед сном",
-  "notifSyncStaleTitle": "Браслет давно не синхронизировался"
+  "notifSyncStaleTitle": "Браслет давно не синхронизировался",
+  "emmaHealthAllNormal": "Всё в норме",
+  "emmaHealthInRange": "{n} из {of} в норме",
+  "emmaHealthLearning": "Изучаем ваши обычные диапазоны",
+  "emmaHealthNotMeasured": "Прошлой ночью не измерено",
+  "emmaHealthElevated": "Повышено · {metric}",
+  "emmaHealthLow": "Понижено · {metric}",
+  "emmaHealthBelowUsual": "{metric}: ниже обычного",
+  "emmaHealthAboveUsual": "{metric}: выше обычного",
+  "emmaHealthFootnote": "Зелёная точка — в пределах вашего обычного диапазона. Жёлтая — вне его, в сторону, за которой стоит следить. Серая — вне его, но это не повод для беспокойства. Показатели, которые браслет не смог измерить прошлой ночью, не показаны."
 }

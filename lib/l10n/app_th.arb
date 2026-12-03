@@ -17703,5 +17703,14 @@
   "notifLowBatteryTitle": "แบตเตอรี่สายรัดใกล้หมด 🔋",
   "notifChargingTitle": "สายรัดกำลังชาร์จ 🔌",
   "notifBatteryForecastTitle": "ชาร์จสายรัดก่อนนอน",
-  "notifSyncStaleTitle": "สายรัดไม่ได้ซิงค์มาสักพักแล้ว"
+  "notifSyncStaleTitle": "สายรัดไม่ได้ซิงค์มาสักพักแล้ว",
+  "emmaHealthAllNormal": "ปกติทั้งหมด",
+  "emmaHealthInRange": "{n} จาก {of} อยู่ในช่วง",
+  "emmaHealthLearning": "กำลังเรียนรู้ช่วงปกติของคุณ",
+  "emmaHealthNotMeasured": "เมื่อคืนไม่ได้วัด",
+  "emmaHealthElevated": "สูงกว่าปกติ · {metric}",
+  "emmaHealthLow": "ต่ำกว่าปกติ · {metric}",
+  "emmaHealthBelowUsual": "{metric}ต่ำกว่าปกติ",
+  "emmaHealthAboveUsual": "{metric}สูงกว่าปกติ",
+  "emmaHealthFootnote": "จุดสีเขียว = อยู่ในช่วงปกติของคุณ สีเหลืองอำพัน = อยู่นอกช่วงในทิศทางที่ควรจับตา สีเทา = อยู่นอกช่วงแต่ไม่น่ากังวล ค่าที่สายรัดวัดไม่ได้เมื่อคืนจะไม่แสดง"
 }

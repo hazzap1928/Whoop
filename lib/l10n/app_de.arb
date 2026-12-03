@@ -4187,5 +4187,14 @@
   "notifLowBatteryTitle": "Band-Akku schwach 🔋",
   "notifChargingTitle": "Dein Band lädt 🔌",
   "notifBatteryForecastTitle": "Lade dein Band vor dem Schlafengehen",
-  "notifSyncStaleTitle": "Dein Band hat länger nicht synchronisiert"
+  "notifSyncStaleTitle": "Dein Band hat länger nicht synchronisiert",
+  "emmaHealthAllNormal": "Alles normal",
+  "emmaHealthInRange": "{n} von {of} im Bereich",
+  "emmaHealthLearning": "Deine üblichen Bereiche werden gelernt",
+  "emmaHealthNotMeasured": "Letzte Nacht nicht gemessen",
+  "emmaHealthElevated": "Erhöht · {metric}",
+  "emmaHealthLow": "Niedrig · {metric}",
+  "emmaHealthBelowUsual": "{metric} unter dem Üblichen",
+  "emmaHealthAboveUsual": "{metric} über dem Üblichen",
+  "emmaHealthFootnote": "Grüner Punkt = in deinem üblichen Bereich. Gelb = außerhalb, in einer Richtung, die man im Blick behalten sollte. Grau = außerhalb, aber kein Grund zur Sorge. Werte, die das Band letzte Nacht nicht messen konnte, werden weggelassen."
 }

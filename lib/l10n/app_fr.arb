@@ -4187,5 +4187,14 @@
   "notifLowBatteryTitle": "Batterie du bracelet faible 🔋",
   "notifChargingTitle": "Votre bracelet est en charge 🔌",
   "notifBatteryForecastTitle": "Rechargez votre bracelet avant de dormir",
-  "notifSyncStaleTitle": "Votre bracelet n'a pas synchronisé depuis un moment"
+  "notifSyncStaleTitle": "Votre bracelet n'a pas synchronisé depuis un moment",
+  "emmaHealthAllNormal": "Tout est normal",
+  "emmaHealthInRange": "{n} sur {of} dans la plage",
+  "emmaHealthLearning": "Apprentissage de vos plages habituelles",
+  "emmaHealthNotMeasured": "Non mesuré la nuit dernière",
+  "emmaHealthElevated": "Élevé · {metric}",
+  "emmaHealthLow": "Bas · {metric}",
+  "emmaHealthBelowUsual": "{metric} sous l'habituel",
+  "emmaHealthAboveUsual": "{metric} au-dessus de l'habituel",
+  "emmaHealthFootnote": "Point vert = dans votre plage habituelle. Ambre = en dehors, dans un sens à surveiller. Gris = en dehors, mais sans inquiétude. Les mesures que le bracelet n'a pas pu prendre la nuit dernière sont omises."
 }

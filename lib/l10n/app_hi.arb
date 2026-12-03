@@ -4187,5 +4187,14 @@
   "notifLowBatteryTitle": "बैंड की बैटरी कम 🔋",
   "notifChargingTitle": "आपका बैंड चार्ज हो रहा है 🔌",
   "notifBatteryForecastTitle": "सोने से पहले अपना बैंड चार्ज करें",
-  "notifSyncStaleTitle": "आपका बैंड काफ़ी समय से सिंक नहीं हुआ"
+  "notifSyncStaleTitle": "आपका बैंड काफ़ी समय से सिंक नहीं हुआ",
+  "emmaHealthAllNormal": "सब सामान्य",
+  "emmaHealthInRange": "{of} में से {n} सीमा में",
+  "emmaHealthLearning": "आपकी सामान्य सीमाएँ सीखी जा रही हैं",
+  "emmaHealthNotMeasured": "पिछली रात मापा नहीं गया",
+  "emmaHealthElevated": "बढ़ा हुआ · {metric}",
+  "emmaHealthLow": "कम · {metric}",
+  "emmaHealthBelowUsual": "{metric} सामान्य से कम",
+  "emmaHealthAboveUsual": "{metric} सामान्य से अधिक",
+  "emmaHealthFootnote": "हरा बिंदु = आपकी सामान्य सीमा के भीतर। एम्बर = सीमा से बाहर, उस दिशा में जिस पर ध्यान देना चाहिए। स्लेटी = सीमा से बाहर, पर चिंता की बात नहीं। जो माप बैंड पिछली रात नहीं ले सका, वे नहीं दिखाए जाते।"
 }

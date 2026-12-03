@@ -19006,5 +19006,69 @@
   "notifSyncStaleTitle": "Your band hasn't synced for a while",
   "@notifSyncStaleTitle": {
     "description": "OS notification title when the band has not synced for many hours."
+  },
+  "emmaHealthAllNormal": "All normal",
+  "@emmaHealthAllNormal": {
+    "description": "Today, Health monitor card headline when no overnight reading is out of range in a direction worth watching."
+  },
+  "emmaHealthInRange": "{n} of {of} in range",
+  "@emmaHealthInRange": {
+    "description": "Today, Health monitor card: how many of the readings measured last night sit inside the usual range.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "emmaHealthLearning": "Learning your usual ranges",
+  "@emmaHealthLearning": {
+    "description": "Today, Health monitor card headline while there are too few nights to know the usual ranges."
+  },
+  "emmaHealthNotMeasured": "Not measured last night",
+  "@emmaHealthNotMeasured": {
+    "description": "Today, Health monitor card and sheet when last night produced no readings."
+  },
+  "emmaHealthElevated": "Elevated · {metric}",
+  "@emmaHealthElevated": {
+    "description": "Today, Health monitor card headline (amber) naming a reading that is above the usual range where higher is a concern, e.g. skin temperature.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "emmaHealthLow": "Low · {metric}",
+  "@emmaHealthLow": {
+    "description": "Today, Health monitor card headline (amber) naming a reading that is below the usual range where lower is a concern, e.g. HRV.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "emmaHealthBelowUsual": "{metric} below usual",
+  "@emmaHealthBelowUsual": {
+    "description": "Today, Health monitor card second line, neutral: a reading is below the usual range but that is not a concern (e.g. a low resting heart rate).",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "emmaHealthAboveUsual": "{metric} above usual",
+  "@emmaHealthAboveUsual": {
+    "description": "Today, Health monitor card second line, neutral: a reading is above the usual range but that is not a concern (e.g. a high HRV).",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "emmaHealthFootnote": "Green dot = within your usual range. Amber = outside it in a direction worth watching. Grey = outside it, but not a concern. Readings the band could not take last night are left out.",
+  "@emmaHealthFootnote": {
+    "description": "Footnote of the Health monitor sheet explaining the dot colours."
   }
 }

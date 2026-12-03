@@ -64,7 +64,7 @@ class TodayCopy {
   static const allNormal = 'All normal';
   static const notMeasured = 'Not measured last night';
   static const waitingForNight = 'Waiting for last night';
-  static const learningUsual = 'Learning your usual';
+  static const learningUsual = 'Learning your usual ranges';
   static const stillLearning = 'still learning';
   static const tapToUpdate = 'tap to update';
   static const tapForReading = 'Tap to take a reading';
@@ -76,8 +76,9 @@ class TodayCopy {
   static const notYet = 'Not yet';
   static const notRecorded = 'Not recorded';
   static const healthFootnote =
-      'Green dot = within your normal range. Amber = outside it. '
-      'Blood oxygen and skin temperature depend on what the band can record.';
+      'Green dot = within your usual range. Amber = outside it in a direction '
+      'worth watching. Grey = outside it, but not a concern. Readings the band '
+      'could not take last night are left out.';
   static const noEstimate = 'No estimate';
 
   static const skinNormal = 'Normal';
@@ -135,6 +136,24 @@ class VitalReading {
   /// Inside / above / below her usual, or null when there is no reading or no
   /// usual range to judge it against.
   Side? get side => raw == null || band == null ? null : band!.side(raw!);
+
+  /// The side of the usual range that is worth a look, per metric: a raised
+  /// resting heart rate, breathing rate or skin temperature, a lowered HRV or
+  /// blood oxygen. The other side (a low resting rate, a high HRV) is read
+  /// neutrally. Display only: the pipeline's range is not changed.
+  static const worrySide = <String, Side>{
+    'resting_hr': Side.above,
+    'resp_rate': Side.above,
+    'hrv': Side.below,
+    'skin_temp': Side.above,
+    'spo2': Side.below,
+  };
+
+  /// Outside her usual in the direction worth watching (amber).
+  bool get worrying => side != null && side == worrySide[key];
+
+  /// Outside her usual, but not in a direction that is a concern (neutral).
+  bool get benign => side != null && side != Side.inside && !worrying;
 
   String get valueText => raw == null
       ? TodayCopy.notMeasuredShort
@@ -308,28 +327,66 @@ class TodayVitals {
 
   /// The tile's two lines: a headline and a detail, and whether it is a
   /// warning (amber).
-  ({String title, String sub, bool warn, bool ok}) status() {
+  ///
+  /// Only readings last night actually produced AND that have a usual range
+  /// are counted, so the denominator is what was judged, never the five the
+  /// sheet could show. Amber is kept for a reading outside her usual in the
+  /// direction worth watching ([VitalReading.worrying]); one outside it the
+  /// other way is named neutrally under "All normal".
+  ({String title, String sub, bool warn, bool ok}) status(
+      [AppLocalizations? l]) {
     final j = judged;
     if (!ownNight) {
       return (title: TodayCopy.waitingForNight, sub: '', warn: false, ok: false);
     }
     if (measured.isEmpty) {
-      return (title: TodayCopy.notMeasured, sub: '', warn: false, ok: false);
+      return (
+        title: l?.emmaHealthNotMeasured ?? TodayCopy.notMeasured,
+        sub: '',
+        warn: false,
+        ok: false
+      );
     }
     if (j.isEmpty) {
-      return (title: TodayCopy.learningUsual, sub: '', warn: false, ok: false);
+      return (
+        title: l?.emmaHealthLearning ?? TodayCopy.learningUsual,
+        sub: '',
+        warn: false,
+        ok: false
+      );
     }
-    final out = outside;
-    final count = TodayCopy.inRange(j.length - out.length, j.length);
-    if (out.isEmpty) {
-      return (title: TodayCopy.allNormal, sub: count, warn: false, ok: true);
+    final worry = [for (final r in j) if (r.worrying) r];
+    final neutral = [for (final r in j) if (r.benign) r];
+    final inside = j.length - worry.length - neutral.length;
+    String count(int n) =>
+        l?.emmaHealthInRange(n, j.length) ?? TodayCopy.inRange(n, j.length);
+    String more(List<VitalReading> rs) =>
+        rs.length > 1 ? ' +${rs.length - 1}' : '';
+    final allNormal = l?.emmaHealthAllNormal ?? TodayCopy.allNormal;
+    if (worry.isEmpty) {
+      if (neutral.isEmpty) {
+        return (title: allNormal, sub: count(inside), warn: false, ok: true);
+      }
+      final first = neutral.first;
+      final line = first.side == Side.above
+          ? (l?.emmaHealthAboveUsual(first.label) ??
+              '${first.label} above usual')
+          : (l?.emmaHealthBelowUsual(first.label) ??
+              '${first.label} below usual');
+      return (
+        title: allNormal,
+        sub: '$line${more(neutral)}',
+        warn: false,
+        ok: true
+      );
     }
-    final first = out.first;
-    final word = first.side == Side.above ? 'Elevated' : 'Low';
-    final extra = out.length > 1 ? ' +${out.length - 1}' : '';
+    final first = worry.first;
+    final title = first.side == Side.above
+        ? (l?.emmaHealthElevated(first.label) ?? 'Elevated · ${first.label}')
+        : (l?.emmaHealthLow(first.label) ?? 'Low · ${first.label}');
     return (
-      title: '$word · ${first.label}$extra',
-      sub: count,
+      title: '$title${more(worry)}',
+      sub: count(inside),
       warn: true,
       ok: false
     );
@@ -544,7 +601,7 @@ class HealthMonitorTile extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
-    final s = v.status();
+    final s = v.status(AppLocalizations.of(c));
     final color = s.warn ? C.stressHigh : (s.ok ? C.recovery : p.ink3);
     return _MonitorTile(
       TodayCopy.healthMonitor,
@@ -664,6 +721,10 @@ class _HealthSheet extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
+    final l = AppLocalizations.of(c);
+    // Only what last night actually produced: a reading the band could not
+    // take is left out, the same set the tile counts.
+    final shown = v.measured;
     String? window;
     if (v.onsetTs != null && v.wakeTs != null) {
       DateTime at(int s) => DateTime.fromMillisecondsSinceEpoch(s * 1000);
@@ -732,10 +793,16 @@ class _HealthSheet extends StatelessWidget {
                 child: Text(TodayCopy.waitingForNight,
                     style: F.body.copyWith(color: p.ink2)),
               )
+            else if (shown.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: S.x3),
+                child: Text(l?.emmaHealthNotMeasured ?? TodayCopy.notMeasured,
+                    style: F.body.copyWith(color: p.ink2)),
+              )
             else
-              for (final r in v.rows) _VitalRow(r),
+              for (final r in shown) _VitalRow(r),
             const SizedBox(height: S.x1 + 2),
-            Text(TodayCopy.healthFootnote,
+            Text(l?.emmaHealthFootnote ?? TodayCopy.healthFootnote,
                 style: F.hint.copyWith(color: p.ink3)),
           ],
         ),
@@ -753,9 +820,20 @@ class _VitalRow extends StatelessWidget {
     final p = P.of(c);
     final side = r.side;
     final range = r.rangeText;
-    final usual = r.usualText ??
+    final usualBase = r.usualText ??
         TodayCopy.yourUsual(
             range == null ? TodayCopy.stillLearning : r.withUnit(range));
+    // A numeric reading outside her usual says which way, in words, so the
+    // dot's colour is never the only signal. Skin temperature already does.
+    final usual = side == null || side == Side.inside || r.words != null
+        ? usualBase
+        : '$usualBase · ${usualWord(AppLocalizations.of(c), side)}';
+    // Mint inside; amber only in the direction worth watching; grey otherwise.
+    final dot = side == null
+        ? const Color(0x00000000)
+        : side == Side.inside
+            ? C.recovery
+            : (r.worrying ? C.stressHigh : p.ink3);
     final value = r.measured ? r.valueText : '—';
     final asWords = r.measured && r.words != null;
     return Pressable(
@@ -783,9 +861,7 @@ class _VitalRow extends StatelessWidget {
           if (asWords)
             Text(value,
                 style: F.body.copyWith(
-                    color: r.side == null || r.side == Side.inside
-                        ? p.ink
-                        : C.stressHigh,
+                    color: r.worrying ? C.stressHigh : p.ink,
                     fontWeight: FontWeight.w700))
           else
             Text.rich(
@@ -805,11 +881,7 @@ class _VitalRow extends StatelessWidget {
             height: 8,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: side == null
-                  ? const Color(0x00000000)
-                  : side == Side.inside
-                      ? C.recovery
-                      : C.stressHigh,
+              color: dot,
             ),
           ),
         ]),

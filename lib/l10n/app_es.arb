@@ -4187,5 +4187,14 @@
   "notifLowBatteryTitle": "Batería de la banda baja 🔋",
   "notifChargingTitle": "Tu banda se está cargando 🔌",
   "notifBatteryForecastTitle": "Carga tu banda antes de dormir",
-  "notifSyncStaleTitle": "Tu banda lleva un rato sin sincronizar"
+  "notifSyncStaleTitle": "Tu banda lleva un rato sin sincronizar",
+  "emmaHealthAllNormal": "Todo normal",
+  "emmaHealthInRange": "{n} de {of} en rango",
+  "emmaHealthLearning": "Aprendiendo tus rangos habituales",
+  "emmaHealthNotMeasured": "No se midió anoche",
+  "emmaHealthElevated": "Elevado · {metric}",
+  "emmaHealthLow": "Bajo · {metric}",
+  "emmaHealthBelowUsual": "{metric} por debajo de lo habitual",
+  "emmaHealthAboveUsual": "{metric} por encima de lo habitual",
+  "emmaHealthFootnote": "Punto verde = dentro de tu rango habitual. Ámbar = fuera, en una dirección que conviene vigilar. Gris = fuera, pero sin motivo de preocupación. Se omiten las lecturas que la pulsera no pudo tomar anoche."
 }

@@ -4187,5 +4187,14 @@
   "notifLowBatteryTitle": "手环电量低 🔋",
   "notifChargingTitle": "手环正在充电 🔌",
   "notifBatteryForecastTitle": "睡前给手环充电",
-  "notifSyncStaleTitle": "你的手环有一阵子没同步了"
+  "notifSyncStaleTitle": "你的手环有一阵子没同步了",
+  "emmaHealthAllNormal": "一切正常",
+  "emmaHealthInRange": "{of} 项中 {n} 项在范围内",
+  "emmaHealthLearning": "正在了解你的日常范围",
+  "emmaHealthNotMeasured": "昨晚未测量",
+  "emmaHealthElevated": "偏高 · {metric}",
+  "emmaHealthLow": "偏低 · {metric}",
+  "emmaHealthBelowUsual": "{metric}低于平时",
+  "emmaHealthAboveUsual": "{metric}高于平时",
+  "emmaHealthFootnote": "绿点 = 在你的日常范围内。琥珀色 = 超出范围，且方向值得留意。灰色 = 超出范围，但无需担心。手环昨晚未能测得的读数不会显示。"
 }
