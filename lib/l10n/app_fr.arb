@@ -4201,5 +4201,8 @@
   "emmaCaloriesActiveHint": "kcal d'activité jusqu'ici",
   "emmaCaloriesWithResting": "{total} kcal avec la dépense au repos",
   "emmaRecoveryInputsShort": "La récupération a besoin de {need} mesures nocturnes, et la nuit dernière en a donné {have}.",
-  "dataBackupDefaultFolderName": "sauvegardes EmmaFit"
+  "dataBackupDefaultFolderName": "sauvegardes EmmaFit",
+  "dataImportingTitle": "Importation en cours : gardez l'app ouverte",
+  "dataImportingBody": "Un gros fichier peut prendre plusieurs minutes. L'écran peut ne pas répondre avant la fin.",
+  "dataImportingDays": "Jours lus jusqu'ici : {n}"
 }

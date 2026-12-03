@@ -4201,5 +4201,8 @@
   "emmaCaloriesActiveHint": "目前活动消耗的千卡",
   "emmaCaloriesWithResting": "含静息消耗共 {total} 千卡",
   "emmaRecoveryInputsShort": "恢复评分需要 {need} 项夜间读数，昨晚只得到 {have} 项。",
-  "dataBackupDefaultFolderName": "EmmaFit 备份"
+  "dataBackupDefaultFolderName": "EmmaFit 备份",
+  "dataImportingTitle": "正在导入，请保持应用打开",
+  "dataImportingBody": "大文件可能需要几分钟。完成之前屏幕可能没有响应。",
+  "dataImportingDays": "已读取天数：{n}"
 }

@@ -17717,5 +17717,8 @@
   "emmaCaloriesActiveHint": "kcal จากกิจกรรมจนถึงตอนนี้",
   "emmaCaloriesWithResting": "{total} kcal รวมการเผาผลาญขณะพัก",
   "emmaRecoveryInputsShort": "การฟื้นตัวต้องใช้ค่าที่วัดตอนกลางคืน {need} ค่า แต่เมื่อคืนได้ {have} ค่า",
-  "dataBackupDefaultFolderName": "ข้อมูลสำรองของ EmmaFit"
+  "dataBackupDefaultFolderName": "ข้อมูลสำรองของ EmmaFit",
+  "dataImportingTitle": "กำลังนำเข้า — โปรดเปิดแอปค้างไว้",
+  "dataImportingBody": "ไฟล์ขนาดใหญ่อาจใช้เวลาหลายนาที หน้าจออาจไม่ตอบสนองจนกว่าจะเสร็จ",
+  "dataImportingDays": "จำนวนวันที่อ่านแล้ว: {n}"
 }

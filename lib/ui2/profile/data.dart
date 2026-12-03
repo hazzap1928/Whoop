@@ -75,6 +75,11 @@ class _DataScreenState extends State<DataScreen> {
   /// The compaction step in progress, shown under the spinner.
   String? _progress;
 
+  /// A file import is running, and how many days it has read so far (null
+  /// until the importer first reports).
+  bool _importing = false;
+  int? _importDays;
+
   @override
   void initState() {
     super.initState();
@@ -434,13 +439,34 @@ class _DataScreenState extends State<DataScreen> {
         .toList();
     // cancelled — not a failure, say nothing
     if (paths.isEmpty) return ('', false);
-    final outcome = await runImport(app, paths,
-        // Back out mid-decrypt and the next prompt has no screen to open on;
-        // treat that as a cancel rather than a dialog thrown at a dead context.
-        askPassphrase: () =>
-            mounted ? askBackupPassphrase(context) : Future.value(null),
-        l: l);
-    if (mounted) setState(() => _outcome = outcome);
+    // The import reads and derives on the UI thread, so a large file leaves
+    // the screen unresponsive for minutes (snag S9). Say so BEFORE it starts,
+    // and let that frame paint: once the work begins there may not be another
+    // for a while. The day count moves whenever the importer hands back.
+    if (mounted) {
+      setState(() {
+        _importing = true;
+        _importDays = null;
+      });
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    try {
+      final outcome = await runImport(app, paths,
+          // Back out mid-decrypt and the next prompt has no screen to open
+          // on; treat that as a cancel rather than a dialog thrown at a dead
+          // context.
+          askPassphrase: () =>
+              mounted ? askBackupPassphrase(context) : Future.value(null),
+          l: l,
+          onProgress: (n) {
+            if (mounted) setState(() => _importDays = n);
+          });
+      if (mounted) setState(() => _outcome = outcome);
+    } finally {
+      // Cleared on every way out (success, a thrown error, a cancelled
+      // passphrase), so the card cannot outlive the import.
+      if (mounted) setState(() => _importing = false);
+    }
     return ('', false);
   }
 
@@ -585,6 +611,26 @@ class _DataScreenState extends State<DataScreen> {
                               'body temperature',
                       onTap: _busy ? null : () => goto(c, const PhoneImport())),
                 ]),
+                if (_importing) ...[
+                  const SizedBox(height: S.x3),
+                  StatusCard(
+                    l?.dataImportingTitle ?? 'Importing — keep the app open',
+                    [
+                      l?.dataImportingBody ??
+                          'A large file can take several minutes. The screen '
+                              'may not respond until it finishes.',
+                      if (_importDays != null)
+                        l?.dataImportingDays(_importDays!) ??
+                            'Days read so far: $_importDays',
+                    ].join('\n'),
+                    leading: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: p.ink3),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: S.x5),
                 settingsGroup(c, l?.dataStorageGroup ?? 'Storage', [
                   SetRow(LucideIcons.archive, C.teal,

@@ -9593,5 +9593,15 @@
       }
     }
   },
-  "dataBackupDefaultFolderName": "резервные копии EmmaFit"
+  "dataBackupDefaultFolderName": "резервные копии EmmaFit",
+  "dataImportingTitle": "Идёт импорт — не закрывайте приложение",
+  "dataImportingBody": "Большой файл может обрабатываться несколько минут. До завершения экран может не отвечать.",
+  "dataImportingDays": "Прочитано дней: {n}",
+  "@dataImportingDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

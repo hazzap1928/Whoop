@@ -4201,5 +4201,8 @@
   "emmaCaloriesActiveHint": "अब तक गतिविधि से kcal",
   "emmaCaloriesWithResting": "आराम की खपत सहित {total} kcal",
   "emmaRecoveryInputsShort": "रिकवरी के लिए रात की {need} रीडिंग चाहिए, और पिछली रात {have} मिली।",
-  "dataBackupDefaultFolderName": "EmmaFit बैकअप"
+  "dataBackupDefaultFolderName": "EmmaFit बैकअप",
+  "dataImportingTitle": "इंपोर्ट हो रहा है — ऐप खुला रखें",
+  "dataImportingBody": "बड़ी फ़ाइल में कई मिनट लग सकते हैं। पूरा होने तक स्क्रीन शायद प्रतिक्रिया न दे।",
+  "dataImportingDays": "अब तक पढ़े गए दिन: {n}"
 }

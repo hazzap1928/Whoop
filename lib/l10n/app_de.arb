@@ -4201,5 +4201,8 @@
   "emmaCaloriesActiveHint": "kcal durch Aktivität bisher",
   "emmaCaloriesWithResting": "{total} kcal mit Ruheumsatz",
   "emmaRecoveryInputsShort": "Die Erholung braucht {need} Messwerte aus der Nacht, letzte Nacht gab es {have}.",
-  "dataBackupDefaultFolderName": "EmmaFit-Backups"
+  "dataBackupDefaultFolderName": "EmmaFit-Backups",
+  "dataImportingTitle": "Import läuft – App geöffnet lassen",
+  "dataImportingBody": "Eine große Datei kann mehrere Minuten dauern. Bis zum Abschluss reagiert der Bildschirm möglicherweise nicht.",
+  "dataImportingDays": "Bisher gelesene Tage: {n}"
 }

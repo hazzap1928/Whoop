@@ -19103,5 +19103,22 @@
   "dataBackupDefaultFolderName": "EmmaFit backups",
   "@dataBackupDefaultFolderName": {
     "description": "Display name for the app's own default backup folder, used inside the automatic backup 'How often' row sentence ('…copy to EmmaFit backups, keeping the last 7'). Wording only: the real folder on disk keeps its original name."
+  },
+  "dataImportingTitle": "Importing — keep the app open",
+  "@dataImportingTitle": {
+    "description": "Your data screen: title of the card shown while a file import is running."
+  },
+  "dataImportingBody": "A large file can take several minutes. The screen may not respond until it finishes.",
+  "@dataImportingBody": {
+    "description": "Your data screen: body of the card shown while a file import is running. A large import can take minutes and the screen may not respond meanwhile."
+  },
+  "dataImportingDays": "Days read so far: {n}",
+  "@dataImportingDays": {
+    "description": "Your data screen: progress line while a file import is running; n is the number of days read so far.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

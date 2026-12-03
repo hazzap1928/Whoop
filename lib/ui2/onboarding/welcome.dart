@@ -374,6 +374,10 @@ Future<ImportOutcome> runImport(
   List<String> paths, {
   Future<String?> Function()? askPassphrase,
   AppLocalizations? l,
+  // Days read so far across the selection, for a screen that wants to show
+  // the import is alive. Fed by the importers' existing progress callbacks;
+  // nothing about how or where the import runs changes.
+  void Function(int days)? onProgress,
 }) async {
   // An encrypted backup is identified by its MAGIC, not its extension: it comes
   // back off iCloud Drive or a mail attachment with whatever name that round
@@ -505,7 +509,10 @@ Future<ImportOutcome> runImport(
   if (raw.isNotEmpty) {
     for (final p in raw) {
       try {
-        days += await app.importNoopCsv(p);
+        final before = days;
+        days += await app.importNoopCsv(p,
+            onProgress:
+                onProgress == null ? null : (n) => onProgress(before + n));
       } catch (e) {
         fileErrors.add('${nameOf(p)}: $e');
         continue;
@@ -595,7 +602,10 @@ Future<ImportOutcome> runImport(
     // that HAS just landed as a failed import, so it is caught and named
     // instead — unless it is the only thing that was picked.
     try {
-      days += await app.importWhoopCsvs(vendor);
+      final before = days;
+      days += await app.importWhoopCsvs(vendor,
+          onProgress:
+              onProgress == null ? null : (n) => onProgress(before + n));
       sources.add(l?.importSourceVendorCsv ?? 'Vendor CSV export');
       final r = app.lastWhoopImport;
       if (r != null) {
