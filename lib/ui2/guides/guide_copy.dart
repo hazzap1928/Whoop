@@ -131,7 +131,7 @@ enum GuideCopy implements GuideText {
         GuideCopy.deleteWorkoutFooter1Title => l.guideDeleteNoneTitle,
         GuideCopy.deleteWorkoutFooter1Body => l.guideDeleteNoneBody(l.workoutNoSessionsTitle, l.workoutStartWorkoutFix, l.workoutLogPastFix),
         GuideCopy.startWorkoutTitle => l.guideStartTitle,
-        GuideCopy.startWorkoutCaptionStartCard => l.guideStartStep1(l.tabWorkout, l.workoutStartSessionLabel),
+        GuideCopy.startWorkoutCaptionStartCard => l.guideStartStep1(l.tabWorkout, l.activityPickerTitle),
         GuideCopy.startWorkoutCaptionChooseActivity => l.guideStartStep2(l.activityPickerSearchLabel),
         GuideCopy.tapOneOfLabel => l.guideTapOneOf,
         GuideCopy.searchOrPickLabel => l.guideSearchOrPick,

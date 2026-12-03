@@ -3993,7 +3993,7 @@
   "guideStartStep1": "在**{tab}**标签页，点按**{card}**卡片。",
   "guideStartStep2": "找到你的活动：在**{search}**中输入，或从列表里点选。",
   "guideStartStep3": "确认详情，然后点按**{start}**。",
-  "guideStartStep4": "要结束时，点按红色方块（**{finish}**）。你会进入这次训练的总结页。",
+  "guideStartStep4": "要结束时，按住停止按钮（**{finish}**）直到填满。你会进入这次训练的总结页。",
   "guideStartNoBandTitle": "没有连接手环？",
   "guideStartNoBandBody": "你仍然可以开始训练。未连接的手环不会提供心率，但其他已连接的心率传感器可以。",
   "guideStartPauseTitle": "需要休息一下？",

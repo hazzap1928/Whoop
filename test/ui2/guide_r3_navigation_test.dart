@@ -8,9 +8,15 @@ import 'package:openstrap_edge/l10n/app_localizations.dart'; import '../support/
   test('A: History uses the sub-tab, and a form detour returns through its parent pages', () {
     final local = GuideNavigation.route(GuideNode.activityOverview, GuideNode.activityHistory);
     expect(local.map((h) => h.kind), [GuideHopKind.subTab]); expect(local.single.node, GuideNode.activityHistory);
-    final deep = GuideNavigation.route(GuideNode.setup, GuideNode.activityHistory); expect(deep.map((h) => h.kind), [GuideHopKind.back, GuideHopKind.back, GuideHopKind.subTab]);
-    expect(deep.map((h) => h.node), [GuideNode.picker, GuideNode.activityOverview, GuideNode.activityHistory]);
-    final two = GuideNavigation.route(GuideNode.workoutSummary, GuideNode.activityOverview); expect(two.map((h) => h.kind), [GuideHopKind.back]); });
+    // EmmaFit: the Workout tab is Start workout and History is a page pushed from it.
+    final deep = GuideNavigation.route(GuideNode.setup, GuideNode.activityHistory);
+    expect(deep.map((h) => h.kind), [GuideHopKind.back, GuideHopKind.back, GuideHopKind.page, GuideHopKind.subTab]);
+    expect(deep.map((h) => h.node), [GuideNode.picker, GuideNode.activity, GuideNode.workoutHistory, GuideNode.activityHistory]);
+    final two = GuideNavigation.route(GuideNode.workoutSummary, GuideNode.activityOverview);
+    expect(two.map((h) => h.kind), [GuideHopKind.back, GuideHopKind.page, GuideHopKind.subTab]);
+    // Out of the pushed history: one Back to the tab, not a stranded sub-tab.
+    final out = GuideNavigation.route(GuideNode.activityHistory, GuideNode.today);
+    expect(out.map((h) => h.kind), [GuideHopKind.back, GuideHopKind.tab]); expect(out.first.node, GuideNode.activity); });
   // WHY: owner review R8. Screens are matched by their class name (runtimeType); a rename would silently turn a guide's pages into "off path". The names must be real classes, so a
   // rename fails here instead.
   // # catches: a screen renamed in lib/ while the navigation tree still names the old one.

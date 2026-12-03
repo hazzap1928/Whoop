@@ -1,9 +1,12 @@
 // GUIDE #7: start and stop a workout.
 //
-//   Activity tab ("For you")  ->  the "START A SESSION" card  ->  "Choose
+//   Workout tab (Start workout)  ->  its "Choose activity" door  ->  "Choose
 //   activity": search or tap one  ->  the setup screen's "Start"  ->  the live
-//   screen's red square ("Finish session", an icon with only a semantics label)
-//   ->  the summary.
+//   screen's Stop, held until it fills ("Finish session")  ->  the summary.
+//
+// The tab's own ten tiles and big Start are the quick path; the guide walks
+// the door to the full catalogue because that path reaches every activity
+// and shows the session's details before it starts.
 //
 // Not gated on band, permission or generation (starting works with no band; the
 // setup only changes its heart-rate line): ONE 'any' variant. The user's own
@@ -17,7 +20,7 @@ import 'guide_copy.dart';
 import 'guide_labels.dart';
 import 'guide_target.dart';
 
-final _startCard = GuideTarget.label(ScreenLabel.workoutStartSessionLabel);
+final _startCard = GuideTarget.label(ScreenLabel.activityPickerTitle);
 final _search = GuideTarget.label(ScreenLabel.activityPickerSearchLabel);
 final _start = GuideTarget.label(ScreenLabel.activitySetupStart);
 final _finish = GuideTarget.label(ScreenLabel.activityLiveFinishSessionLabel);
@@ -31,7 +34,7 @@ Guide get startStopWorkoutGuide => Guide(
         GuideVariant(steps: [
           GuideStep(
             id: 'start-card',
-            node: GuideNode.activityOverview,
+            node: GuideNode.activity,
             target: _startCard,
             anchor: _startCard,
             action: GuideAction.tap,

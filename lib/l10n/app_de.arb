@@ -3996,7 +3996,7 @@
   "guideStartStep1": "Tippe im Tab **{tab}** auf die Karte **{card}**.",
   "guideStartStep2": "Such dir deine Aktivität: Tippe in **{search}** etwas ein oder wähle eine aus der Liste.",
   "guideStartStep3": "Prüfe die Angaben und tippe dann auf **{start}**.",
-  "guideStartStep4": "Zum Beenden tippe auf das rote Quadrat (**{finish}**). Du landest in der Zusammenfassung deines Trainings.",
+  "guideStartStep4": "Zum Beenden halte die Stopp-Taste (**{finish}**) gedrückt, bis sie sich füllt. Du landest in der Zusammenfassung deines Trainings.",
   "guideStartNoBandTitle": "Kein Band verbunden?",
   "guideStartNoBandBody": "Du kannst trotzdem ein Training starten. Ein nicht verbundenes Band liefert keine Herzfrequenz, ein anderer verbundener Herzfrequenzsensor kann sie aber liefern.",
   "guideStartPauseTitle": "Pause nötig?",

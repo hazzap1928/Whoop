@@ -19,8 +19,8 @@ LiveGuideOverlayState _overlay(WidgetTester t) => t.state(find.byType(LiveGuideO
       // Structural diagnostics distinguish a swallowed tap from an offscreen target and remain useful if this contract fails again.
       expect(focus.center.dx, inInclusiveRange(0, 390), reason: '$focus');
       expect(focus.overlaps(t.getRect(find.byKey(GuideStepCard.cardKey))), isFalse, reason: 'target/card $focus'); final overlay = _overlay(t);
-      // Sub-tabs can be horizontally clipped. Tap the visible part, computed from the real viewport, independently of the overlay's input holes.
-      final point = focus.intersect(t.getRect(find.byType(SubTabs))).center;
+      // EmmaFit: the first target is the History door on the Workout tab (Start workout), which opens history on its History sub-tab.
+      final point = focus.center;
       expect(overlay.layerHoles.any((r) => r.contains(point)), isTrue); await t.tapAt(point); await settleLiveGuide(t, frames: 18);
       expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activityHistory); expect(app.runner.activeRun!.currentStep!.id, 'log-past');
       // History reveals its target at the bottom of a lazy page. Scroll back to the navigation row before choosing another sub-tab, as a user does.
@@ -64,43 +64,48 @@ LiveGuideOverlayState _overlay(WidgetTester t) => t.state(find.byType(LiveGuideO
       await t.tap(find.byKey(GuideStepCard.backToGuideKey)); await settleLiveGuide(t, frames: 18);
       expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activityHistory);
       expect(app.runner.activeRun!.currentStep!.id, 'log-past'); } finally { app.runner.exit(); await t.pumpWidget(const SizedBox()); app.dispose(); await t.pump(); } });
-  // WHY: switching tabs restores a parked sub-tab; the route cannot count a second History tap when History will already be selected on return.
-  // # catches: canonical default-entry paths overstating the actual hop count.
-  testWidgets('A: returning to a parked History sub-tab is one tab hop', (t) async { final app = await pumpLiveGuideApp(t); try {
+  // WHY: EmmaFit moved history off the Workout tab into a page pushed from its History door. Back off that page lands on the
+  // guide's own first step (the door), so the run rewinds there rather than calling the user lost.
+  // # catches: a pushed history page whose Back strands the run off path.
+  testWidgets('A: leaving the pushed History by Back rewinds to its door step', (t) async { final app = await pumpLiveGuideApp(t); try {
       await app.runner.start(r2Guide('log-past-workout'), band: null); await settleLiveGuide(t, frames: 18);
-      final target = _overlay(t).targetRect!; await t.tapAt(target.intersect(t.getRect(find.byType(SubTabs))).center);
-      await settleLiveGuide(t, frames: 18); expect(app.runner.activeRun!.currentStep!.id, 'log-past');
-      await t.tapAt(t.getRect(r2Tab(3)).center); await settleLiveGuide(t, frames: 18);
-      expect(app.runner.activeRun!.state, isA<GuideOffPath>()); expect(find.text('1 tap back'), findsOneWidget);
-      expect(t.getRect(liveGuideFocus).contains(t.getRect(r2Tab(2)).center), isTrue); await t.tapAt(t.getRect(r2Tab(2)).center);
-      await settleLiveGuide(t, frames: 18); expect(app.runner.activeRun!.currentStep!.id, 'log-past'); } finally { app.runner.exit();
+      await t.tapAt(_overlay(t).targetRect!.center); await settleLiveGuide(t, frames: 18);
+      expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activityHistory); expect(app.runner.activeRun!.currentStep!.id, 'log-past');
+      app.navigator.pop(); await settleLiveGuide(t, frames: 18);
+      expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activity);
+      expect(app.runner.activeRun!.state, isA<GuideAtStep>()); expect(app.runner.activeRun!.currentStep!.id, 'open-history');
+      await t.tapAt(_overlay(t).targetRect!.center); await settleLiveGuide(t, frames: 18);
+      expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activityHistory);
+      expect(app.runner.activeRun!.currentStep!.id, 'log-past'); } finally { app.runner.exit();
       await t.pumpWidget(const SizedBox()); app.dispose(); await t.pump(); } });
   // WHY: owner review R2. The card counts every hop of the way back, so one press of "Back to the guide" must take all of them, also the sub-tab still selected from an
   // earlier visit (History stays selected on Activity while the user is elsewhere).
   // # catches: a walk that selects the tab and stops, leaving a second press to the user.
-  testWidgets('R2: one Back to the guide press from Today reaches Activity > Overview with History parked', (t) async {
+  testWidgets('R2: one Back to the guide press from the pushed History reaches the Workout tab', (t) async {
     final app = await pumpLiveGuideApp(t); try { await app.runner.start(r2Guide('start-workout'), band: null);
-      await settleLiveGuide(t, frames: 18); expect(app.runner.activeRun!.currentStep!.id, 'start-card'); final tabs = find.byType(SubTabs);
-      final items = t.widget<SubTabs>(tabs).items; final history = find.descendant(of: tabs, matching: find.widgetWithText(Pressable, items[2])).first;
-      await t.tapAt(t.getRect(history).intersect(t.getRect(tabs)).center); await settleLiveGuide(t, frames: 18);
+      await settleLiveGuide(t, frames: 18); expect(app.runner.activeRun!.currentStep!.id, 'start-card');
+      await t.tap(find.text(r2Locale.workoutTabHistory)); await settleLiveGuide(t, frames: 18);
       expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activityHistory);
       expect(app.runner.activeRun!.state, isA<GuideOffPath>(), reason: 'History is not on this guide\'s path');
-      await t.tapAt(t.getRect(r2Tab(0)).center); await settleLiveGuide(t, frames: 18); expect(app.runner.activeRun!.state, isA<GuideOffPath>());
-      expect(find.text('2 taps back'), findsOneWidget, reason: 'Activity tab, then the Overview sub-tab');
+      expect(find.text('1 tap back'), findsOneWidget, reason: 'Back, to the Workout tab');
       await t.tap(find.byKey(GuideStepCard.backToGuideKey)); await settleLiveGuide(t, frames: 30);
-      expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activityOverview); expect(app.runner.activeRun!.state, isA<GuideAtStep>(), reason: 'one press, not two');
+      expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activity); expect(app.runner.activeRun!.state, isA<GuideAtStep>(), reason: 'one press, not two');
       expect(app.runner.activeRun!.currentStep!.id, 'start-card'); } finally { app.runner.exit(); await t.pumpWidget(const SizedBox()); app.dispose(); await t.pump(); } });
   // WHY: owner review R2, the case the shell's own tab selection makes real: the guide is on
-  // History, the user is on Today, and selecting the Activity tab shows Overview, so the way back is two hops (tab, then the History sub-tab) and ONE press must take both.
+  // History, the user is on Today; one press must put the run back on its path (the Workout tab, at the History door step).
   // # catches: a walk that selects the tab and returns, leaving the second hop to the user.
-  testWidgets('R2: one Back to the guide press from Today reaches Activity > History', (t) async { final app = await pumpLiveGuideApp(t);
+  testWidgets('R2: one Back to the guide press from Today reaches the Workout tab and its History door', (t) async { final app = await pumpLiveGuideApp(t);
     try { await app.runner.start(r2Guide('log-past-workout'), band: null); await settleLiveGuide(t, frames: 18);
-      await t.tapAt(_overlay(t).targetRect!.intersect(t.getRect(find.byType(SubTabs))).center); await settleLiveGuide(t, frames: 18);
-      expect(app.runner.activeRun!.currentStep!.id, 'log-past'); await t.tapAt(t.getRect(r2Tab(0)).center);
+      await t.tapAt(_overlay(t).targetRect!.center); await settleLiveGuide(t, frames: 18);
+      // History is a pushed page now: Back off it, then over to Today.
+      expect(app.runner.activeRun!.currentStep!.id, 'log-past'); app.navigator.pop(); await settleLiveGuide(t, frames: 18);
+      await t.tapAt(t.getRect(r2Tab(0)).center);
       await settleLiveGuide(t, frames: 18); expect(app.runner.activeRun!.state, isA<GuideOffPath>());
       await t.tap(find.byKey(GuideStepCard.backToGuideKey)); await settleLiveGuide(t, frames: 30);
-      expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activityHistory);
-      expect(app.runner.activeRun!.currentStep?.id, 'log-past', reason: 'one press, not two'); } finally { app.runner.exit();
+      // Back on the path at the door step: the run rewinds rather than walking into a page it would then ask you to tap.
+      expect(GuideNavigation.location(app.runner.routes.page!), GuideNode.activity);
+      expect(app.runner.activeRun!.state, isA<GuideAtStep>(), reason: 'one press, not two');
+      expect(app.runner.activeRun!.currentStep?.id, 'open-history'); } finally { app.runner.exit();
       await t.pumpWidget(const SizedBox()); app.dispose(); await t.pump(); } });
   // WHY: Day strain's page exists before its future supplies How these are set.
   // # catches: the loading page flashing an off-path instruction.

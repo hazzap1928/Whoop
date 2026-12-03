@@ -37,6 +37,12 @@ class GuideRouteObserver extends NavigatorObserver with ChangeNotifier {
       rootPage = root is Element && root.mounted ? root : null;
       here = root is Element && root.mounted ? GuideNavigation.location(root) : null;
       if (here != null && GuideNavigation.onPath(here, destination)) break;
+      // A sibling sub-tab of a pushed page (Workout history): its container
+      // is on the way, so the route is a sub-tab hop, not Back off the page.
+      final container = here == null || GuideNavigation.subTabIndex(here) == null
+          ? null
+          : GuideNavigation.parent(here);
+      if (container != null && GuideNavigation.onPath(container, destination)) break;
       if (i == 0) break;
       final previous = pages[i - 1].subtreeContext;
       final back = previous is Element && previous.mounted ? GuideNavigation.location(previous) : null;

@@ -18170,7 +18170,7 @@
       }
     }
   },
-  "guideStartStep4": "To stop, tap the red square (**{finish}**). You land on the summary of your session.",
+  "guideStartStep4": "To stop, press and hold the Stop button (**{finish}**) until it fills. You land on the summary of your session.",
   "@guideStartStep4": {
     "description": "Step 4 caption. {finish} is the accessibility label of the red stop button.",
     "placeholders": {

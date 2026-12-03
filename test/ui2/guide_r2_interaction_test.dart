@@ -9,12 +9,12 @@ import '../support/guide_r2_fixture.dart'; import '../support/guide_r2_scenes.da
 void main() { setUpAll(() => r2OpenDb('guide_r2_interaction.db')); tearDownAll(LocalDb.close); for (final id in ['log-past-workout', 'delete-workout']) {
     // WHY: on a tab/sub-tab target every content card is a placeholder.
     // # catches: retaining the old large-card dim exception or leaking a real tap.
-    testWidgets('r3 $id navigation target makes Start card a noninteractive placeholder', (t) async {
+    testWidgets('r3 $id navigation target leaves the dimmed Choose activity chip real and the run on its step', (t) async {
       final m = await pumpR2Scene(t, r2Scenes.firstWhere((s) => s.guide == id && s.step == 'open-history')); try {
-        await settleLiveGuide(t, frames: 18); await t.tap(find.text(r2Locale.workoutStartSessionLabel));
-        await settleLiveGuide(t, frames: 16); expect(find.byType(ActivityPicker), findsNothing); expect(m.run.currentStep?.id, 'open-history'); m.removeOverlay(); await t.pump();
-        await t.tap(find.text(r2Locale.workoutStartSessionLabel)); await settleLiveGuide(t, frames: 16);
-        expect(find.byType(ActivityPicker), findsOneWidget, reason: 'the original control works after the guide ends'); } finally { await disposeR2(t, m); } }); }
+        // EmmaFit: the Workout tab has no card around its "Choose activity" chip, so it is dimmed, not a placeholder: a dimmed control
+        // keeps its real tap (see 'r2 dimmed control receives exactly one callback per real tap'), and that tap must not advance the run.
+        await settleLiveGuide(t, frames: 18); await t.tap(find.text(r2Locale.activityPickerTitle)); await settleLiveGuide(t, frames: 16);
+        expect(find.byType(ActivityPicker), findsOneWidget); expect(m.run.state, isA<GuideOffPath>(), reason: 'a non-target door does not advance the guide; it leaves the path'); } finally { await disposeR2(t, m); } }); }
   // WHY: passing input through must preserve the exact real callback count.
   // # catches: W2 redirected advance, forwarding a synthetic tap in addition to the original pointer,
   // or absorbing the dimmed control's original tap.
@@ -41,7 +41,7 @@ void main() { setUpAll(() => r2OpenDb('guide_r2_interaction.db')); tearDownAll(L
         if (n is ScrollUpdateNotification && n.dragDetails != null && n.metrics.axis == Axis.vertical) {
           dragDistance += n.scrollDelta!.abs(); } return false; }, child: const AppMainShell())); try {
       await app.runner.start(r2Guide('log-past-workout'), band: null); await settleLiveGuide(t, frames: 18);
-      final control = find.ancestor(of: find.text(r2Locale.workoutStartSessionLabel),
+      final control = find.ancestor(of: find.text(r2Locale.activityPickerTitle),
         matching: find.byWidgetPredicate((w) => w is Pressable && w.onTap != null)).first; dragDistance = 0; await t.dragFrom(t.getRect(control).center, const Offset(0, -140));
       expect(dragDistance, greaterThan(20), reason: 'real scroll updates caused by this pointer drag');
       expect(find.byType(ActivityPicker), findsNothing, reason: 'a drag must not be duplicated as a tap'); } finally { app.runner.exit();

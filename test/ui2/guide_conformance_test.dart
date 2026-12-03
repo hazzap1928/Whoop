@@ -17,6 +17,7 @@ import 'package:openstrap_edge/l10n/app_localizations.dart'; import 'package:ope
 import 'package:openstrap_edge/ui2/activity/catalogue.dart' show quickStart; import 'package:openstrap_edge/ui2/activity/day_strain.dart' show DayStrainDetail;
 import 'package:openstrap_edge/ui2/activity/live.dart' show liveFor; import 'package:openstrap_edge/ui2/activity/picker.dart' show ActivityPicker;
 import 'package:openstrap_edge/ui2/activity/setup.dart' show ActivitySetup;
+import 'package:openstrap_edge/ui2/activity/start_workout.dart' show StartWorkoutScreen;
 import 'package:openstrap_edge/ui2/activity/zones.dart' show ZonesDetail; import 'package:openstrap_edge/ui2/guides/guide.dart';
 import 'package:openstrap_edge/ui2/guides/guide_catalogue.dart'; import 'package:openstrap_edge/ui2/guides/guide_target.dart';
 import 'package:openstrap_edge/ui2/profile/alarm.dart' show AlarmScreenView; import 'package:openstrap_edge/ui2/screens/screens.dart';
@@ -49,13 +50,13 @@ final _tuesdayOn = fillDefaultAlarmSchedule([const AlarmScheduleEntry(weekday: 1
   _Scene('remove-detected', 'discard', DetectedActivitiesScreen, () => const DetectedActivitiesScreen(), (l) => l.napsNotANapLabel),
   _Scene('fix-sleep-times', 'change-times', SleepTab, () => _tab(const SleepTab()), (l) => l.sleepDetailSetTimesMyself),
   _Scene('fix-sleep-times', 'back-to-automatic', SleepTab, () => _tab(const SleepTab()), (l) => l.sleepDetailBackToAutomatic, sleepSource: 'manual'),
-  _Scene('delete-workout', 'open-history', WorkoutScreen, () => _tab(const WorkoutScreen()), (l) => l.workoutTabHistory),
+  _Scene('delete-workout', 'open-history', StartWorkoutScreen, () => _tab(StartWorkoutScreen(onHistory: () {})), (l) => l.workoutTabHistory),
   _Scene('delete-workout', 'delete-session', WorkoutScreen, () => _tab(const WorkoutScreen()), (l) => l.workoutDeleteSessionLabel, printed: false, prepare: _tapHistory),
-  _Scene('start-workout', 'start-card', WorkoutScreen, () => _tab(const WorkoutScreen()), (l) => l.workoutStartSessionLabel),
+  _Scene('start-workout', 'start-card', StartWorkoutScreen, () => _tab(StartWorkoutScreen(onHistory: () {})), (l) => l.activityPickerTitle),
   _Scene('start-workout', 'choose-activity', ActivityPicker, () => const ActivityPicker(weightKg: 70), (l) => l.activityPickerSearchLabel, printed: false),
   _Scene('start-workout', 'start', ActivitySetup, () => ActivitySetup(quickStart.first, weightKg: 70), (l) => l.activitySetupStart),
   _Scene('start-workout', 'finish', Scaffold, () => liveFor(quickStart.first, weightKg: 70), (l) => l.activityLiveFinishSessionLabel, printed: false),
-  _Scene('log-past-workout', 'open-history', WorkoutScreen, () => _tab(const WorkoutScreen()), (l) => l.workoutTabHistory),
+  _Scene('log-past-workout', 'open-history', StartWorkoutScreen, () => _tab(StartWorkoutScreen(onHistory: () {})), (l) => l.workoutTabHistory),
   _Scene('log-past-workout', 'log-past', WorkoutScreen, () => _tab(const WorkoutScreen()), (l) => l.workoutLogPastFix, prepare: _tapHistory),
   _Scene('log-past-workout', 'log-it', LogWorkout, () => const LogWorkout(), (l) => l.logWorkoutLogIt), ];
 GuideStep _stepOf(_Scene s) { final guide = kGuideCatalogue.firstWhere((e) => e.guide.id == s.guideId).guide;

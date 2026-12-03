@@ -1,3 +1,4 @@
+import 'package:openstrap_edge/ui2/activity/start_workout.dart' show StartWorkoutScreen;
 // LIVE GUIDES ON THE REAL APP: the real AppMainShell (AppShell + the four real tab screens), the real Help list, a real GuideRunner and the real overlay,
 // fed by a fake repository (test/support/live_guide_harness.dart). Nothing of the guide machinery is stubbed.
 //
@@ -74,7 +75,7 @@ void main() { setUpAll(() async { sqfliteFfiInit(); databaseFactory = databaseFa
     final prefs = await t.runAsync(prefsSnapshot); final db = await t.runAsync(_dbChanges);
     // Force an actual tab change, rather than starting a Today guide on Today.
     final run = (await app.runner.start(_guide('log-past-workout'), band: null) as GuideStarted).run; await _reveal(t);
-    expect(find.byType(WorkoutScreen), findsOneWidget); expect(run.state, isA<GuideAtStep>());
+    expect(find.byType(StartWorkoutScreen), findsOneWidget); expect(run.state, isA<GuideAtStep>());
     expect(await t.runAsync(prefsSnapshot), prefs); expect(await t.runAsync(_dbChanges), db);
     app.navigator.push(MaterialPageRoute<void>(builder: (_) => const HelpScreen())); await _reveal(t);
     expect(run.state, isA<GuideOffPath>()); final back = app.runner.backToGuide(); await _reveal(t); await back; await _reveal(t);
@@ -86,7 +87,7 @@ void main() { setUpAll(() async { sqfliteFfiInit(); databaseFactory = databaseFa
     expect(run.state, isA<GuideOffPath>()); final userPrefs = await t.runAsync(prefsSnapshot); final userDb = await t.runAsync(_dbChanges);
     expect(userPrefs, isNot(prefs), reason: 'ordinary navigation still saves the selected tab'); final walk = app.runner.backToGuide();
     await _reveal(t); // the walk waits for frames between its hops
-    await walk; await _reveal(t); expect(find.byType(WorkoutScreen), findsOneWidget); expect(run.state, isA<GuideAtStep>()); app.runner.exit(); await t.pump();
+    await walk; await _reveal(t); expect(find.byType(StartWorkoutScreen), findsOneWidget); expect(run.state, isA<GuideAtStep>()); app.runner.exit(); await t.pump();
     expect(await t.runAsync(prefsSnapshot), userPrefs, reason: 'guide fallback and exit change no preferences');
     expect(await t.runAsync(_dbChanges), userDb, reason: 'guide fallback and exit change no database rows'); });
   group('wiring', () { testWidgets('the shell registers itself with the runner: start does not answer "no shell"', (t) async {
@@ -161,14 +162,14 @@ void main() { setUpAll(() async { sqfliteFfiInit(); databaseFactory = databaseFa
         final card = t.getRect(find.byKey(GuideStepCard.cardKey)); expect(card.overlaps(t.getRect(liveGuideFocus)), isFalse, reason: 'card=$card focus=${t.getRect(liveGuideFocus)} target=${t.state<LiveGuideOverlayState>(find.byType(LiveGuideOverlay)).targetRect} hand=${t.state<LiveGuideOverlayState>(find.byType(LiveGuideOverlay)).handTargets.map((e) => e.rect).toList()}');
         expect(card.overlaps(t.getRect(find.byKey(LiveGuideOverlay.tapPillKey))), isFalse); final tabBar = t.getRect(_label(l.tabToday).last);
         expect(card.bottom, lessThanOrEqualTo(tabBar.top + 1), reason: 'the bottom card sits above the tab bar'); }); } }); group('guide #7 start a workout', () {
-    testWidgets('start from Help selects the Activity tab; tapping the real "start a session" card opens the real picker and the run advances', (t) async {
+    testWidgets('start from Help selects the Activity tab; tapping the real "Choose activity" door opens the real picker and the run advances', (t) async {
       // why: a second guide, another tab, a pushed route that is not a detail screen.
       final app = await pumpLiveGuideApp(t); await _startFromHelp(t, app, 'start-workout'); final l = _l(t);
-      expect(find.byType(WorkoutScreen), findsOneWidget); expect(_step(app), 0); expect(_caption(t), _plain(l.guideStartStep1(l.tabWorkout, l.workoutStartSessionLabel)));
-      // The StartCard is edge to edge; growing its outline must not draw offscreen.
+      expect(find.byType(StartWorkoutScreen), findsOneWidget); expect(_step(app), 0); expect(_caption(t), _plain(l.guideStartStep1(l.tabWorkout, l.activityPickerTitle)));
+      // The door's outline, grown, must not draw offscreen.
       final outline = t.getRect(liveGuideFocus); expect(outline.left, greaterThanOrEqualTo(0));
       expect(outline.right, lessThanOrEqualTo(390)); expect(outline.top, greaterThanOrEqualTo(0));
-      expect(outline.bottom, lessThanOrEqualTo(844)); await t.tap(_label(l.workoutStartSessionLabel)); await _reveal(t);
+      expect(outline.bottom, lessThanOrEqualTo(844)); await t.tap(_label(l.activityPickerTitle)); await _reveal(t);
       expect(_step(app), 1); expect(_caption(t), _plain(l.guideStartStep2(l.activityPickerSearchLabel))); }); }); group('guide #8 log a past workout', () {
     testWidgets('History tab -> the far "Log a past workout" card is scrolled into view -> the real form', (t) async {
       // why: a third guide, with a scroll step on a real lazy list and a sub-tab tap that changes the same screen (the later anchor appears).

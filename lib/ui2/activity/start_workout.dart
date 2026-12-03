@@ -15,8 +15,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../state/prefs.dart';
+import '../app_shell.dart';
 import '../grammar.dart';
+import '../guides/help_entry.dart';
 import '../theme.dart';
 import 'catalogue.dart';
 import 'emma_widgets.dart';
@@ -54,10 +57,15 @@ class StartWorkoutScreen extends StatefulWidget {
   final double? weightKg;
   final ActivityHost host;
 
+  /// Opens past workouts, this week and training load. Set when this is the
+  /// Workout tab; null when pushed from Today, which lists its own workouts.
+  final VoidCallback? onHistory;
+
   const StartWorkoutScreen({
     super.key,
     this.weightKg,
     this.host = ActivityHost.none,
+    this.onHistory,
   });
 
   @override
@@ -148,6 +156,7 @@ class _StartWorkoutScreenState extends State<StartWorkoutScreen> {
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
+    final l = AppLocalizations.of(c);
     final host = widget.host;
     final (dot, band) = host.bandConnected
         ? (C.recovery, WorkoutCopy.bandReady)
@@ -162,7 +171,24 @@ class _StartWorkoutScreenState extends State<StartWorkoutScreen> {
           children: [
             Row(
               children: [
-                const RoundBackButton(label: 'Back to Today'),
+                // Back → Today (spec 3): a pop when pushed from Today, a tab
+                // switch when this is the Workout tab.
+                SizedBox(
+                  width: _sideSlot,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: RoundBackButton(
+                      label: 'Back to Today',
+                      onTap: () {
+                        if (Navigator.of(c).canPop()) {
+                          Navigator.of(c).pop();
+                        } else {
+                          AppShell.select(c, ShellDomain.today);
+                        }
+                      },
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: Semantics(
                     header: true,
@@ -173,7 +199,28 @@ class _StartWorkoutScreenState extends State<StartWorkoutScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: S.tap),
+                // The header's empty right slot in the mock-up holds the
+                // door to past workouts when this is the Workout tab.
+                SizedBox(
+                  width: _sideSlot,
+                  child: widget.onHistory == null
+                      ? null
+                      : Align(
+                          alignment: Alignment.centerRight,
+                          child: Pressable(
+                            onTap: widget.onHistory,
+                            child: Text(
+                              l?.workoutTabHistory ?? 'History',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: F.cap.copyWith(
+                                color: C.accent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
               ],
             ),
             const SizedBox(height: S.x4),
@@ -199,6 +246,28 @@ class _StartWorkoutScreenState extends State<StartWorkoutScreen> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: S.x2 + 2),
+            // The door to the full catalogue, up top so it is in view on
+            // arrival.
+            Wrap(
+              spacing: S.x2,
+              runSpacing: S.x2,
+              children: [
+                _chip(
+                  p,
+                  LucideIcons.search,
+                  l?.activityPickerTitle ?? 'Choose activity',
+                  () => Navigator.of(c).push(
+                    MaterialPageRoute(
+                      builder: (_) => ActivityPicker(
+                        weightKg: widget.weightKg,
+                        host: widget.host,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: S.x5),
             Padding(
@@ -249,26 +318,40 @@ class _StartWorkoutScreenState extends State<StartWorkoutScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: S.x2 + 2),
-            _link(
-              p,
-              LucideIcons.search,
-              WorkoutCopy.allActivities,
-              WorkoutCopy.allActivitiesSub,
-              () => Navigator.of(c).push(
-                MaterialPageRoute(
-                  builder: (_) => ActivityPicker(
-                    weightKg: widget.weightKg,
-                    host: widget.host,
-                  ),
-                ),
-              ),
-            ),
+            // Every tab ends with the way into its guides; the old Workout
+            // screen carried this one.
+            if (widget.onHistory != null) ...[
+              const SizedBox(height: S.x6),
+              const HelpEntry(topic: GuideTopic.activity),
+            ],
           ],
         ),
       ),
     );
   }
+
+  /// Width of each header side, so the title stays centred.
+  static const _sideSlot = S.tap + S.x8;
+
+  Widget _chip(P p, IconData icon, String label, VoidCallback onTap) =>
+      Pressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: S.tap),
+          padding: const EdgeInsets.symmetric(horizontal: S.x3 + 2),
+          decoration: BoxDecoration(color: p.card, borderRadius: R.rPill),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: p.ink2),
+              const SizedBox(width: S.x2),
+              Flexible(
+                child: Text(label, style: F.cap.copyWith(color: p.ink)),
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _grid(BuildContext c, P p) {
     const gap = S.x2 + 2;

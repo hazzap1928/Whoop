@@ -26,7 +26,9 @@ Guide get logPastWorkoutGuide => Guide(
         GuideVariant(steps: [
           GuideStep(
             id: 'open-history',
-            node: GuideNode.activityOverview,
+            // The Workout tab (Start workout); its History door opens the
+            // history list directly.
+            node: GuideNode.activity,
             target: _historyTab,
             anchor: _historyTab,
             action: GuideAction.tap,

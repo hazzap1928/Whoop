@@ -208,6 +208,16 @@ class GuideRunner extends ChangeNotifier {
         if (run.state is GuideAtStep) return;
       }
       if (run.state is GuideFinished) return;
+      // A pushed page whose way back is NOT Back (a sibling sub-tab of the
+      // pushed Workout history): walk the planned hops instead of popping it.
+      if (run.state case GuideOffPath(:final lastIndex) when nav.canPop()) {
+        final node = run.variant.steps[lastIndex ?? 0].node;
+        final first = node == null ? null : routes.routeTo(node).firstOrNull;
+        if (first != null && first.kind != GuideHopKind.back) {
+          await _walkHops(run, lastIndex ?? 0, l);
+          return;
+        }
+      }
       if (!nav.canPop()) {
         // Only an off-path run has a place to go back to; a finished run has none.
         if (run.state case GuideOffPath(:final lastIndex)) {

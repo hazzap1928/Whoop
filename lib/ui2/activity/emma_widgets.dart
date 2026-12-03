@@ -30,10 +30,6 @@ class WorkoutCopy {
   static String start(String what) => 'Start $what';
   static const moreOptions = 'More options';
   static const moreOptionsSub = 'Privacy, intervals and ghost races';
-  static const allActivities = 'All activities';
-  static const allActivitiesSub = 'Search the full list of about seventy';
-  static const historyTitle = 'History and training load';
-  static const historySub = 'Past workouts, this week and your load';
   static const recording = 'Recording';
   static const paused = 'Paused';
   static const gpsOn = 'GPS on';
@@ -323,6 +319,10 @@ class WorkoutPillButton extends StatelessWidget {
   final PillTone tone;
   final double height;
 
+  /// The accessible name when it should differ from [label] (Start's is the
+  /// plain localized "Start", which the guide finds it by).
+  final String? semanticLabel;
+
   const WorkoutPillButton(
     this.label, {
     super.key,
@@ -330,6 +330,7 @@ class WorkoutPillButton extends StatelessWidget {
     this.onTap,
     this.tone = PillTone.accent,
     this.height = 52,
+    this.semanticLabel,
   });
 
   @override
@@ -342,7 +343,7 @@ class WorkoutPillButton extends StatelessWidget {
     };
     return Pressable(
       onTap: onTap,
-      semanticLabel: label,
+      semanticLabel: semanticLabel ?? label,
       child: Opacity(
         opacity: onTap == null ? .5 : 1,
         child: Container(

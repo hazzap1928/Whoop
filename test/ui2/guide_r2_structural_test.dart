@@ -1,3 +1,4 @@
+import 'package:openstrap_edge/ui2/guides/help_screen.dart' show HelpScreen;
 // STRUCTURAL r2 (owner, 2026-11-14, after the pilot): the dim look is how EVERY guide works. RED tests for: no look opt-in, large cards dimmed, skeleton cards
 // keep a dimmed heading, the dim painted by the components themselves (GuideDimScope), per-guide caption declarations, and screen-reader parity (proxy nodes, localized
 // "Move card up/down", one guide finished from announced nodes only).
@@ -243,9 +244,9 @@ void main() { setUpAll(() async { await loadFonts(); await skLoadAppFonts(); awa
         SemanticsFinder targetProxy(int i) => find.semantics.byLabel(r2Locale.guideTargetProxy(_plain(steps[i], r2Locale)));
         expect(run.currentStep?.id, 'open-history'); expect(targetProxy(0), findsOneWidget, reason: 'step 1 announces its target');
         t.semantics.tap(targetProxy(0)); await settleLiveGuide(t, frames: 14); expect(run.currentStep?.id, 'delete-session');
-        // A wrong turn, made through the announced tab, then the announced way back.
-        _semanticsOwner(t)!.performAction(t.getSemantics(r2Tab(0)).id, SemanticsAction.tap); await settleLiveGuide(t, frames: 12);
-        expect(run.state, isA<GuideOffPath>()); final back = find.semantics.byLabel(r2Locale.guideTabProxy(r2Locale.tabWorkout));
+        // A wrong turn onto another page (EmmaFit: history is itself a pushed page, so the tab bar is under it), then the announced way back.
+        app.navigator.push(MaterialPageRoute<void>(builder: (_) => const HelpScreen())); await settleLiveGuide(t, frames: 12);
+        expect(run.state, isA<GuideOffPath>()); final back = find.semantics.byLabel(r2Locale.guideBackProxy);
         expect(back, findsOneWidget, reason: 'the way back to the path is announced'); t.semantics.tap(back);
         await settleLiveGuide(t, frames: 14); for (var guard = 0; guard < 4 && run.state is! GuideFinished; guard++) {
           final i = (run.state as GuideAtStep).index; expect(targetProxy(i), findsOneWidget, reason: 'step ${i + 1} announces its target');

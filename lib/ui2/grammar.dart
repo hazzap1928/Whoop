@@ -229,7 +229,8 @@ class _HoldPressableState extends State<HoldPressable>
           _fired = true;
           widget.onHeld();
         },
-        child: ExcludeSemantics(
+        // Marked like [Pressable], so a guide can point its hover at it.
+        child: GuideUnitMark(component: c, child: ExcludeSemantics(
           child: Listener(
             behavior: HitTestBehavior.opaque,
             onPointerDown: (_) => _down(),
@@ -244,7 +245,7 @@ class _HoldPressableState extends State<HoldPressable>
               ),
             ),
           ),
-        ),
+        )),
       );
 }
 

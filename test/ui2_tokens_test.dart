@@ -214,6 +214,9 @@ const _notComponents = {
   // EmmaFit Start workout: a route that opens a real session through the
   // ActivityHost it is given.
   'StartWorkoutScreen',
+  // The Workout tab: StartWorkoutScreen with the profile weight and lifting
+  // history read from the database.
+  'WorkoutTab',
   // Connected apps: a settings screen that signs in to and reads each service.
   'ConnectedApps',
   // The summary's heat and altitude line: it reads the stored route and, with

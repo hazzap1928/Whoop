@@ -44,6 +44,7 @@ import '../activity/live.dart';
 import '../activity/picker.dart';
 import '../activity/poster.dart' show PosterStatRow;
 import '../activity/setup.dart';
+import '../activity/start_workout.dart';
 import '../activity/summary.dart';
 import 'slot_scrub.dart';
 import '../charts.dart';
@@ -58,15 +59,68 @@ import 'metric_detail.dart' show MetricDetail, detailLinkRow;
 import 'nutrition_screen.dart';
 import 'start_card.dart';
 
+/// The Workout tab (EmmaFit spec: Workout → Start workout). The pick screen,
+/// with this user's weight and lifting history behind the session it starts,
+/// and a door to [WorkoutScreen] for past workouts, this week and load.
+class WorkoutTab extends StatefulWidget {
+  const WorkoutTab({super.key});
+
+  @override
+  State<WorkoutTab> createState() => _WorkoutTabState();
+}
+
+class _WorkoutTabState extends State<WorkoutTab> with RevisionReload {
+  double? _weightKg;
+  Map<String, SetHistory> _history = const {};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_history.isEmpty && _weightKg == null) reload();
+  }
+
+  @override
+  void reload() {
+    final app = context.read<AppState>();
+    () async {
+      double? w;
+      try {
+        w = ((await app.repo?.getProfile())?['weight_kg'] as num?)?.toDouble();
+      } catch (_) {}
+      final h = await loadSetHistory();
+      if (!mounted) return;
+      setState(() {
+        _weightKg = w;
+        _history = h;
+      });
+    }();
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final app = c.read<AppState>();
+    return StartWorkoutScreen(
+      weightKg: _weightKg,
+      host: activityHost(app, history: _history),
+      onHistory: () => Navigator.of(c).push(MaterialPageRoute<void>(
+          builder: (_) => const WorkoutScreen(pushed: true, initialTab: 2))),
+    );
+  }
+}
+
 class WorkoutScreen extends StatefulWidget {
-  const WorkoutScreen({super.key});
+  /// Pushed from the Workout tab's History door rather than being the tab:
+  /// it then has its own page and a back control instead of the tab title.
+  final bool pushed;
+  final int initialTab;
+  const WorkoutScreen({super.key, this.pushed = false, this.initialTab = 0});
 
   @override
   State<WorkoutScreen> createState() => _WorkoutScreenState();
 }
 
 class _WorkoutScreenState extends State<WorkoutScreen> with RevisionReload {
-  int tab = 0;
+  late int tab = widget.initialTab;
   List<String> _tabs(AppLocalizations? loc) => [
         loc?.workoutTabForYou ?? 'For you',
         loc?.workoutTabActivities ?? 'Activities',
@@ -143,12 +197,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> with RevisionReload {
         // (which takes an unbounded height inside a scroll view and blanked
         // this whole tab on device). Padding the siblings is ordinary layout
         // and cannot do either.
-        return ListView(
+        final list = ListView(
           padding: const EdgeInsets.fromLTRB(0, S.x2, 0, S.x16),
           children: [
             for (final w in <Widget>[
-              ScreenTitle(loc?.tabWorkout ?? 'Workout',
-                  trailing: const ProfileAvatar(accent: C.domMove)),
+              if (widget.pushed)
+                NavBar(loc?.workoutTabHistory ?? 'History')
+              else
+                ScreenTitle(loc?.tabWorkout ?? 'Workout',
+                    trailing: const ProfileAvatar(accent: C.domMove)),
               SubTabs(_tabs(loc), tab, (i) => setState(() => tab = i),
                   color: C.domMove),
               const SizedBox(height: S.x5),
@@ -163,6 +220,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> with RevisionReload {
                     child: w),
           ],
         );
+        return widget.pushed
+            ? Scaffold(
+                backgroundColor: P.of(c).bg, body: SafeArea(child: list))
+            : list;
       },
     ),
     );

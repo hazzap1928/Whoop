@@ -1,6 +1,6 @@
 // GUIDE #6: delete a workout.
 //
-//   Activity tab  ->  sub-tab "History"  ->  the bin icon at the end of the
+//   Workout tab  ->  the "History" door  ->  the bin icon at the end of the
 //   session's row  ->  a confirm dialog (not framed; the first footer says what
 //   confirming does).
 //
@@ -30,7 +30,9 @@ Guide get deleteWorkoutGuide => Guide(
         GuideVariant(steps: [
           GuideStep(
             id: 'open-history',
-            node: GuideNode.activityOverview,
+            // The Workout tab (Start workout); its History door opens the
+            // history list directly.
+            node: GuideNode.activity,
             target: _historyTab,
             anchor: _historyTab,
             action: GuideAction.tap,

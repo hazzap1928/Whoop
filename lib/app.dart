@@ -728,7 +728,7 @@ class _ShellState extends State<AppMainShell> implements GuideShellLink {
       builder: (c, d) => switch (d) {
         ShellDomain.today => const HomeScreen(),
         ShellDomain.sleep => const SleepTab(),
-        ShellDomain.activity => const WorkoutScreen(),
+        ShellDomain.activity => const WorkoutTab(),
         ShellDomain.health => const HealthScreen(),
         ShellDomain.me => const ProfileHome(asTab: true),
       },

@@ -14,6 +14,7 @@ enum GuideNode {
   today,
   sleep,
   activity,
+  workoutHistory,
   activityOverview,
   activityActivities,
   activityHistory,
@@ -89,10 +90,15 @@ class GuideDestination {
 const guideNavigationTree = <GuideNode, GuideDestination>{
   GuideNode.today: GuideDestination(null, ['HomeScreen']),
   GuideNode.sleep: GuideDestination(null, ['SleepTab', 'SleepDetail']),
-  GuideNode.activity: GuideDestination(null, ['WorkoutScreen']),
-  GuideNode.activityOverview: GuideDestination(GuideNode.activity),
-  GuideNode.activityActivities: GuideDestination(GuideNode.activity),
-  GuideNode.activityHistory: GuideDestination(GuideNode.activity),
+  // EmmaFit: the Workout tab is Start workout; the For you / Activities /
+  // History screen is a page pushed from its History door.
+  GuideNode.activity: GuideDestination(null, ['StartWorkoutScreen']),
+  GuideNode.workoutHistory: GuideDestination(GuideNode.activity, [
+    'WorkoutScreen',
+  ]),
+  GuideNode.activityOverview: GuideDestination(GuideNode.workoutHistory),
+  GuideNode.activityActivities: GuideDestination(GuideNode.workoutHistory),
+  GuideNode.activityHistory: GuideDestination(GuideNode.workoutHistory),
   GuideNode.health: GuideDestination(null, ['HealthScreen']),
   GuideNode.healthOverview: GuideDestination(GuideNode.health),
   GuideNode.healthExplore: GuideDestination(GuideNode.health),
@@ -127,7 +133,7 @@ const guideNavigationTree = <GuideNode, GuideDestination>{
   GuideNode.sleepConsistency: GuideDestination(GuideNode.sleep, []),
   GuideNode.sleepNeed: GuideDestination(GuideNode.sleep, []),
   GuideNode.sleepRegularity: GuideDestination(GuideNode.sleep, []),
-  GuideNode.picker: GuideDestination(GuideNode.activityOverview, [
+  GuideNode.picker: GuideDestination(GuideNode.activity, [
     'ActivityPicker',
   ]),
   GuideNode.setup: GuideDestination(GuideNode.picker, ['ActivitySetup']),
@@ -135,7 +141,7 @@ const guideNavigationTree = <GuideNode, GuideDestination>{
   GuideNode.logWorkout: GuideDestination(GuideNode.activityHistory, [
     'LogWorkout',
   ]),
-  GuideNode.workoutSummary: GuideDestination(GuideNode.activityOverview, [
+  GuideNode.workoutSummary: GuideDestination(GuideNode.activity, [
     'ActivitySummary',
   ]),
   GuideNode.beats: GuideDestination(GuideNode.healthOverview, ['Beats']),
@@ -209,16 +215,18 @@ class GuideNavigation {
     while (current != common && parent(current) != null) {
       final p = parent(current)!;
       if (subTabIndex(current) != null) {
-        break; // no Back from a sub-tab to its container
+        // No Back from a sub-tab to its container: the container IS where
+        // you are. A pushed container (Workout history) still has its own
+        // Back above it, so keep climbing from there.
+        current = p;
+        continue;
       }
       hops.add(GuideHop(p, GuideHopKind.back));
       current = p;
     }
     if (tabOf(current) != tabOf(to)) {
       final tab = tabOf(to);
-      current = tab == GuideNode.activity
-          ? GuideNode.activityOverview
-          : tab == GuideNode.health
+      current = tab == GuideNode.health
           ? GuideNode.healthOverview
           : tab;
       hops.add(
@@ -231,8 +239,7 @@ class GuideNavigation {
     if (current == to) return hops;
     final path = down.reversed.toList();
     for (final next in path) {
-      if (next == GuideNode.activity ||
-          next == GuideNode.health ||
+      if (next == GuideNode.health ||
           next == current ||
           onPath(next, current)) {
         continue;
@@ -288,7 +295,7 @@ class GuideNavigation {
       final candidate = _screens[name];
       if (candidate != null) {
         found = candidate;
-        if (candidate == GuideNode.activity) {
+        if (candidate == GuideNode.workoutHistory) {
           inActivity = true;
         } else if (candidate == GuideNode.health) {
           inHealth = true;
@@ -378,7 +385,8 @@ class GuideNavigation {
       GuideNode.naps => ScreenLabel.sleepDetailEditNaps,
       GuideNode.alarm => ScreenLabel.settingsAlarmRowTitle,
       GuideNode.review => ScreenLabel.activityReviewTitle,
-      GuideNode.picker => ScreenLabel.workoutStartSessionLabel,
+      GuideNode.picker => ScreenLabel.activityPickerTitle,
+      GuideNode.workoutHistory => ScreenLabel.workoutTabHistory,
       GuideNode.logWorkout => ScreenLabel.workoutLogPastFix,
       _ => null,
     };
