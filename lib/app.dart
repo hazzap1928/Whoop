@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -248,11 +249,46 @@ class _OpenStrapAppState extends State<OpenStrapApp> with WidgetsBindingObserver
         }
         return const Locale('en');
       },
-      builder: (context, child) => _ClockScope(
-          child: ThemeSwitchOverlay(key: themeSwitchKey, child: child!)),
+      builder: (context, child) => _SafeTopFloor(
+          child: _ClockScope(
+              child: ThemeSwitchOverlay(key: themeSwitchKey, child: child!))),
       navigatorObservers: [TelemetryNavigatorObserver(), _guideRunner.routes],
       home: const _Gate(),
     )));
+  }
+}
+
+/// The top inset an iPhone with a Dynamic Island reports (18 Pro Max: 62 pt).
+const double kIslandTopInset = 62;
+
+/// The media query with a believable top safe area.
+///
+/// An iPhone held upright always has a top inset of at least its 20 pt status
+/// bar, and this app never hides that bar. On Harry's phone the engine has
+/// handed over less, and every header (each screen's own [SafeArea] included)
+/// was then drawn under the Dynamic Island. When the figure is impossible,
+/// stand in the island's inset: too much room on an older phone beats a title
+/// nobody can read. A correct figure passes through untouched.
+MediaQueryData withSafeTopFloor(MediaQueryData mq, TargetPlatform platform) {
+  final upright = mq.size.height > mq.size.width && mq.size.width > 0;
+  if (platform != TargetPlatform.iOS || !upright || mq.viewPadding.top >= 20) {
+    return mq;
+  }
+  return mq.copyWith(
+    padding: mq.padding.copyWith(top: kIslandTopInset),
+    viewPadding: mq.viewPadding.copyWith(top: kIslandTopInset),
+  );
+}
+
+class _SafeTopFloor extends StatelessWidget {
+  const _SafeTopFloor({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final fixed = withSafeTopFloor(mq, defaultTargetPlatform);
+    return identical(fixed, mq) ? child : MediaQuery(data: fixed, child: child);
   }
 }
 

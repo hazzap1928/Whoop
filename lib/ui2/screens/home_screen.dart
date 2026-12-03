@@ -2600,6 +2600,21 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
         : null;
     final alarm = isToday ? alarmArmOfContext(c) : null;
 
+    // The name as the profile holds it NOW, not as this day's load found it:
+    // saved on Edit profile, it used to stay off Today until the next reload.
+    // Trimmed, so a name of spaces cannot leave "Good evening, ".
+    String? liveName = d.name;
+    if (widget.data == null) {
+      try {
+        final (loaded, live) = c.select<AppState, (bool, String?)>(
+            (a) => (a.user != null, a.user?['name']?.toString()));
+        if (loaded) liveName = live;
+      } catch (_) {
+        // No AppState above us (goldens): the loaded name stands.
+      }
+    }
+    final name = (liveName ?? '').trim();
+
     return _refreshable(ListView(padding: _todayPad, children: [
       if (rebuilt != null) ...[const SizedBox(height: S.x3), rebuilt],
 
@@ -2609,11 +2624,9 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
 
       // ── header: avatar → Me, the date (tap: other days), greeting, battery ──
       TodayHeader(
-        name: d.name,
+        name: name,
         date: prettyDay(d.dayId, l),
-        greeting: d.name == null || d.name!.isEmpty
-            ? g.word
-            : '${g.word}, ${d.name}',
+        greeting: name.isEmpty ? g.word : '${g.word}, $name',
         onAvatar: () => openProfile(c),
         onDate: () => setState(() => _showDays = !_showDays),
       ),

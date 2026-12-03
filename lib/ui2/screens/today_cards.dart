@@ -394,13 +394,18 @@ class TodayHeader extends StatelessWidget {
             key: dateKey,
             onTap: onDate,
             semanticLabel: '$date. $greeting',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(date, style: F.cap.copyWith(color: p.ink2)),
-                const SizedBox(height: 2),
-                Text(greeting, style: F.t2.copyWith(color: p.ink)),
-              ],
+            // Full width, so the lines start beside the avatar (01-Today):
+            // a Pressable centres a child narrower than itself.
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(date, style: F.cap.copyWith(color: p.ink2)),
+                  const SizedBox(height: 2),
+                  Text(greeting, style: F.t2.copyWith(color: p.ink)),
+                ],
+              ),
             ),
           ),
         ),
