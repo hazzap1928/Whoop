@@ -90,6 +90,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The language row is in More settings, below the fold.
+    await tester.scrollUntilVisible(find.text('English'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English').first);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('ไทย'));

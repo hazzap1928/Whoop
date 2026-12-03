@@ -357,6 +357,17 @@ Map<String, Widget> componentCases() => {
           level: 'normal',
           onTap: () {}),
       'today_live_hr': LiveHeartRateRow(live: false, onTap: () {}),
+      // ── EmmaFit profile (05-Profile) ──
+      'profile_me_avatar': const MeAvatar(name: 'Emma'),
+      'profile_group': const ProfileGroup('About you', [
+        ProfileRow('Sex',
+            sub: 'Used for calorie and heart-rate maths', value: 'Female'),
+        ProfileRow('Resting heart rate',
+            sub: 'Learned from your sleep', value: '54 bpm', numeric: true),
+        ProfileRow('Cycle tracking', toggled: true),
+      ]),
+      'profile_row': ProfileRow('Band battery',
+          value: '82%', valueColour: C.recovery, numeric: true, onTap: () {}),
       // ── EmmaFit workout (03-StartWorkout-and-Live, 04-WorkoutSummary) ──
       'workout_back': const RoundBackButton(),
       'workout_tiles': const WorkoutTileGrid([

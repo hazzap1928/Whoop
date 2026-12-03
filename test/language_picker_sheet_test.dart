@@ -31,6 +31,10 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    // The language row is in More settings, below the fold.
+    await tester.scrollUntilVisible(find.text('System default'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('System default').first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'sheet must not overflow');

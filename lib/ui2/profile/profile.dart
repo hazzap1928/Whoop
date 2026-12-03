@@ -19,7 +19,17 @@ import '../../state/locale_controller.dart';
 import '../ui2.dart';
 import '../guides/guide_catalogue.dart' show bandGenerationOf;
 import '../guides/help_screen.dart' show HelpScreen;
-import '../screens/home_screen.dart' show deviceBatteryOf;
+import '../screens/home_screen.dart' show envValue, lowBattery;
+import '../../data/auto_backup.dart' show BackupCadence;
+import '../../data/local_repository.dart' show kDefaultStepGoal;
+import '../../health/health_export.dart' show HealthLinkState;
+import '../../l10n/date_text.dart' show localizedDate;
+import '../../state/clock_format.dart' show formatClockMinute;
+import '../../state/units_controller.dart';
+import '../activity/emma_widgets.dart' show RoundBackButton;
+import '../activity/zones.dart' show ZonesData, ZonesDetail;
+import 'alarm.dart' show AlarmScreen;
+import 'health_store.dart' show HealthStoreScreen;
 import '../../ai/briefing.dart' show currentBriefingPeriod;
 import '../screens/ai_briefing.dart' show AiBriefingScreen;
 import '../screens/coach.dart' show CoachScreen, CoachSetup, coachReady, coachReadyNow;
@@ -263,10 +273,97 @@ String formatBytes(int b) {
   return '${v < 10 ? v.toStringAsFixed(1) : v.round()} ${units[i]}';
 }
 
-// ══════════════════ 1 · PROFILE HOME ══════════════════
+// ══════════════════ 1 · PROFILE HOME (the Me tab) ══════════════════
+//
+// EmmaFit mock-up 05 (design/DESIGN_BRIEF.md spec 5): avatar, About you,
+// Heart rate, Goals, Optional, Band & data, then every door the old Profile
+// had, kept under More settings.
+//
+// NOTHING HERE STORES ANYTHING NEW. Every value is read from where the app
+// already keeps it, and every edit goes through the screen or writer that
+// already owns the field:
+//   About you     → the AppState profile map, edited on [EditProfile]
+//                   (units, typo traps and the Health import live there).
+//   Heart rate    → `getZones()` — the 28-day resting median and the zone
+//                   ceiling — and [ZonesDetail], where the zones are set.
+//   Daily steps   → profile `step_goal`, the same 500–100,000 bound as the
+//                   steps screen's goal editor.
+//   Sleep need    → the sleep coach's COMPUTED need, read-only. (It is learned,
+//                   and `sleep.need_min` is a hardcoded 480 that must never be
+//                   shown as hers.)
+//   Wake-up time  → today's slot in the band alarm schedule, set on
+//                   [AlarmScreen].
+//   Cycle, units  → `AppState.cycleTrackingEnabled`, [UnitsController].
+//   Band & data   → device battery, last data from the band, the health-store
+//                   export switch, and the automatic local backup.
+//
+// The mock-up's date of birth is shown as Age, because age is what the app
+// stores; and there is no Save button, because each row saves through its own
+// editor.
 
-/// What the profile screen still shows: who you are, how many sources are
-/// live, and how much room the data takes.
+/// EmmaFit Profile copy (UK English).
+class ProfileCopy {
+  static const aboutYou = 'About you';
+  static const heartRate = 'Heart rate';
+  static const goals = 'Goals';
+  static const optional = 'Optional';
+  static const bandAndData = 'Band & data';
+  static const moreSettings = 'More settings';
+
+  static const age = 'Age';
+  static const sex = 'Sex';
+  static const sexSub = 'Used for calorie and heart-rate maths';
+  static const height = 'Height';
+  static const weight = 'Weight';
+  static const notSet = 'Not set';
+
+  static const restingHr = 'Resting heart rate';
+  static const restingHrSub = 'Learned from your sleep';
+  static const maxHr = 'Max heart rate';
+  static const maxHrAuto = 'Sets your zones · auto from age';
+  static const maxHrMeasured = 'Sets your zones · measured by your band';
+  static const maxHrManual = 'Sets your zones · your own zones';
+  static const maxHrNone = 'Add your age to set your zones';
+
+  static const dailySteps = 'Daily steps';
+  static const sleepNeed = 'Sleep need';
+  static const sleepNeedSub = 'Learned from your nights';
+  static const wakeUp = 'Usual wake-up time';
+  static const wakeUpSub = "Today's band alarm";
+  static const off = 'Off';
+  static const notYet = 'Not yet';
+  static const never = 'Never';
+  static const noBand = 'No band';
+  static const unknown = 'Unknown';
+
+  static const cycle = 'Cycle tracking';
+  static const cycleSub = 'Log your cycle alongside your data';
+  static const units = 'Units';
+  static const metric = 'Metric (cm, kg, km)';
+  static const imperial = 'Imperial (in, lb, mi)';
+
+  static const battery = 'Band battery';
+  static const charging = 'charging';
+  static const lastSynced = 'Last synced';
+  static String healthSub(String store) =>
+      'Sleep, heart rate and workouts go to $store';
+  static const connected = 'Connected';
+  static const needsPermission = 'Needs permission';
+  static const on = 'On';
+  static const backup = 'Private backup';
+  static const backupSub = 'A copy of your data, kept on this phone';
+  static String backupLast(String when) => 'Last copy $when';
+  static const failed = 'Failed';
+
+  static const stepGoalTitle = 'Daily step goal';
+  static const stepGoalBad =
+      'A step goal of 500–100,000 is a real one. Nothing was saved.';
+  static const cancel = 'Cancel';
+  static const save = 'Save';
+}
+
+/// What the profile screen reads once per open, and again after every screen
+/// it pushes.
 ///
 /// The workouts / records / days / sessions counters are gone with the tile
 /// that displayed them. They cost a `getRecords()` and a whole year-of-workouts
@@ -277,11 +374,98 @@ class ProfileStats {
   final int sources;
   final int? storageBytes;
 
-  const ProfileStats({this.name, this.sources = 0, this.storageBytes});
+  /// The stored profile map (age, sex, height_cm, weight_kg). A missing key is
+  /// "Not set", never a default.
+  final Map<String, dynamic> body;
+
+  /// The 28-day median resting HR from sleep and the zone ceiling, as
+  /// `getZones()` serves them. Null is absent ("Not yet" / "Not set").
+  final int? restingHr;
+  final int? maxHr;
+
+  /// `tanaka` (age estimate) · `observed`/`karvonen` (measured) · `manual`.
+  final String? maxHrSource;
+
+  /// The step goal in use (the stored one, or the app default Today uses).
+  final int? stepGoal;
+
+  /// The sleep coach's computed need, minutes. Null while it has not learned
+  /// one.
+  final int? sleepNeedMin;
+
+  const ProfileStats({
+    this.name,
+    this.sources = 0,
+    this.storageBytes,
+    this.body = const {},
+    this.restingHr,
+    this.maxHr,
+    this.maxHrSource,
+    this.stepGoal,
+    this.sleepNeedMin,
+  });
+}
+
+/// The live state the profile shows: watched, so a battery level or a sync
+/// that lands while the screen is open shows up on it. Null in goldens, where
+/// every row it feeds is left empty.
+class ProfileLive {
+  final (double, bool)? battery;
+  final DateTime? lastSync;
+  final bool hasBand;
+
+  /// Today's slot in the band alarm schedule; null when there is none.
+  final ({int hour, int minute, bool enabled})? wakeToday;
+  final bool cycleTracking;
+  final String healthStore;
+  final bool healthOn;
+  final HealthLinkState healthState;
+  final BackupCadence backup;
+  final DateTime? lastBackup;
+  final bool backupFailed;
+
+  const ProfileLive({
+    this.battery,
+    this.lastSync,
+    this.hasBand = false,
+    this.wakeToday,
+    this.cycleTracking = false,
+    this.healthStore = 'Apple Health',
+    this.healthOn = false,
+    this.healthState = HealthLinkState.unknown,
+    this.backup = BackupCadence.off,
+    this.lastBackup,
+    this.backupFailed = false,
+  });
+
+  static ProfileLive of(AppState app) {
+    final now = DateTime.now();
+    final slot = app.alarmSchedule
+        .where((e) => e.weekday == now.weekday - 1)
+        .firstOrNull;
+    final pct = app.device.batteryPct;
+    final charging = app.device.charging;
+    return ProfileLive(
+      // Both or neither, as on Today's pill.
+      battery: pct == null || charging == null ? null : (pct, charging),
+      lastSync: app.lastDataAt,
+      hasBand: app.isPaired,
+      wakeToday: slot == null
+          ? null
+          : (hour: slot.hour, minute: slot.minute, enabled: slot.enabled),
+      cycleTracking: app.cycleTrackingEnabled,
+      healthStore: app.healthStoreName,
+      healthOn: app.healthSyncEnabled,
+      healthState: app.healthState,
+      backup: app.backupCadence,
+      lastBackup: app.lastBackupAt,
+      backupFailed: app.lastBackupError != null,
+    );
+  }
 }
 
 class ProfileHome extends StatefulWidget {
-  /// True when this is the Me tab: no back chevron, a tab title instead.
+  /// True when this is the Me tab: back switches to Today instead of popping.
   final bool asTab;
   const ProfileHome({super.key, this.asTab = false});
 
@@ -301,15 +485,42 @@ class _ProfileHomeState extends State<ProfileHome> {
     final app = context.read<AppState>();
     final repo = app.repo;
     final sources = liveSources(app).length;
+    final body = Map<String, dynamic>.from(app.user ?? const {});
+    final name = body['name'] as String?;
     if (repo == null) {
-      return ProfileStats(
-          name: app.user?['name'] as String?, sources: sources);
+      return ProfileStats(name: name, sources: sources, body: body);
     }
-    final bytes = await app.dataFileBytes();
+    // Each read on its own: one that throws leaves its rows empty rather
+    // than blanking the screen.
+    int? bytes;
+    ZonesData? zones;
+    int? stepGoal;
+    int? needMin;
+    try {
+      bytes = await app.dataFileBytes();
+    } catch (_) {}
+    try {
+      zones = await ZonesData.load(repo);
+    } catch (_) {}
+    try {
+      stepGoal = ((await repo.getProfile())['step_goal'] as num?)?.toInt();
+    } catch (_) {}
+    try {
+      final coach = (await repo.getInsights())['sleep_coach'];
+      final need = envValue(coach is Map ? coach['need'] : null);
+      final sec = need?['need_sec'] as num?;
+      needMin = sec == null ? null : (sec / 60).round();
+    } catch (_) {}
     return ProfileStats(
-      name: app.user?['name'] as String?,
+      name: name,
       sources: sources,
       storageBytes: bytes,
+      body: body,
+      restingHr: zones?.restingHr,
+      maxHr: zones?.maxHr,
+      maxHrSource: zones?.source,
+      stepGoal: stepGoal,
+      sleepNeedMin: needMin,
     );
   }
 
@@ -323,195 +534,831 @@ class _ProfileHomeState extends State<ProfileHome> {
     });
   }
 
+  Future<void> _editStepGoal(BuildContext c, int? current) async {
+    final picked = await askStepGoal(c, current ?? kDefaultStepGoal);
+    if (picked == null || !mounted) return;
+    await context.read<AppState>().updateProfile({'step_goal': picked});
+    if (!mounted) return;
+    setState(() {
+      _stats = _load();
+    });
+  }
+
   @override
-  Widget build(BuildContext c) => FutureBuilder<ProfileStats>(
-        future: _stats,
-        builder: (c, snap) => ProfileHomeView(
-          stats: snap.data,
-          asTab: widget.asTab,
-          // coachReadyNow: a tap handler must read, not watch.
-          onCoachChat: () => _open(
-              c, coachReadyNow(c) ? const CoachScreen() : const CoachSetup()),
-          onBriefing: () => _open(c,
-              AiBriefingScreen(period: currentBriefingPeriod(DateTime.now()))),
-          onBreakdown: () => _open(c, const DayTimelineScreen()),
-          onDevices: () => _open(c, const MyDevices()),
-          onSettings: () => _open(c, const MoreSettings()),
-          onExport: () => _open(c, const DataScreen()),
-          onEdit: () => _open(c, const EditProfile()),
-          onCoach: () => _open(c, const ConnectedApps()),
-          onHelp: () => _open(c, HelpScreen(band: bandGenerationOf(c.read<AppState>().paired))),
+  Widget build(BuildContext c) {
+    final app = c.watch<AppState>();
+    final units = c.watch<UnitsController>();
+    return FutureBuilder<ProfileStats>(
+      future: _stats,
+      builder: (c, snap) => ProfileHomeView(
+        stats: snap.data,
+        live: ProfileLive.of(app),
+        units: units,
+        asTab: widget.asTab,
+        onBack: widget.asTab
+            ? () => AppShell.select(c, ShellDomain.today)
+            : () => Navigator.of(c).maybePop(),
+        onAbout: () => _open(c, const EditProfile()),
+        onHeartRate: () => _open(c, const ZonesDetail()),
+        onStepGoal: () => _editStepGoal(c, snap.data?.stepGoal),
+        onWake: () => _open(c, const AlarmScreen()),
+        onToggleCycle: () =>
+            app.setCycleTrackingEnabled(!app.cycleTrackingEnabled),
+        onToggleUnits: () => units.setSystem(
+          units.isImperial ? UnitSystem.metric : UnitSystem.imperial,
         ),
-      );
+        onHealth: () => _open(c, const HealthStoreScreen()),
+        onBackup: () => _open(c, const DataScreen()),
+        // coachReadyNow: a tap handler must read, not watch.
+        onCoachChat: () => _open(
+          c,
+          coachReadyNow(c) ? const CoachScreen() : const CoachSetup(),
+        ),
+        onBriefing: () => _open(
+          c,
+          AiBriefingScreen(period: currentBriefingPeriod(DateTime.now())),
+        ),
+        onBreakdown: () => _open(c, const DayTimelineScreen()),
+        onDevices: () => _open(c, const MyDevices()),
+        onSettings: () => _open(c, const MoreSettings()),
+        onExport: () => _open(c, const DataScreen()),
+        onCoach: () => _open(c, const ConnectedApps()),
+        onHelp: () => _open(
+          c,
+          HelpScreen(band: bandGenerationOf(c.read<AppState>().paired)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ask for a daily step goal, bounded as the steps screen bounds it. Null when
+/// cancelled or refused (a refusal says why and saves nothing).
+Future<int?> askStepGoal(BuildContext c, int current) async {
+  final p = P.of(c);
+  final ctl = TextEditingController(text: '$current');
+  final typed = await showDialog<String>(
+    context: c,
+    builder: (d) => AlertDialog(
+      backgroundColor: p.card,
+      shape: const RoundedRectangleBorder(borderRadius: R.rLg),
+      title: Text(
+        ProfileCopy.stepGoalTitle,
+        style: F.head.copyWith(color: p.ink),
+      ),
+      content: TextField(
+        controller: ctl,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        style: F.n24.copyWith(color: p.ink),
+        cursorColor: C.accent,
+        decoration: InputDecoration(
+          suffixText: 'steps',
+          suffixStyle: F.body.copyWith(color: p.ink2),
+          enabledBorder: UnderlineInputBorder(
+            borderSide: BorderSide(color: p.line),
+          ),
+          focusedBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: C.accent),
+          ),
+        ),
+        onSubmitted: (v) => Navigator.of(d).pop(v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(d).pop(),
+          child: Text(
+            ProfileCopy.cancel,
+            style: F.body.copyWith(color: p.ink2),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(d).pop(ctl.text),
+          child: Text(
+            ProfileCopy.save,
+            style: F.body.copyWith(
+              color: C.accent,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  ctl.dispose();
+  if (typed == null) return null;
+  final v = int.tryParse(typed.replaceAll(RegExp(r'[,\s.]'), ''));
+  if (v == null || v < 500 || v > 100000) {
+    if (c.mounted) {
+      ScaffoldMessenger.of(
+        c,
+      ).showSnackBar(const SnackBar(content: Text(ProfileCopy.stepGoalBad)));
+    }
+    return null;
+  }
+  return v;
+}
+
+/// "7 h 50 min" / "45 min".
+String hoursMinutes(int minutes) => minutes < 60
+    ? '$minutes min'
+    : '${minutes ~/ 60} h ${(minutes % 60).toString().padLeft(2, '0')} min';
+
+/// "10,000".
+String groupThousands(int v) {
+  final s = '$v';
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
 }
 
 class ProfileHomeView extends StatelessWidget {
-  /// Null while the counts are still being read — the numbers are absent, not
+  /// Null while the profile is still being read — the numbers are absent, not
   /// zero, and a zero rendered during a load is a wrong number on screen.
   final ProfileStats? stats;
-  final VoidCallback? onDevices, onSettings, onExport, onEdit, onCoach, onHelp;
+
+  /// Live band / app state. Null (goldens) leaves the rows it feeds empty.
+  final ProfileLive? live;
+
+  /// Display units for height and weight. Null is metric, as stored.
+  final UnitsController? units;
+
+  final VoidCallback? onBack,
+      onAbout,
+      onHeartRate,
+      onStepGoal,
+      onWake,
+      onToggleCycle,
+      onToggleUnits,
+      onHealth,
+      onBackup;
+  final VoidCallback? onDevices, onSettings, onExport, onCoach, onHelp;
 
   /// The doors that used to sit on Today (the coach chip, the briefing row and
   /// "Breakdown of your day"). Null hides the row.
   final VoidCallback? onCoachChat, onBriefing, onBreakdown;
 
-  /// Rendered as the Me tab: a title, no back chevron.
+  /// Rendered as the Me tab.
   final bool asTab;
 
-  const ProfileHomeView(
-      {super.key,
-      this.stats,
-      this.asTab = false,
-      this.onCoachChat,
-      this.onBriefing,
-      this.onBreakdown,
-      this.onDevices,
-      this.onCoach,
-      this.onSettings,
-      this.onExport,
-      this.onEdit,
-      this.onHelp,
-      });
+  const ProfileHomeView({
+    super.key,
+    this.stats,
+    this.live,
+    this.units,
+    this.asTab = false,
+    this.onBack,
+    this.onAbout,
+    this.onHeartRate,
+    this.onStepGoal,
+    this.onWake,
+    this.onToggleCycle,
+    this.onToggleUnits,
+    this.onHealth,
+    this.onBackup,
+    this.onCoachChat,
+    this.onBriefing,
+    this.onBreakdown,
+    this.onDevices,
+    this.onCoach,
+    this.onSettings,
+    this.onExport,
+    this.onHelp,
+  });
+
+  static String _sexLabel(AppLocalizations? l, Object? sex) =>
+      switch ('${sex ?? ''}'.toLowerCase()) {
+        'm' || 'male' => l?.settingsSexMale ?? 'Male',
+        'f' || 'female' => l?.settingsSexFemale ?? 'Female',
+        'other' ||
+        'nonbinary' => l?.settingsSexPreferNotToSay ?? 'Prefer not to say',
+        _ => ProfileCopy.notSet,
+      };
+
+  static String _when(BuildContext c, DateTime at) {
+    final now = DateTime.now();
+    final time = formatClockMinute(at.hour * 60 + at.minute);
+    final sameDay =
+        at.year == now.year && at.month == now.month && at.day == now.day;
+    if (sameDay) return time;
+    final code = AppLocalizations.of(c)?.localeName ?? 'en';
+    return '${localizedDate(at, code, pattern: 'd MMM')}, $time';
+  }
 
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
     final s = stats;
+    final lv = live;
+    final u = units ?? UnitsController.seed(UnitSystem.metric);
+    final body = s?.body ?? const <String, dynamic>{};
+    // Nothing while a read is in flight (an empty value draws nothing), and a
+    // word — never a bare dash — for a value that is absent: "Not yet" for
+    // what is learned, "Not set" for what she types.
+    const loading = '';
+    String loaded(String? v) => s == null ? loading : (v ?? ProfileCopy.notSet);
+
+    final age = (body['age'] as num?)?.round();
+    final heightCm = body['height_cm'] as num?;
+    final weightKg = body['weight_kg'] as num?;
+
+    final maxSub = switch (s?.maxHrSource) {
+      'tanaka' => ProfileCopy.maxHrAuto,
+      'manual' => ProfileCopy.maxHrManual,
+      'observed' || 'karvonen' => ProfileCopy.maxHrMeasured,
+      _ =>
+        s != null && s.maxHr == null && age == null
+            ? ProfileCopy.maxHrNone
+            : ProfileCopy.maxHrAuto,
+    };
+
+    final battery = lv?.battery;
+    final wake = lv?.wakeToday;
+
+    final (String healthValue, Color healthColour) = lv == null
+        ? (loading, p.ink2)
+        : !lv.healthOn
+        ? (ProfileCopy.off, p.ink2)
+        : switch (lv.healthState) {
+            HealthLinkState.ready => (ProfileCopy.connected, C.recovery),
+            HealthLinkState.needsPermission ||
+            HealthLinkState.notInstalled ||
+            HealthLinkState.needsUpdate => (
+              ProfileCopy.needsPermission,
+              C.stressHigh,
+            ),
+            _ => (ProfileCopy.on, p.ink2),
+          };
+
+    final (String backupValue, Color backupColour) = lv == null
+        ? (loading, p.ink2)
+        : lv.backup == BackupCadence.off
+        ? (ProfileCopy.off, p.ink2)
+        : lv.backupFailed
+        ? (ProfileCopy.failed, C.stressHigh)
+        : (ProfileCopy.on, C.recovery);
+
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: S.x4),
-            child: asTab
-                ? ScreenTitle(ShellDomain.me.title(c))
-                : NavBar(l?.profileTitle ?? 'Profile'),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(S.x4, 0, S.x4, S.x10),
-              children: [
-                const SizedBox(height: S.x4),
-                settingsGroup(c, l?.profileQuickAccessGroup ?? 'Quick access', [
-                  // The band's battery rides the devices row: Profile is
-                  // where "is my band all right?" is asked from every tab.
-                  Builder(builder: (c) {
-                    final battery = deviceBatteryOf(c);
-                    return SetRow(LucideIcons.watch, C.blue,
-                        l?.profileMyDevices ?? 'My devices',
-                        sub: [
-                          if (s != null)
-                            l?.profileSourcesCount(s.sources) ??
-                                '${s.sources} source${s.sources == 1 ? '' : 's'}',
-                          if (battery != null)
-                            l?.profileBandBattery(battery.$1.round()) ??
-                                'Band ${battery.$1.round()}%',
-                        ].join(' · '),
-                        onTap: onDevices);
-                  }),
-                  SetRow(LucideIcons.userPen, C.purple,
-                      l?.profileEditProfile ?? 'Edit profile',
-                      sub: l?.profileEditProfileSub ??
-                          'Sex, age, height, weight',
-                      onTap: onEdit),
-                  // THE ONLY DOOR TO THE COACH'S SETUP (now via Connected apps), and it has to be —
-                  // Home's sparkles button is now gated on `coachReady`, so on
-                  // a fresh install there is no icon to find it behind. It
-                  // belongs here anyway: a model, a base URL and a key are
-                  // settings, and the coach's own overflow menu offering the
-                  // same form was two doors onto one state.
-                  //
-                  // `watch` rather than `read` so the sub-line stops saying
-                  // "Not set up" the moment it is.
-                  Builder(builder: (c) => SetRow(
-                      LucideIcons.plug, C.purple,
-                      uiText(c, 'Connected apps'),
-                      sub: uiText(c, 'AI coach, intervals.icu, weather, calendar, Hue'),
-                      onTap: onCoach)),
-                  SetRow(LucideIcons.circleHelp, C.blue,
-                      l?.profileHelpRow ?? 'Help',
-                      onTap: onHelp),
-                  Builder(builder: (c) => SetRow(
-                      LucideIcons.languages, C.blue,
-                      AppLocalizations.of(c)?.profileLanguage ?? 'Language',
-                      sub: _languageLabel(c, c.watch<LocaleController>().code),
-                      onTap: () => _pickLanguage(c))),
-                ]),
-                // Moved off Today in the EmmaFit layout, kept one tap away.
-                if (onCoachChat != null ||
-                    onBriefing != null ||
-                    onBreakdown != null)
-                  settingsGroup(c, l?.tabToday ?? 'Today', [
+        child: Column(
+          children: [
+            // ── header: back · Profile · balance — pinned, so the way back is
+            // always one tap away on a long page ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                S.x4 + 2,
+                S.x2,
+                S.x4 + 2,
+                S.x2,
+              ),
+              child: Row(
+                children: [
+                  RoundBackButton(
+                    onTap: onBack,
+                    label: asTab ? (l?.tabToday ?? 'Today') : 'Back',
+                  ),
+                  Expanded(
+                    child: Text(
+                      l?.profileTitle ?? 'Profile',
+                      textAlign: TextAlign.center,
+                      style: F.head.copyWith(color: p.ink),
+                    ),
+                  ),
+                  const SizedBox(width: S.tap),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  S.x4 + 2,
+                  S.x3,
+                  S.x4 + 2,
+                  S.x10,
+                ),
+                children: [
+                  // ── avatar ──
+                  Center(child: MeAvatar(name: s?.name)),
+                  if ((s?.name ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: S.x3),
+                    Text(
+                      s!.name!.trim(),
+                      textAlign: TextAlign.center,
+                      style: F.t2.copyWith(color: p.ink),
+                    ),
+                  ],
+                  const SizedBox(height: S.x2),
+
+                  ProfileGroup(ProfileCopy.aboutYou, [
+                    ProfileRow(
+                      ProfileCopy.age,
+                      value: s == null
+                          ? loading
+                          : age == null
+                          ? ProfileCopy.notSet
+                          : '$age',
+                      onTap: onAbout,
+                    ),
+                    ProfileRow(
+                      ProfileCopy.sex,
+                      sub: ProfileCopy.sexSub,
+                      value: s == null ? loading : _sexLabel(l, body['sex']),
+                      onTap: onAbout,
+                    ),
+                    ProfileRow(
+                      ProfileCopy.height,
+                      value: loaded(u.height(heightCm)),
+                      onTap: onAbout,
+                    ),
+                    ProfileRow(
+                      ProfileCopy.weight,
+                      value: loaded(
+                        weightKg == null ? null : u.weight(weightKg),
+                      ),
+                      onTap: onAbout,
+                    ),
+                  ]),
+
+                  ProfileGroup(ProfileCopy.heartRate, [
+                    ProfileRow(
+                      ProfileCopy.restingHr,
+                      sub: ProfileCopy.restingHrSub,
+                      value: s == null
+                          ? loading
+                          : s.restingHr == null
+                          ? ProfileCopy.notYet
+                          : '${s.restingHr} bpm',
+                      numeric: true,
+                      onTap: onHeartRate,
+                    ),
+                    ProfileRow(
+                      ProfileCopy.maxHr,
+                      sub: maxSub,
+                      value: s == null
+                          ? loading
+                          : s.maxHr == null
+                          ? ProfileCopy.notSet
+                          : '${s.maxHr} bpm',
+                      numeric: true,
+                      onTap: onHeartRate,
+                    ),
+                  ]),
+
+                  ProfileGroup(ProfileCopy.goals, [
+                    ProfileRow(
+                      ProfileCopy.dailySteps,
+                      value: s?.stepGoal == null
+                          ? loading
+                          : groupThousands(s!.stepGoal!),
+                      numeric: true,
+                      onTap: s == null ? null : onStepGoal,
+                    ),
+                    ProfileRow(
+                      ProfileCopy.sleepNeed,
+                      sub: ProfileCopy.sleepNeedSub,
+                      value: s == null
+                          ? loading
+                          : s.sleepNeedMin == null
+                          ? ProfileCopy.notYet
+                          : hoursMinutes(s.sleepNeedMin!),
+                      numeric: true,
+                    ),
+                    if (lv?.hasBand ?? false)
+                      ProfileRow(
+                        ProfileCopy.wakeUp,
+                        sub: ProfileCopy.wakeUpSub,
+                        value: wake == null
+                            ? ProfileCopy.off
+                            : wake.enabled
+                            ? formatClockMinute(wake.hour * 60 + wake.minute)
+                            : ProfileCopy.off,
+                        numeric: wake?.enabled ?? false,
+                        onTap: onWake,
+                      ),
+                  ]),
+
+                  ProfileGroup(ProfileCopy.optional, [
+                    ProfileRow(
+                      ProfileCopy.cycle,
+                      sub: ProfileCopy.cycleSub,
+                      toggled: lv?.cycleTracking ?? false,
+                      onTap: lv == null ? null : onToggleCycle,
+                    ),
+                    ProfileRow(
+                      ProfileCopy.units,
+                      value: u.isImperial
+                          ? ProfileCopy.imperial
+                          : ProfileCopy.metric,
+                      onTap: onToggleUnits,
+                    ),
+                  ]),
+
+                  ProfileGroup(ProfileCopy.bandAndData, [
+                    ProfileRow(
+                      ProfileCopy.battery,
+                      value: lv == null
+                          ? loading
+                          : battery == null
+                          ? (lv.hasBand
+                                ? ProfileCopy.unknown
+                                : ProfileCopy.noBand)
+                          : '${battery.$1.round()}%'
+                                '${battery.$2 ? ' · ${ProfileCopy.charging}' : ''}',
+                      valueColour: battery == null
+                          ? null
+                          : lowBattery(battery.$1, battery.$2)
+                          ? C.recording
+                          : C.recovery,
+                      numeric: true,
+                      onTap: onDevices,
+                    ),
+                    ProfileRow(
+                      ProfileCopy.lastSynced,
+                      value: lv == null
+                          ? loading
+                          : lv.lastSync == null
+                          ? ProfileCopy.never
+                          : _when(c, lv.lastSync!),
+                      numeric: true,
+                    ),
+                    ProfileRow(
+                      lv?.healthStore ?? 'Apple Health',
+                      sub: ProfileCopy.healthSub(
+                        lv?.healthStore ?? 'Apple Health',
+                      ),
+                      value: healthValue,
+                      valueColour: healthColour,
+                      onTap: onHealth,
+                    ),
+                    ProfileRow(
+                      ProfileCopy.backup,
+                      sub:
+                          lv?.lastBackup == null ||
+                              lv!.backup == BackupCadence.off
+                          ? ProfileCopy.backupSub
+                          : ProfileCopy.backupLast(_when(c, lv.lastBackup!)),
+                      value: backupValue,
+                      valueColour: backupColour,
+                      onTap: onBackup,
+                    ),
+                  ]),
+
+                  // ── every door the old Profile had ──
+                  ProfileGroup(ProfileCopy.moreSettings, [
+                    Builder(
+                      builder: (c) {
+                        return SetRow(
+                          LucideIcons.watch,
+                          C.blue,
+                          l?.profileMyDevices ?? 'My devices',
+                          sub: s == null
+                              ? ''
+                              : l?.profileSourcesCount(s.sources) ??
+                                    '${s.sources} source${s.sources == 1 ? '' : 's'}',
+                          onTap: onDevices,
+                        );
+                      },
+                    ),
+                    // THE ONLY DOOR TO THE COACH'S SETUP (via Connected apps): Home's
+                    // sparkles button is gated on `coachReady`, so on a fresh install
+                    // there is no other icon to find it behind.
+                    Builder(
+                      builder: (c) => SetRow(
+                        LucideIcons.plug,
+                        C.purple,
+                        uiText(c, 'Connected apps'),
+                        sub: uiText(
+                          c,
+                          'AI coach, intervals.icu, weather, calendar, Hue',
+                        ),
+                        onTap: onCoach,
+                      ),
+                    ),
                     if (onBriefing != null)
-                      SetRow(LucideIcons.sparkles, C.accent,
-                          l?.homeBriefingTitle ?? 'Briefing',
-                          onTap: onBriefing),
+                      SetRow(
+                        LucideIcons.sparkles,
+                        C.accent,
+                        l?.homeBriefingTitle ?? 'Briefing',
+                        onTap: onBriefing,
+                      ),
                     if (onCoachChat != null)
-                      Builder(builder: (c) => SetRow(
-                          LucideIcons.messageCircle, C.accent,
+                      Builder(
+                        builder: (c) => SetRow(
+                          LucideIcons.messageCircle,
+                          C.accent,
                           coachReady(c)
                               ? (l?.homeAskCoach ?? 'Ask the coach')
                               : (l?.homeCoachSetUpChip ?? 'Set up the coach'),
-                          onTap: onCoachChat)),
+                          onTap: onCoachChat,
+                        ),
+                      ),
                     if (onBreakdown != null)
-                      SetRow(LucideIcons.chartGantt, C.sleep,
-                          l?.homeBreakdownTitle ?? 'Breakdown of your day',
-                          sub: l?.homeBreakdownSubtitle ?? 'Hour by hour',
-                          onTap: onBreakdown),
-                  ]),
-                settingsGroup(c, l?.profileYourDataGroup ?? 'Your data', [
-                  SetRow(LucideIcons.database, C.green,
+                      SetRow(
+                        LucideIcons.chartGantt,
+                        C.sleep,
+                        l?.homeBreakdownTitle ?? 'Breakdown of your day',
+                        sub: l?.homeBreakdownSubtitle ?? 'Hour by hour',
+                        onTap: onBreakdown,
+                      ),
+                    SetRow(
+                      LucideIcons.download,
+                      C.green,
+                      l?.profileExportRow ?? 'Export and backup',
+                      sub:
+                          l?.profileExportRowSub ??
+                          'Spreadsheets, a full copy, and bringing history in',
+                      onTap: onExport,
+                    ),
+                    SetRow(
+                      LucideIcons.database,
+                      C.green,
                       l?.profileStorage ?? 'Storage',
                       value: s?.storageBytes == null
                           ? ''
                           : formatBytes(s!.storageBytes!),
-                      chevron: false),
-                  // Export straight from here: it used to be five taps deep,
-                  // behind a row named for its position ("More settings").
-                  SetRow(LucideIcons.download, C.green,
-                      l?.profileExportRow ?? 'Export and backup',
-                      sub: l?.profileExportRowSub ??
-                          'Spreadsheets, a full copy, and bringing history in',
-                      onTap: onExport),
-                  SetRow(LucideIcons.settings, C.n500,
+                      chevron: false,
+                    ),
+                    Builder(
+                      builder: (c) => SetRow(
+                        LucideIcons.languages,
+                        C.blue,
+                        AppLocalizations.of(c)?.profileLanguage ?? 'Language',
+                        sub: _languageLabel(
+                          c,
+                          c.watch<LocaleController>().code,
+                        ),
+                        onTap: () => _pickLanguage(c),
+                      ),
+                    ),
+                    SetRow(
+                      LucideIcons.circleHelp,
+                      C.blue,
+                      l?.profileHelpRow ?? 'Help',
+                      onTap: onHelp,
+                    ),
+                    SetRow(
+                      LucideIcons.settings,
+                      C.n500,
                       l?.profileSettingsRow ?? 'Settings',
-                      sub: l?.profileSettingsRowSub ??
+                      sub:
+                          l?.profileSettingsRowSub ??
                           'Band, app, data, privacy and advanced',
-                      onTap: onSettings),
-                ]),
-                settingsGroup(c, l?.profileCommunityGroup ?? 'Community', [
-                  SetRow.brand(brandGlyph('assets/icons/github.svg'), C.n500,
+                      onTap: onSettings,
+                    ),
+                    SetRow.brand(
+                      brandGlyph('assets/icons/github.svg'),
+                      C.n500,
                       l?.profileGithubTitle ?? 'GitHub',
-                      sub: l?.profileGithubSub ??
+                      sub:
+                          l?.profileGithubSub ??
                           'Please star and show your support — it helps '
                               'the project grow',
-                      onTap: () => open3rdPartyLink(kGithubUrl)),
-                  SetRow.brand(brandGlyph('assets/icons/reddit.svg'), C.orange,
+                      onTap: () => open3rdPartyLink(kGithubUrl),
+                    ),
+                    SetRow.brand(
+                      brandGlyph('assets/icons/reddit.svg'),
+                      C.orange,
                       l?.profileRedditTitle ?? 'Reddit',
-                      sub: l?.profileRedditSub ??
+                      sub:
+                          l?.profileRedditSub ??
                           'Join r/OpenStrap — post your achievements, '
                               'questions, anything',
-                      onTap: () => open3rdPartyLink(kRedditUrl)),
-                  SetRow.brand(brandGlyph('assets/icons/discord.svg'),
-                      C.indigo, l?.profileDiscordTitle ?? 'Discord',
-                      sub: l?.profileDiscordSub ??
+                      onTap: () => open3rdPartyLink(kRedditUrl),
+                    ),
+                    SetRow.brand(
+                      brandGlyph('assets/icons/discord.svg'),
+                      C.indigo,
+                      l?.profileDiscordTitle ?? 'Discord',
+                      sub:
+                          l?.profileDiscordSub ??
                           'Hang out with other users and the people '
                               'building this',
-                      onTap: () => open3rdPartyLink(kDiscordUrl)),
-                  SetRow(LucideIcons.heartHandshake, C.pink,
+                      onTap: () => open3rdPartyLink(kDiscordUrl),
+                    ),
+                    SetRow(
+                      LucideIcons.heartHandshake,
+                      C.pink,
                       l?.profileSponsorTitle ?? 'Sponsor',
-                      sub: l?.profileSponsorSub ??
+                      sub:
+                          l?.profileSponsorSub ??
                           'This is a free, open-source project — '
                               'sponsoring keeps it going',
-                      onTap: () => open3rdPartyLink(kSponsorUrl)),
-                ]),
-              ],
+                      onTap: () => open3rdPartyLink(kSponsorUrl),
+                    ),
+                  ]),
+                ],
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
+}
 
+/// The big Profile avatar: her initial in a blush-ringed circle, or — once
+/// there is one — an image (her Memoji) in the same circle.
+class MeAvatar extends StatelessWidget {
+  final String? name;
+
+  /// Drawn instead of the initial when set. Nothing supplies one yet.
+  final ImageProvider? image;
+  final double size;
+  const MeAvatar({super.key, this.name, this.image, this.size = 104});
+
+  @override
+  Widget build(BuildContext c) {
+    final initial = (name ?? '').trim();
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: C.avatarFill,
+          border: Border.all(color: C.accent, width: 3),
+          image: image == null
+              ? null
+              : DecorationImage(image: image!, fit: BoxFit.cover),
+        ),
+        child: image != null
+            ? null
+            : initial.isEmpty
+            ? Icon(LucideIcons.user, size: size * .38, color: C.accent)
+            : Text(
+                initial.characters.first.toUpperCase(),
+                style: F.n40.copyWith(color: C.accent),
+              ),
+      ),
+    );
+  }
+}
+
+/// A mock-up 05 group: a small uppercase heading over one card of rows,
+/// hairline-separated.
+class ProfileGroup extends StatelessWidget {
+  final String title;
+  final List<Widget> rows;
+  const ProfileGroup(this.title, this.rows, {super.key});
+
+  @override
+  Widget build(BuildContext c) {
+    final p = P.of(c);
+    return Padding(
+      padding: const EdgeInsets.only(top: S.x5 - 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 0, 2, S.x2),
+            child: Semantics(
+              header: true,
+              child: Text(
+                title.toUpperCase(),
+                style: F.cap.copyWith(
+                  color: p.ink2,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .52,
+                ),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: S.x4),
+            decoration: BoxDecoration(
+              color: p.card,
+              borderRadius: const BorderRadius.all(Radius.circular(18)),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  rows[i],
+                  if (i < rows.length - 1) Divider(color: p.line, height: 1),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One mock-up 05 row: label (+ hint) on the left, the value on the right.
+/// [toggled] non-null draws a pill switch instead of a value.
+class ProfileRow extends StatelessWidget {
+  final String title;
+  final String? sub, value;
+  final Color? valueColour;
+  final bool? toggled;
+
+  /// Space Grotesk for the value: the brief puts every number in it.
+  final bool numeric;
+  final VoidCallback? onTap;
+
+  const ProfileRow(
+    this.title, {
+    super.key,
+    this.sub,
+    this.value,
+    this.valueColour,
+    this.toggled,
+    this.numeric = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext c) {
+    final p = P.of(c);
+    final big = bigText(c);
+    final on = toggled;
+    final v = (value ?? '').isEmpty ? null : value;
+    final valueStyle = (numeric ? F.n17 : F.body).copyWith(
+      color: valueColour ?? p.ink2,
+    );
+    final valueText = v == null
+        ? null
+        : Text(v, style: valueStyle, textAlign: TextAlign.end);
+    final state = on == null ? v : (on ? 'On' : 'Off');
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: [title, sub, state].whereType<String>().join('. '),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: S.x2 + 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: F.body.copyWith(color: p.ink)),
+                    if (sub != null)
+                      Text(sub!, style: F.hint.copyWith(color: p.ink3)),
+                    // At accessibility sizes the value moves under the
+                    // label, as SetRow's does, rather than off the edge.
+                    if (big && valueText != null) ...[
+                      const SizedBox(height: 2),
+                      Text(v!, style: valueStyle),
+                    ],
+                  ],
+                ),
+              ),
+              if (on != null) ...[
+                const SizedBox(width: S.x3),
+                _PillSwitch(on: on),
+              ] else if (!big && valueText != null) ...[
+                const SizedBox(width: S.x3),
+                Flexible(child: valueText),
+              ],
+              if (on == null && onTap != null) ...[
+                const SizedBox(width: S.x1 + 2),
+                Icon(LucideIcons.chevronRight, size: 16, color: p.ink3),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PillSwitch extends StatelessWidget {
+  final bool on;
+  const _PillSwitch({required this.on});
+
+  @override
+  Widget build(BuildContext c) {
+    final p = P.of(c);
+    return AnimatedContainer(
+      duration: motion(c, Motion.base),
+      width: 44,
+      height: 26,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: on ? C.accent : p.track,
+        borderRadius: R.rPill,
+      ),
+      child: AnimatedAlign(
+        duration: motion(c, Motion.base),
+        alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            color: on ? C.onAccent : p.ink2,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+    );
+  }
 }
