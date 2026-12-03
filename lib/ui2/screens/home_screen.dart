@@ -46,7 +46,7 @@ import '../../compute/findings.dart'
 import '../../data/day_label.dart'
     show calendarDaysBetween, dayLabelOf, todayLabel;
 import '../../compute/onehz_pipeline.dart'
-    show readinessInputShortfallNote, readinessUnstableBaselineNote;
+    show readinessUnstableBaselineNote;
 import '../../data/db.dart' show DbRebuild, LocalDb;
 import '../../data/journal_fields.dart' show formatMinuteOfDay;
 import '../../data/local_repository.dart';
@@ -1434,7 +1434,7 @@ _RingState _ringOf(HomeRingKind k, HomeData d, AppLocalizations? l) {
               // not "Readiness", and the sentence should say what the ring
               // itself says. The second translator covers the z-cap absence
               // shape readinessInputShortfallNote alone doesn't (PR #510).
-              fallbackWhy: readinessInputShortfallNote(d.absentDiag,
+              fallbackWhy: recoveryShortfallText(l, d.absentDiag,
                       metricName: 'recovery') ??
                   readinessUnstableBaselineNote(
                       d.absentDiag?['note']?.toString(),
@@ -2692,7 +2692,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
           Builder(builder: (c) {
             final need = needMessageFromNote(d.readiness.note);
             final shortfall = need == null
-                ? readinessInputShortfallNote(d.absentDiag) ??
+                ? recoveryShortfallText(l, d.absentDiag) ??
                     readinessUnstableBaselineNote(
                         d.absentDiag?['note']?.toString())
                 : null;

@@ -17715,5 +17715,6 @@
   "emmaHealthFootnote": "จุดสีเขียว = อยู่ในช่วงปกติของคุณ สีเหลืองอำพัน = อยู่นอกช่วงในทิศทางที่ควรจับตา สีเทา = อยู่นอกช่วงแต่ไม่น่ากังวล ค่าที่สายรัดวัดไม่ได้เมื่อคืนจะไม่แสดง",
   "emmaCaloriesActiveTitle": "แคลอรีจากการเคลื่อนไหว",
   "emmaCaloriesActiveHint": "kcal จากกิจกรรมจนถึงตอนนี้",
-  "emmaCaloriesWithResting": "{total} kcal รวมการเผาผลาญขณะพัก"
+  "emmaCaloriesWithResting": "{total} kcal รวมการเผาผลาญขณะพัก",
+  "emmaRecoveryInputsShort": "การฟื้นตัวต้องใช้ค่าที่วัดตอนกลางคืน {need} ค่า แต่เมื่อคืนได้ {have} ค่า"
 }

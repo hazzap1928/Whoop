@@ -9581,5 +9581,16 @@
         "type": "String"
       }
     }
+  },
+  "emmaRecoveryInputsShort": "Для оценки восстановления нужно ночных показателей: {need}. Прошлой ночью получено: {have}.",
+  "@emmaRecoveryInputsShort": {
+    "placeholders": {
+      "need": {
+        "type": "int"
+      },
+      "have": {
+        "type": "int"
+      }
+    }
   }
 }

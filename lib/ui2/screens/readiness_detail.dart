@@ -437,7 +437,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
                       'Night $learning of $readinessCompositeMinBaseline.',
                       // The pipeline's own reason, said once, here.
                       if (needMessageFromNote(d.readiness.note) ??
-                              readinessInputShortfallNote(d.absentDiag)
+                              recoveryShortfallText(l, d.absentDiag)
                           case final why?)
                         why.endsWith('.') ? why : '$why.',
                       'Recovery appears once EmmaFit knows your usual HRV, '
@@ -456,7 +456,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
   /// The pipeline's reason for a missing score, and what was missing.
   Widget _absentReason(BuildContext c, P p, ReadinessData d) {
     final l = AppLocalizations.of(c);
-    final diagReason = readinessInputShortfallNote(d.absentDiag) ??
+    final diagReason = recoveryShortfallText(l, d.absentDiag) ??
         readinessUnstableBaselineNote(d.absentDiag?['note']?.toString());
     final note = d.readiness.note;
     final bannerShowsDiag = d.heldOverNight == null &&
@@ -865,4 +865,36 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
       ],
     );
   }
+}
+
+/// The recovery "not scored" reason for the screens, in her words.
+///
+/// The pipeline's sentence for a night that produced too few usable inputs is
+/// "Needs more consistently measured nights", which reads as "keep waiting"
+/// when her usual ranges are already learned and the cause is LAST NIGHT'S
+/// readings (snag S5). In that one case this says how many readings recovery
+/// needs and how many came through, from the same stored diagnostic
+/// (`need_inputs:have=H,need=N`). Every other case is the pipeline's own
+/// sentence, unchanged. Wording only: nothing here decides whether to score.
+String? recoveryShortfallText(
+  AppLocalizations? l,
+  Map<String, dynamic>? diag, {
+  String metricName = 'readiness',
+}) {
+  final base = readinessInputShortfallNote(diag, metricName: metricName);
+  if (diag == null) return base;
+  final m = RegExp(r'^need_inputs:have=(\d+),need=(\d+)')
+      .firstMatch('${diag['note']}');
+  if (m == null) return base;
+  final have = int.parse(m.group(1)!), need = int.parse(m.group(2)!);
+  // Still learning (no input has its fourteen nights yet): the pipeline's
+  // "Needs N more nights" is the true cause, so it stands.
+  final learned = [
+    for (final k in const ['hrv', 'rhr', 'resp'])
+      (diag[k] is Map ? (diag[k]['baseline_n'] as num?)?.toInt() : null) ?? 0,
+  ].any((n) => n >= readinessCompositeMinBaseline);
+  if (!learned || have >= need) return base;
+  if (base != null && !base.startsWith('Needs more consistently')) return base;
+  return l?.emmaRecoveryInputsShort(need, have) ??
+      'Recovery needs $need overnight readings, and last night gave $have.';
 }

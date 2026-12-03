@@ -19087,5 +19087,17 @@
         "type": "String"
       }
     }
+  },
+  "emmaRecoveryInputsShort": "Recovery needs {need} overnight readings, and last night gave {have}.",
+  "@emmaRecoveryInputsShort": {
+    "description": "Why recovery is not scored when her usual ranges exist but last night produced too few usable overnight readings (HRV, resting heart rate, breathing rate, skin temperature). need is how many it needs, have is how many came through.",
+    "placeholders": {
+      "need": {
+        "type": "int"
+      },
+      "have": {
+        "type": "int"
+      }
+    }
   }
 }
