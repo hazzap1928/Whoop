@@ -867,7 +867,7 @@ packages:
       path: "."
       ref: b92686a20e4a9a1852d5e43c52d3e3b42f360e7b
       resolved-ref: b92686a20e4a9a1852d5e43c52d3e3b42f360e7b
-      url: "https://github.com/OpenStrap/analytics.git"
+      url: "https://github.com/hazzap1928/analytics.git"
     source: git
     version: "1.0.0"
   openstrap_protocol:

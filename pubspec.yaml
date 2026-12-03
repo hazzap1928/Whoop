@@ -289,7 +289,10 @@ dependencies:
       ref: c0341bc3444388b3c0a489c54cc50e617ebd467c
   openstrap_analytics:
     git:
-      url: https://github.com/OpenStrap/analytics.git
+      # EmmaFit: this is Harry's fork of OpenStrap/analytics (branch `emmafit`),
+      # not upstream. To go back to upstream, change this url to
+      # https://github.com/OpenStrap/analytics.git and the ref to an upstream SHA.
+      url: https://github.com/hazzap1928/analytics.git
       # analytics main @ #34 merge. Two hops in one: #32 (the HR-onset bypass
       # for low-limb-swing cardio) had already merged and this pin was still
       # sitting on its PR-branch head, and #34 lands the sleep-stager rewrite.
