@@ -73,6 +73,9 @@ class TodayCopy {
   static const notMeasuredShort = 'Not measured';
   static const notYet = 'Not yet';
   static const notRecorded = 'Not recorded';
+  static const healthFootnote =
+      'Green dot = within your normal range. Amber = outside it. '
+      'Blood oxygen and skin temperature depend on what the band can record.';
   static const noEstimate = 'No estimate';
 
   static String inRange(int n, int of) => '$n of $of in range';
@@ -120,6 +123,9 @@ class VitalReading {
   Side? get side => raw == null || band == null ? null : band!.side(raw!);
 
   String get valueText => raw == null ? TodayCopy.notMeasuredShort : fmt(raw!);
+
+  /// [text] followed by the unit, with no space before a percent sign.
+  String withUnit(String text) => unit == '%' ? '$text%' : '$text $unit';
   String? get rangeText =>
       band == null ? null : '${fmt(band!.lo)}–${fmt(band!.hi)}';
 }
@@ -571,16 +577,18 @@ class StressMonitorTile extends StatelessWidget {
 }
 
 /// The Health monitor sheet: last night's five readings against her usual.
+///
+/// Drawn as the mock-up's floating card (inset 10 from the screen edges, a
+/// hairline border, radius 28) rather than an edge-to-edge sheet, so the
+/// barrier is the brief's near-black scrim.
 Future<void> showHealthMonitorSheet(BuildContext c, TodayVitals v) =>
     showModalBottomSheet<void>(
       context: c,
       isScrollControlled: true,
       sheetAnimationStyle: sheetMotion(c),
-      backgroundColor: P.of(c).card,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(R.xxl)),
-      ),
+      backgroundColor: const Color(0x00000000),
+      barrierColor: C.sheetScrim,
+      elevation: 0,
       builder: (s) => _HealthSheet(v),
     );
 
@@ -598,25 +606,48 @@ class _HealthSheet extends StatelessWidget {
           formatClockOf(at(v.onsetTs!)), formatClockOf(at(v.wakeTs!)));
     }
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(S.x5, 0, S.x5, S.x5),
+      minimum: const EdgeInsets.only(bottom: S.x3 - 2),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: S.x3 - 2),
+        padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x3 - 2, S.x4 + 2, S.x5),
+        decoration: BoxDecoration(
+          color: p.card,
+          border: Border.all(color: p.track),
+          borderRadius: BorderRadius.circular(28),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Drag handle.
+            Center(
+              child: Container(
+                width: 40,
+                height: 5,
+                margin: const EdgeInsets.only(bottom: S.x3),
+                decoration: BoxDecoration(
+                  color: C.sheetHandle,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(TodayCopy.healthMonitor,
-                        style: F.t2.copyWith(color: p.ink)),
-                    const SizedBox(height: S.x1),
+                    Semantics(
+                      header: true,
+                      child: Text(TodayCopy.healthMonitor,
+                          style: F.t2.copyWith(color: p.ink, fontSize: 20)),
+                    ),
+                    const SizedBox(height: 2),
                     Text(window ?? TodayCopy.lastNight,
                         style: F.cap.copyWith(color: p.ink2)),
                   ],
                 ),
               ),
+              const SizedBox(width: S.x3),
               Pressable(
                 onTap: () => Navigator.of(c).maybePop(),
                 semanticLabel: TodayCopy.close,
@@ -625,19 +656,22 @@ class _HealthSheet extends StatelessWidget {
                   height: S.tap,
                   decoration:
                       BoxDecoration(shape: BoxShape.circle, color: p.card2),
-                  child: Icon(LucideIcons.x, size: 18, color: p.ink),
+                  child: Icon(LucideIcons.x, size: 16, color: p.ink),
                 ),
               ),
             ]),
-            const SizedBox(height: S.x4),
+            const SizedBox(height: S.x3 + 2),
             if (!v.ownNight)
-              Text(TodayCopy.waitingForNight,
-                  style: F.body.copyWith(color: p.ink2))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: S.x3),
+                child: Text(TodayCopy.waitingForNight,
+                    style: F.body.copyWith(color: p.ink2)),
+              )
             else
-              for (var i = 0; i < v.rows.length; i++) ...[
-                if (i > 0) Divider(color: p.line, height: 1),
-                _VitalRow(v.rows[i]),
-              ],
+              for (final r in v.rows) _VitalRow(r),
+            const SizedBox(height: S.x1 + 2),
+            Text(TodayCopy.healthFootnote,
+                style: F.cap.copyWith(color: p.ink3, fontSize: 12)),
           ],
         ),
       ),
@@ -655,31 +689,43 @@ class _VitalRow extends StatelessWidget {
     final side = r.side;
     final range = r.rangeText;
     final usual = TodayCopy.yourUsual(
-        range == null ? TodayCopy.stillLearning : '$range ${r.unit}');
+        range == null ? TodayCopy.stillLearning : r.withUnit(range));
+    final value = r.measured ? r.valueText : '—';
     return Pressable(
       onTap: () => go(c, MetricDetail(r.key)),
-      semanticLabel: '${r.label}. ${r.valueText} ${r.measured ? r.unit : ''}. '
+      semanticLabel: '${r.label}. '
+          '${r.measured ? '${r.valueText} ${r.unit}' : TodayCopy.notMeasuredShort}. '
           '$usual',
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: S.x3),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: S.x3 + 2),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: p.line)),
+        ),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(r.label, style: F.body.copyWith(color: p.ink)),
+              Text(r.label,
+                  style: F.body
+                      .copyWith(color: p.ink, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text(usual, style: F.cap.copyWith(color: p.ink3)),
+              Text(usual,
+                  style: F.cap.copyWith(color: p.ink2, fontSize: 12)),
             ]),
           ),
           const SizedBox(width: S.x3),
-          Text(r.valueText,
-              style: r.measured
-                  ? F.n24.copyWith(color: p.ink)
-                  : F.cap.copyWith(color: p.ink3)),
-          if (r.measured) ...[
-            const SizedBox(width: S.x1),
-            Text(r.unit, style: F.cap.copyWith(color: p.ink2)),
-          ],
-          const SizedBox(width: S.x3),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: value,
+                  style: F.n24.copyWith(
+                      fontSize: 22, color: r.measured ? p.ink : p.ink3)),
+              if (r.measured && r.unit.isNotEmpty)
+                TextSpan(
+                    text: r.unit == '%' ? r.unit : ' ${r.unit}',
+                    style: F.cap.copyWith(color: p.ink2)),
+            ]),
+          ),
+          const SizedBox(width: S.x3 - 2),
           Container(
             width: 8,
             height: 8,

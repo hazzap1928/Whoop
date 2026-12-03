@@ -49,6 +49,9 @@ class C {
 
   /// Avatar circle, selected chip background.
   static const avatarFill = Color(0xFF2A1820);
+  /// Sheet drag handle and the scrim behind a floating sheet (01-Today overlay).
+  static const sheetHandle = Color(0xFF3A3035);
+  static const sheetScrim = Color(0xB8050406);
 
   /// Hero / message-card gradient: [heroFrom] → [heroTo] at 135°, or
   /// [heroFrom] → surface at 160°. Use [heroGradient].
