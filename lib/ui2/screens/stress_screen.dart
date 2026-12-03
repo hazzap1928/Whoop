@@ -273,7 +273,7 @@ class _StressScreenState extends State<StressScreen> {
           Expanded(
             child: Text(
               StressCopy.note,
-              style: F.cap.copyWith(color: p.ink3),
+              style: F.hint.copyWith(color: p.ink3),
             ),
           ),
         ],
@@ -338,7 +338,7 @@ class _Hero extends StatelessWidget {
             children: [
               Text(
                 '${score.round()}',
-                style: F.n48.copyWith(color: p.ink),
+                style: F.n64.copyWith(color: p.ink),
               ),
               const SizedBox(width: S.x2),
               Padding(
@@ -376,7 +376,7 @@ class _Hero extends StatelessWidget {
                     '${band.lo.round()}',
                     '${band.hi.round()}',
                   ),
-            style: F.cap.copyWith(color: p.ink2),
+            style: F.hint.copyWith(color: p.ink2),
           ),
         ],
       ),
@@ -632,7 +632,7 @@ class _TrendCardState extends State<_TrendCard> {
           const SizedBox(height: S.x2),
           Text(
             widget.band == null ? StressCopy.learning : StressCopy.usualBand,
-            style: F.cap.copyWith(color: p.ink3),
+            style: F.hint.copyWith(color: p.ink3),
           ),
         ],
       ),
@@ -850,7 +850,7 @@ class _DayCardState extends State<_DayCard> {
                   children: [
                     TextSpan(
                       text: '${(sel == null ? latest : pts[sel]).v.round()}',
-                      style: F.n24.copyWith(color: p.ink),
+                      style: F.n22.copyWith(color: p.ink),
                     ),
                     TextSpan(
                       text: ' ${widget.unit}',
@@ -864,13 +864,13 @@ class _DayCardState extends State<_DayCard> {
           const SizedBox(height: 2),
           Text(
             readout ?? 'Latest ${clock(latest.t)} · press and hold to read',
-            style: F.cap.copyWith(color: p.ink3),
+            style: F.hint.copyWith(color: p.ink3),
           ),
           if (widget.sub != null) ...[
             const SizedBox(height: S.x1),
             Text(
               widget.sub!,
-              style: F.cap.copyWith(color: p.ink2),
+              style: F.hint.copyWith(color: p.ink2),
             ),
           ],
           const SizedBox(height: S.x3),
@@ -936,7 +936,7 @@ class _DayCardState extends State<_DayCard> {
             const SizedBox(height: S.x2),
             Text(
               widget.legend!,
-              style: F.cap.copyWith(color: p.ink3),
+              style: F.hint.copyWith(color: p.ink3),
             ),
           ],
         ],

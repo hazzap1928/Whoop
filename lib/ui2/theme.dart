@@ -324,7 +324,7 @@ class P {
   }
 }
 
-/// ── TYPE ── 7 steps, 3 weights, tabular figures on anything that changes ──
+/// ── TYPE ── 7 steps (+ the EmmaFit mock-up sizes), 3 weights, tabular figures on anything that changes ──
 ///
 /// EmmaFit type: DM Sans (bundled, assets/fonts/DMSans, 400/500/700) for all
 /// text and Space Grotesk (assets/fonts/SpaceGrotesk, 500/700) for every number
@@ -418,6 +418,34 @@ class F {
       height: 1,
       fontWeight: FontWeight.w500,
       letterSpacing: -.2,
+      fontFeatures: _tab);
+
+  // EmmaFit mock-up sizes (design/DESIGN_BRIEF.md "Type"): the sheet title,
+  // the 11–12 hint step, the sheet's 22 values and the 40–64 hero numbers.
+  static const title = TextStyle(
+      fontFamily: _f,
+      fontFamilyFallback: _fb,
+      fontSize: 20,
+      height: 26 / 20,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -.3);
+  static const hint = TextStyle(
+      fontFamily: _f, fontFamilyFallback: _fb, fontSize: 12, height: 16 / 12);
+  static const n22 = TextStyle(
+      fontFamily: _num,
+      fontFamilyFallback: _fb,
+      fontSize: 22,
+      height: 1,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -.3,
+      fontFeatures: _tab);
+  static const n64 = TextStyle(
+      fontFamily: _num,
+      fontFamilyFallback: _fb,
+      fontSize: 64,
+      height: 1,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -1.6,
       fontFeatures: _tab);
 }
 

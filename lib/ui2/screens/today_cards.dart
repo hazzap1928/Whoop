@@ -699,7 +699,7 @@ class _HealthSheet extends StatelessWidget {
                     Semantics(
                       header: true,
                       child: Text(TodayCopy.healthMonitor,
-                          style: F.t2.copyWith(color: p.ink)),
+                          style: F.title.copyWith(color: p.ink)),
                     ),
                     const SizedBox(height: 2),
                     Text(window ?? TodayCopy.lastNight,
@@ -731,7 +731,7 @@ class _HealthSheet extends StatelessWidget {
               for (final r in v.rows) _VitalRow(r),
             const SizedBox(height: S.x1 + 2),
             Text(TodayCopy.healthFootnote,
-                style: F.cap.copyWith(color: p.ink3)),
+                style: F.hint.copyWith(color: p.ink3)),
           ],
         ),
       ),
@@ -771,7 +771,7 @@ class _VitalRow extends StatelessWidget {
                       .copyWith(color: p.ink, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(usual,
-                  style: F.cap.copyWith(color: p.ink2)),
+                  style: F.hint.copyWith(color: p.ink2)),
             ]),
           ),
           const SizedBox(width: S.x3),
@@ -787,7 +787,7 @@ class _VitalRow extends StatelessWidget {
             TextSpan(children: [
               TextSpan(
                   text: value,
-                  style: F.n24.copyWith(color: r.measured ? p.ink : p.ink3)),
+                  style: F.n22.copyWith(color: r.measured ? p.ink : p.ink3)),
               if (r.measured && r.unit.isNotEmpty)
                 TextSpan(
                     text: r.unit == '%' ? r.unit : ' ${r.unit}',
