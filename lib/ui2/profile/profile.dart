@@ -473,7 +473,20 @@ class ProfileHome extends StatefulWidget {
   State<ProfileHome> createState() => _ProfileHomeState();
 }
 
-class _ProfileHomeState extends State<ProfileHome> {
+class _ProfileHomeState extends State<ProfileHome> with RevisionReload {
+  /// Me is a tab the shell keeps alive, so a value read once stayed as it was
+  /// at launch: Sleep need read "Not yet" here after the night that first
+  /// produced a learned need, while the Sleep tab (which re-reads) showed it.
+  /// Both read the same `sleep_coach.need`; this re-reads it on the same
+  /// signal the Sleep tab uses.
+  @override
+  void reload() {
+    if (!mounted) return;
+    setState(() {
+      _stats = _load();
+    });
+  }
+
   /// Re-read after every screen this one pushes. It used to be a single
   /// `late final` Future, so pairing a band from My sources (which auto-pops
   /// straight back here) left the row reading "0 sources", and an import or a
