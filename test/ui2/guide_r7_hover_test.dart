@@ -19,7 +19,9 @@ void main() { testWidgets('R7 hover follows the target through translation and s
     final before = await pixels([const Offset(100, 80), const Offset(5, 5)]);
     // A large target's centre must receive only the reference's 26% tint. Outer-fill blur can take a rectangular fast path and add 55% in its
     // middle, leaving a conspicuous lighter patch. Use independent RGB math.
-    final expected = [ (.74 * 71 + .26 * 59).round(), (.74 * 85 + .26 * 130).round(), (.74 * 105 + .26 * 246).round(), ];
+    // From the tokens, not literals: EmmaFit remapped C.blue to the sleep lavender.
+    int mix(double under, double tint) => (.74 * under * 255 + .26 * tint * 255).round();
+    final expected = [ mix(C.n600.r, C.blue.r), mix(C.n600.g, C.blue.g), mix(C.n600.b, C.blue.b), ];
     final actual = [before[0] >> 24 & 255, before[0] >> 16 & 255, before[0] >> 8 & 255]; for (var i = 0; i < 3; i++) {
       expect(actual[i], closeTo(expected[i], 2), reason: 'uniform tint, without an inner glow rectangle'); }
     expect(before[0], isNot(before[1]), reason: 'positive control: hover is visible');

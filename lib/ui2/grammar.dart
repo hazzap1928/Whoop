@@ -3363,6 +3363,10 @@ class NavBar extends StatelessWidget {
   /// one-icon default.
   final double trailingWidth;
 
+  /// The EmmaFit detail header (07 / 08 mock-ups): the back arrow in a 44 pt
+  /// round well on the card colour, a 15 pt bold title and a 12 pt sub line.
+  final bool round;
+
   const NavBar(
     this.title, {
     super.key,
@@ -3370,6 +3374,7 @@ class NavBar extends StatelessWidget {
     this.trailing,
     this.onBack,
     this.trailingWidth = S.tap,
+    this.round = false,
   });
 
   @override
@@ -3382,7 +3387,15 @@ class NavBar extends StatelessWidget {
           Pressable(
             onTap: onBack ?? () => Navigator.maybePop(c),
             semanticLabel: AppLocalizations.of(c)?.supplementNavBack ?? 'Back',
-            child: Icon(LucideIcons.chevronLeft, size: 24, color: p.ink),
+            child: round
+                ? Container(
+                    width: S.tap,
+                    height: S.tap,
+                    decoration:
+                        BoxDecoration(color: p.card, shape: BoxShape.circle),
+                    child: Icon(LucideIcons.chevronLeft, size: 20, color: p.ink),
+                  )
+                : Icon(LucideIcons.chevronLeft, size: 24, color: p.ink),
           ),
           Expanded(
             child: Column(
@@ -3390,14 +3403,18 @@ class NavBar extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: F.head.copyWith(color: p.ink),
+                  style: round
+                      ? F.body.copyWith(color: p.ink, fontWeight: FontWeight.w700)
+                      : F.head.copyWith(color: p.ink),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (sub.isNotEmpty)
                   Text(
                     sub,
-                    style: F.over.copyWith(color: p.ink3),
+                    style: round
+                        ? F.hint.copyWith(color: p.ink2)
+                        : F.over.copyWith(color: p.ink3),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

@@ -1,6 +1,7 @@
 import '../../integrations/doctor_report.dart';
 import '../../sync/reset_gate.dart';
 import '../activity/share.dart' show shareOrigin;
+import '../activity/emma_widgets.dart' show RoundBackButton;
 import '../../l10n/display_text.dart';
 // HEALTH — observation-oriented. "What is happening, what is changing, is
 // anything unusual?"
@@ -494,6 +495,10 @@ class HealthScreen extends StatefulWidget {
   /// calendar, so a test of "a day later" needs to move it.
   final DateTime? now;
 
+  /// Pushed from the Trends tab's "More about your health" doors rather than
+  /// being the tab: draws its own page and a back button.
+  final bool pushed;
+
   const HealthScreen(
       {super.key,
       this.data,
@@ -501,7 +506,8 @@ class HealthScreen extends StatefulWidget {
       this.labs,
       this.explore,
       this.tab = 0,
-      this.now});
+      this.now,
+      this.pushed = false});
 
   @override
   State<HealthScreen> createState() => _HealthScreenState();
@@ -678,7 +684,13 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
   Widget build(BuildContext c) {
     final d = _d ?? const HealthData();
     final l = AppLocalizations.of(c);
-    return ListView(padding: pad, children: [
+    final list = ListView(padding: pad, children: [
+      if (widget.pushed)
+        const Padding(
+          padding: EdgeInsets.only(top: S.x3),
+          child: Align(
+              alignment: Alignment.centerLeft, child: RoundBackButton()),
+        ),
       ScreenTitle(l?.healthTitle ?? 'Health',
           trailing: const ProfileAvatar(accent: C.domHealth)),
       SubTabs(_tabsOf(l), _tab, _select, color: C.blue),
@@ -701,6 +713,11 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
           icon: LucideIcons.fileText, color: C.blue, soft: true, onTap: () => _shareReport(c)),
       const HelpEntry(topic: GuideTopic.health),
     ]);
+    if (!widget.pushed) return list;
+    return Scaffold(
+      backgroundColor: P.of(c).bg,
+      body: SafeArea(bottom: false, child: list),
+    );
   }
 
   bool _sharingReport = false;

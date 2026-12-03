@@ -18,19 +18,40 @@
 //     a line on a day screen whose subject is the curve. Naming the input in a
 //     sentence is enough.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/day_label.dart';
 import '../../data/local_repository.dart';
 import '../../l10n/app_localizations.dart';
-import '../../l10n/date_text.dart';
 import '../../l10n/decimal_text.dart';
+import '../../models/activity_suggestion.dart';
 import '../../models/metric.dart' show whyFromNote;
-import '../screens/home_screen.dart' show asOfText, repoOf;
-import '../screens/metric_detail.dart' show dayNavRow, detailScaffold;
+import '../../state/clock_format.dart' show formatClock, formatClockOf;
+import '../../theme/theme_switcher.dart' show themedRoute;
+import '../screens/detected_activities.dart' show DetectedActivitiesScreen;
+import '../screens/emma_detail.dart';
+import '../screens/home_screen.dart'
+    show
+        asOfText,
+        clockOfTs,
+        denseDays,
+        hm,
+        metricOf,
+        pointsOf,
+        repoOf,
+        thousands,
+        unitsOf,
+        weekdayShortName;
+import '../screens/metric_detail.dart' show dayNavRow;
+import '../screens/today_cards.dart' show TodayCopy;
+import '../screens/workout_screen.dart'
+    show TodayWorkout, loadTodaysWorkouts, openTodayWorkout;
+import '../skeleton/guide_plot.dart' show GuideDecoration, GuidePlot;
 import '../ui2.dart';
-import 'catalogue.dart' show zonesWhy;
+import 'catalogue.dart' show activityByName, zonesWhy;
 import 'zones.dart' show ZonesDetail;
 
 /// Below this the day is not comparable to a full one and the screen says so.
@@ -86,6 +107,19 @@ class DayStrainData {
   /// fewer than two the stepper draws nothing.
   final List<String> days;
 
+  /// The day's steps and active calories off the same strain bundle Home's
+  /// Steps + Calories row reads, and her step goal. Null when not stored.
+  final num? steps, calories;
+  final int stepGoal;
+
+  /// DENSE day strain, one slot per calendar day ending on [anchor], null
+  /// where no day stored one: the 7 / 30-day trend. Empty when unread.
+  final List<double?> history;
+  final DateTime? anchor;
+
+  /// Her name from the profile, for the first-week note.
+  final String? name;
+
   const DayStrainData({
     this.day,
     this.curve = const [],
@@ -101,6 +135,12 @@ class DayStrainData {
     this.wearAsOf,
     this.note,
     this.days = const [],
+    this.steps,
+    this.calories,
+    this.stepGoal = kDefaultStepGoal,
+    this.history = const [],
+    this.anchor,
+    this.name,
   });
 
   bool get hasCurve => curve.any((v) => v != null);
@@ -156,7 +196,33 @@ class DayStrainData {
     final daysRead = readDays();
     final s = await repo.getDayStrain(asked);
     final stepDays = await daysRead;
-    if (s.isEmpty) return DayStrainData(days: stepDays);
+
+    // Extras for the EmmaFit layout (08-StrainDetail): the stored strain
+    // series for the trend, her name and step goal. A failed read costs its
+    // card, never the screen.
+    var history = const <double?>[];
+    final anchor = DateTime.now();
+    try {
+      history = denseDays(pointsOf(await repo.getChart('strain')), 90,
+          asOf: anchor);
+    } catch (_) {}
+    String? name;
+    var stepGoal = kDefaultStepGoal;
+    try {
+      final profile = await repo.getProfile();
+      name = profile['name']?.toString().trim();
+      stepGoal = (profile['step_goal'] as num?)?.toInt() ?? kDefaultStepGoal;
+    } catch (_) {}
+    if (name != null && name.isEmpty) name = null;
+
+    if (s.isEmpty) {
+      return DayStrainData(
+          days: stepDays,
+          history: history,
+          anchor: anchor,
+          name: name,
+          stepGoal: stepGoal);
+    }
 
     final pts = <(int, double)>[
       for (final e in (s['curve'] as List? ?? const []))
@@ -209,10 +275,57 @@ class DayStrainData {
       // same string as `absent.strain`.
       note: s['note'] as String?,
       days: stepDays,
+      steps: metricOf(s['steps']).value,
+      calories: metricOf(s['calories']).value,
+      stepGoal: stepGoal,
+      history: history,
+      anchor: anchor,
+      name: name,
     );
   }
 }
 
+
+/// Copy the Strain screen adds that has no catalogue entry yet. UK English,
+/// kept in one place so it can move into the ARB files.
+class StrainCopy {
+  StrainCopy._();
+  static const dayStrainScale = 'Day strain · 0–21';
+  static const noStrainYet = 'No strain yet';
+  static const peakHr = 'Peak heart rate';
+  static const bandWorn = 'Band worn';
+  static const throughTheDay = 'Through the day';
+  static const curveLabel = 'Strain through the day';
+  static const curveFootnote =
+      'Workouts are shaded (auto-detected ones dashed). Strain counts your '
+      'waking minutes and can ease a little when you rest. Drag to read any '
+      'moment.';
+  static const todaysWorkouts = 'Today’s workouts';
+  static const workouts = 'Workouts';
+  static const zonesTitle = 'Time in heart-rate zones';
+  static const today = 'today';
+  static const activeCalories = 'Active calories';
+  static const kcalSoFar = 'kcal so far';
+  static const kcal = 'kcal';
+  static const steps = 'Steps';
+  static const trend = 'Strain trend';
+  static const todaySoFar = 'Today (so far)';
+  static const dragBars = 'Drag across the bars to read a day.';
+  static const activity = 'Activity';
+
+  static String updated(String t) => 'Today · updated $t';
+
+  /// "31 min" under an hour, "2h 48m" from one (08-StrainDetail).
+  static String zoneMinutes(int m) => m >= 60 ? hm(m) : '$m min';
+  static String now(String v) => 'Now $v';
+  static String dayTotal(String v) => 'Day total $v';
+  static String ofGoal(String g) => 'of $g';
+  static String wornAsOf(String t) => 'as of $t';
+  static String average(String v, int n, int scored) =>
+      'Average $v over ${scored == n ? '$n days' : '$scored days with strain'}';
+  static String usualBand(String lo, String hi) =>
+      'Shaded band: your usual $lo–$hi.';
+}
 
 class DayStrainDetail extends StatefulWidget {
   /// Preloaded, for goldens. Null means read the repo on open.
@@ -243,6 +356,20 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
   // finish last and must not paint the old day under the new label.
   int _loadToken = 0;
 
+  /// The shown day's saved sessions and still-unlabelled auto-detected bouts:
+  /// the shading on the curve and the workouts list. Read beside the strain,
+  /// so a failed read costs the list and never the screen.
+  List<TodayWorkout> _workouts = const [];
+  List<ActivitySuggestion> _detected = const [];
+  double? _weightKg;
+
+  /// The curve minute and the trend day under the finger, or null.
+  int? _minute;
+  int? _pick;
+
+  /// The trend's range: 7 or 30 days, whichever has enough history.
+  int _range = 7;
+
   @override
   void initState() {
     super.initState();
@@ -271,7 +398,9 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
       final d = await DayStrainData.load(repo,
           forDay: day, days: known == null || known.isEmpty ? null : known);
       if (mounted && token == _loadToken) {
-        setState(() => (_d = d, _shownDay = day, _loading = false));
+        setState(() => (_d = d, _shownDay = day, _loading = false,
+            _minute = null));
+        _loadWorkouts(repo, d.shownDay, token);
       }
     } catch (_) {
       // A step that could not be read stays on the day whose data is still
@@ -282,186 +411,637 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
     }
   }
 
+  /// The sessions and auto-detected bouts of [day], the way Today reads
+  /// them. Each read is an extra: a failure leaves its part out.
+  Future<void> _loadWorkouts(LocalRepository repo, String day, int token) async {
+    final at = DateTime.tryParse(day);
+    if (at == null) return;
+    List<TodayWorkout> w = const [];
+    List<ActivitySuggestion> pending = const [];
+    double? weight;
+    try {
+      w = await loadTodaysWorkouts(repo, now: at);
+    } catch (_) {}
+    try {
+      pending = await repo.pendingActivities();
+    } catch (_) {}
+    try {
+      weight = ((await repo.getProfile())['weight_kg'] as num?)?.toDouble();
+    } catch (_) {}
+    final mine = [
+      for (final s in pending)
+        if (s.kind == ActivityKind.workout &&
+            todayLabel(DateTime.fromMillisecondsSinceEpoch(s.startTs * 1000)) ==
+                day)
+          s,
+    ]..sort((a, b) => a.startTs.compareTo(b.startTs));
+    if (!mounted || token != _loadToken) return;
+    setState(() => (_workouts = w, _detected = mine, _weightKg = weight));
+  }
+
   void _goDay(String day) {
     setState(() {
       _day = day;
       _loading = true;
+      _workouts = const [];
+      _detected = const [];
+      _minute = null;
     });
     _load();
   }
+
+  bool get _isToday => (_d?.shownDay ?? todayLabel()) == todayLabel();
 
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
     final d = _d ?? const DayStrainData();
-    final day = d.day;
-    // The date the drawn day IS. `getDayStrain` serves the last settled bundle
-    // while today is still deriving, and a screen headed "Today" over
-    // yesterday's trace is the whole reason this is read off the curve.
-    // Same rule as Day Steps: the stepper names the day, so the nav bar only
-    // does when there is no stepper.
-    final sub = day == null || d.days.length >= 2
-        ? ''
-        : dayLabelOf(day) == todayLabel()
-        ? (l?.dayStrainToday ?? 'TODAY')
-        : localizedDate(day, l?.localeName ?? 'en', pattern: 'd MMMM');
+    final busy = _loading;
 
-    return detailScaffold(
-      c,
-      l?.dayStrainTitle ?? 'Day strain',
-      [
-        ...dayNavRow(_day ?? d.shownDay, d.days, _goDay),
-        // While a step loads, the previous day's curve must not sit under
-        // the new day's name.
-        if (_loading) ...[
-          const SizedBox(height: S.x8),
-          const Center(child: CircularProgressIndicator()),
-        ] else ...[
-          ..._trace(p, l, d),
-          ..._zones(p, l, d),
-          Section(l?.dayStrainInputsSection ?? 'What this is made of',
-              _inputs(p, l, d)),
-        ],
-      ],
-      sub: sub,
-    );
-  }
-
-  // ── the curve, and only then the number ────────────────────────────────────
-  List<Widget> _trace(P p, AppLocalizations? l, DayStrainData d) {
-    if (!d.hasCurve) {
-      // THE BUNDLE'S REASON, or none. This card used to state one — "it needs a
-      // resting heart rate from a scored night and a day the band was on your
-      // wrist" — and it printed that on a day with a scored night (RHR 56.8)
-      // and 89 % wear, because the sentence was written here rather than
-      // handed over. A cause the screen did not receive is a guess.
-      final why = whyFromNote(d.note, unit: 'days');
-      // And "wear the band" is only an instruction on a day the band did not
-      // see. Offered on a day it was on the wrist all along it is worse than
-      // no button, because the user spends trust doing it.
-      final saw = (d.wornMin ?? 0) > 0 || (d.coveragePct ?? 0) > 0;
-      // A day CAN carry a strain with no trace behind it: `backfillStrainScale`
-      // rescales the stored headline onto the current scale and DROPS the
-      // per-minute curve, which cannot be rescaled with it. Measured on
-      // whoop-4, that is 6 of 17 days — and on every one of them this card said
-      // "this day produced no strain" directly above a day that produced 10.8.
-      // The absence is the TRACE, so that is what the card is allowed to name;
-      // why the trace is not stored is not something this screen was told.
-      final s = d.strain;
-      return [
-        StatusCard(
-          s == null
-              ? (l?.dayStrainNoTraceTitle ?? 'No strain trace for this day')
-              : (l?.dayStrainNoMinuteTraceTitle ??
-                  'No minute-by-minute trace for this day'),
-          s == null
-              ? why ??
-                  (l?.dayStrainNoReasonBody ??
-                      'Nothing recorded says why this day produced no strain.')
-              : (l?.dayStrainScoredNoTraceBody(displayFixed(s, 1)) ??
-                  'The day strain is ${displayFixed(s, 1)}. The waking minutes '
-                      'it was built from are not stored for this day.'),
-          fix: (s == null && !saw)
-              ? (l?.dayStrainWearBandFix ?? 'Wear your device through the day')
-              : '',
-          icon: LucideIcons.trendingUp,
-        ),
-      ];
-    }
-    // The whole 0–21 scale the header names, so the ticks and the header
-    // agree and two days can be compared by eye.
-    const axis = AxisSpec(min: 0, max: 21, ticks: 4, format: axisInt);
-    final drawn = d.curve.where((v) => v != null).length;
-    return [
-      Surface(
-        child: Column(children: [
-          ChartFrame(
-            title: l?.dayStrainChartTitle ?? 'Strain through the day',
-            unit: '0–21',
-            height: 170,
-            yAxis: axis,
-            xLabels: const ['00:00', '12:00', '24:00'],
-            series: d.curve,
-            footnote: l?.dayStrainChartFootnote(drawn) ??
-                'Effort above your usual waking pace. It can ease later if you slow back toward that pace. From $drawn recorded waking minutes.',
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: LineChart(d.curve, p.on(C.purple),
-                  axis: axis, t: animate(context, 1)),
-            ),
-          ),
-          if (d.strain != null || d.peakHr != null || d.wornMin != null) ...[
-            const SizedBox(height: S.x4),
-            InlineMetrics([
-              if (d.strain != null)
-                (l?.dayStrainTitle ?? 'Day strain', displayFixed(d.strain!, 1),
-                    C.purple),
-              if (d.peakHr != null)
-                (l?.dayStrainPeakHr ?? 'Peak HR', '${d.peakHr} bpm', C.red),
-              if (d.wornMin != null)
-                // #450: a carried figure says where it stops, or a frozen
-                // morning reads as the whole day so far.
-                (
-                  d.wearAsOf == null
-                      ? (l?.dayStrainWorn ?? 'Worn')
-                      : (l?.dayStrainWornAsOf(
-                              asOfText(d.wearAsOf!, d.shownDay, l)) ??
-                          'Worn as of ${asOfText(d.wearAsOf!, d.shownDay, l)}'),
-                  '${d.wornMin} min',
-                  C.teal,
-                ),
-            ]),
-          ],
-        ]),
-      ),
-      if (d.coveragePct != null && d.coveragePct! < _lowCoveragePct)
-        Padding(
-          padding: const EdgeInsets.only(top: S.x4),
-          child: StatusCard(
+    final body = <Widget>[
+      ...dayNavRow(_day ?? d.shownDay, d.days, _goDay),
+      // While a step loads, the previous day's curve must not sit under
+      // the new day's name.
+      if (busy) ...[
+        const SizedBox(height: S.x8),
+        const Center(child: CircularProgressIndicator()),
+      ] else ...[
+        _hero(c, p, l, d),
+        if (d.coveragePct != null && d.coveragePct! < _lowCoveragePct) ...[
+          const SizedBox(height: S.x3),
+          StatusCard(
             l?.dayStrainLowCoverageTitle(d.coveragePct!) ??
                 'The band saw ${d.coveragePct}% of this day',
             l?.dayStrainLowCoverageBody ??
                 'Strain is a total over the minutes that were recorded, so a '
-                    'partly-worn day reads lower than a full one and the two are '
-                    'not comparable.',
+                    'partly-worn day reads lower than a full one and the two '
+                    'are not comparable.',
             icon: LucideIcons.watch,
           ),
+        ],
+        const SizedBox(height: S.x4),
+        _curve(c, p, l, d),
+        if (_workouts.isNotEmpty || _detected.isNotEmpty) ...[
+          const SizedBox(height: S.x4),
+          _workoutsCard(c, p, l),
+        ],
+        if (_zones(c, p, l, d) case final z?) ...[
+          const SizedBox(height: S.x4),
+          z,
+        ],
+        if (d.calories != null || d.steps != null) ...[
+          const SizedBox(height: S.x4),
+          _caloriesSteps(c, p, d),
+        ],
+        const SizedBox(height: S.x4),
+        _trend(c, p, l, d),
+        Section(l?.dayStrainInputsSection ?? 'What this is made of',
+            _inputs(p, l, d)),
+      ],
+    ];
+
+    // The header stays put above the scroll, as on every detail screen: it is
+    // the page's chrome, and a guide scrolling to its target keeps it usable.
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x2, S.x4 + 2, S.x2),
+            child: _header(c, p, d),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x2, S.x4 + 2, S.x8),
+              children: body,
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// Back (to Today), "Strain" and when it was last updated, no tab bar.
+  Widget _header(BuildContext c, P p, DayStrainData d) {
+    final l = AppLocalizations.of(c);
+    final last = _lastMinute(d);
+    // The stepper names a past day itself; the header only does without one.
+    final String sub;
+    if (_isToday) {
+      sub = last == null
+          ? (l?.readinessDetailToday ?? 'Today')
+          : StrainCopy.updated(_clock(last));
+    } else {
+      sub = d.days.length >= 2 ? '' : shortDay(d.shownDay, l);
+    }
+    // "Day strain", not the mock-up's "Strain": the guides anchor Today's
+    // ring on the exact word "Strain", and this header must not read as it.
+    // A NavBar, so guides keep the back arrow lit as page chrome.
+    return NavBar(l?.dayStrainTitle ?? 'Day strain', sub: sub, round: true);
+  }
+
+  /// The newest recorded minute of the curve, or null.
+  int? _lastMinute(DayStrainData d) {
+    for (var i = d.curve.length - 1; i >= 0; i--) {
+      if (d.curve[i] != null) return i;
+    }
+    return null;
+  }
+
+  String _clock(int minute) => formatClock(minute ~/ 60, minute % 60);
+
+  // ── the blush ring, peak heart rate, band worn ─────────────────────────────
+  Widget _hero(BuildContext c, P p, AppLocalizations? l, DayStrainData d) {
+    final s = d.strain;
+    final tiles = <Widget>[
+      if (d.peakHr != null)
+        EmmaTile(StrainCopy.peakHr, '${d.peakHr}',
+            suffix: ' bpm', raised: false),
+      if (d.wornMin != null)
+        EmmaTile(StrainCopy.bandWorn, hm(d.wornMin),
+            // #450: a carried figure says where it stops, or a frozen
+            // morning reads as the whole day so far.
+            hint: d.wearAsOf == null
+                ? null
+                : StrainCopy.wornAsOf(asOfText(d.wearAsOf!, d.shownDay, l)),
+            raised: false),
+    ];
+    return GuideBox(
+      card: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(S.x5, S.x6, S.x5, S.x5),
+        decoration: const BoxDecoration(
+            gradient: C.strainHeroGradient, borderRadius: R.rXxl),
+        child: Column(children: [
+          HeroRing(
+            frac: s == null ? null : (s / 21).clamp(0.0, 1.0),
+            color: C.strain,
+            value: s == null ? StrainCopy.noStrainYet : displayFixed(s, 1),
+            caption: StrainCopy.dayStrainScale,
+          ),
+          if (tiles.isNotEmpty) ...[
+            const SizedBox(height: S.x3 + 2),
+            EmmaTileGrid(tiles),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  // ── the stored curve, with the day's workouts shaded ───────────────────────
+  Widget _curve(BuildContext c, P p, AppLocalizations? l, DayStrainData d) {
+    if (!d.hasCurve) return _noTrace(l, d);
+    final spans = _spans(c);
+    final last = _lastMinute(d)!;
+    final m = _minute;
+    String read(int i) {
+      final v = d.curve[i]!;
+      final inside = [
+        for (final s in spans)
+          if (i >= s.from && i <= s.to) s.label,
+      ];
+      return [
+        _clock(i),
+        'strain ${displayFixed(v, 1)}',
+        if (inside.isNotEmpty) inside.first,
+      ].join(' · ');
+    }
+
+    final rest = _isToday
+        ? StrainCopy.now(displayFixed(d.curve[last]!, 1))
+        : StrainCopy.dayTotal(displayFixed(d.curve[last]!, 1));
+    int? nearest(double f) {
+      final want = (f * 1439).round();
+      for (var k = 0; k < 1440; k++) {
+        for (final j in [want - k, want + k]) {
+          if (j >= 0 && j < 1440 && d.curve[j] != null) return j;
+        }
+      }
+      return null;
+    }
+
+    final big = bigText(c);
+    return EmmaCard(
+      title: StrainCopy.throughTheDay,
+      semanticTitle: StrainCopy.curveLabel,
+      trailing: ChartReadout(m == null ? rest : read(m), active: m != null),
+      gap: S.x2 + 2,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          container: true,
+          child: SizedBox(
+            height: S.strainCurve,
+            child: Scrubber(
+              value: m == null ? null : m / 1439,
+              step: 15 / 1439,
+              label: StrainCopy.curveLabel,
+              describe: (f) {
+                final i = nearest(f);
+                return i == null ? '' : read(i);
+              },
+              onChanged: (f) => setState(() => _minute = nearest(f)),
+              onEnd: () => setState(() => _minute = null),
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: StrainDayPainter(
+                  curve: d.curve,
+                  spans: spans,
+                  cursor: m,
+                  now: _isToday ? last : null,
+                  grid: p.line,
+                  tick: p.ink3,
+                  ink: p.ink,
+                  bg: p.bg,
+                  labelStyle: F.tick.copyWith(fontWeight: FontWeight.w700),
+                  tickStyle: F.tick.copyWith(color: p.ink3),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: S.x1),
+        ExcludeSemantics(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final t in big
+                  ? const ['00:00', '12:00', '24:00']
+                  : const ['00:00', '06:00', '12:00', '18:00', '24:00'])
+                Flexible(
+                  child: Text(t,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.fade,
+                      style: F.tick.copyWith(color: p.ink3)),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: S.x2),
+        Text(StrainCopy.curveFootnote,
+            style: F.hint.copyWith(color: p.ink3, height: 1.45)),
+      ]),
+    );
+  }
+
+  /// The day's workouts as minute spans on the 00:00–24:00 axis.
+  List<StrainSpan> _spans(BuildContext c) {
+    int minuteOf(DateTime t) => t.hour * 60 + t.minute;
+    final day = _d?.shownDay;
+    bool onDay(DateTime t) => day == null || todayLabel(t) == day;
+    return [
+      for (final w in _workouts)
+        if (onDay(w.start))
+          StrainSpan(
+            minuteOf(w.start),
+            onDay(w.end) ? minuteOf(w.end) : 1439,
+            w.activity.displayName(c),
+          ),
+      for (final s in _detected)
+        StrainSpan(
+          minuteOf(DateTime.fromMillisecondsSinceEpoch(s.startTs * 1000)),
+          onDay(DateTime.fromMillisecondsSinceEpoch(s.endTs * 1000))
+              ? minuteOf(DateTime.fromMillisecondsSinceEpoch(s.endTs * 1000))
+              : 1439,
+          activityByName(s.sport)?.displayName(c) ?? StrainCopy.activity,
+          auto: true,
         ),
     ];
   }
 
-  // ── where the effort sat ───────────────────────────────────────────────────
-  List<Widget> _zones(P p, AppLocalizations? l, DayStrainData d) {
-    final z = d.zoneMin;
-    if (z == null) return const [];
-    final total = z.fold<int>(0, (a, b) => a + b);
-    if (total <= 0) return const [];
-    return [
-      Section(
-        l?.dayStrainTimeInZonesSection ?? 'Time in zones',
-        Surface(
-          child: ZoneRows(
-            [for (final v in z) v.toDouble()],
-            lowerBpm: d.zoneLowerBpm,
-            title: l?.dayStrainZonesChartTitle ?? 'Time in zones',
-            // TS-03/TS-04 — the edges, and where THIS day's came from. Stated
-            // per day, not as a standing hedge: the same screen tomorrow can be
-            // banded on a measured ceiling, and a footnote that still said
-            // "estimated from your age" would then be false. The 28-day
-            // distribution is NOT here — it lives one tap away and is gated on
-            // the same anchors (TS-05).
-            footnote: zonesWhy(d.zoneSource, d.zoneMaxHr, l),
+  /// No trace for the day: the bundle's reason, or none.
+  Widget _noTrace(AppLocalizations? l, DayStrainData d) {
+    // THE BUNDLE'S REASON, or none. This card used to state one — "it needs a
+    // resting heart rate from a scored night and a day the band was on your
+    // wrist" — and it printed that on a day with a scored night (RHR 56.8)
+    // and 89 % wear, because the sentence was written here rather than
+    // handed over. A cause the screen did not receive is a guess.
+    final why = whyFromNote(d.note, unit: 'days');
+    // And "wear the band" is only an instruction on a day the band did not
+    // see. Offered on a day it was on the wrist all along it is worse than
+    // no button, because the user spends trust doing it.
+    final saw = (d.wornMin ?? 0) > 0 || (d.coveragePct ?? 0) > 0;
+    // A day CAN carry a strain with no trace behind it: `backfillStrainScale`
+    // rescales the stored headline onto the current scale and DROPS the
+    // per-minute curve, which cannot be rescaled with it. The absence is the
+    // TRACE, so that is what the card is allowed to name.
+    final s = d.strain;
+    return StatusCard(
+      s == null
+          ? (l?.dayStrainNoTraceTitle ?? 'No strain trace for this day')
+          : (l?.dayStrainNoMinuteTraceTitle ??
+              'No minute-by-minute trace for this day'),
+      s == null
+          ? why ??
+              (l?.dayStrainNoReasonBody ??
+                  'Nothing recorded says why this day produced no strain.')
+          : (l?.dayStrainScoredNoTraceBody(displayFixed(s, 1)) ??
+              'The day strain is ${displayFixed(s, 1)}. The waking minutes '
+                  'it was built from are not stored for this day.'),
+      fix: (s == null && !saw)
+          ? (l?.dayStrainWearBandFix ?? 'Wear your device through the day')
+          : '',
+      icon: LucideIcons.trendingUp,
+    );
+  }
+
+  // ── today's workouts ───────────────────────────────────────────────────────
+  Widget _workoutsCard(BuildContext c, P p, AppLocalizations? l) {
+    final u = unitsOf(c);
+    String distance(double m) {
+      final v = u == null ? m / 1000 : u.distanceValue(m);
+      return '${displayFixed(v, 1)} ${u?.distanceUnit ?? 'km'}';
+    }
+
+    final rows = <(DateTime, Widget)>[
+      for (final w in _workouts)
+        (
+          w.start,
+          _WorkoutRow(
+            icon: w.activity.icon,
+            name: w.activity.displayName(c),
+            line: [
+              '${formatClockOf(w.start)} – ${formatClockOf(w.end)}',
+              hm(w.duration.inMinutes),
+              if (w.distanceM != null && w.distanceM! > 0)
+                distance(w.distanceM!),
+            ].join(' · '),
+            strain: w.strain == null ? null : displayFixed(w.strain!, 1),
+            onTap: () async {
+              await openTodayWorkout(c, w, weightKg: _weightKg);
+              if (mounted) _reloadWorkouts();
+            },
           ),
         ),
-        // Progressive disclosure: this day screen gains a LINK, not a row. The
-        // ceiling, the edges in bpm and the 28-day distribution are all one tap
-        // behind it.
-        action: l?.dayStrainHowSet ?? 'How these are set',
-        onAction: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const ZonesDetail())),
-      ),
-    ];
+      for (final s in _detected)
+        (
+          DateTime.fromMillisecondsSinceEpoch(s.startTs * 1000),
+          _WorkoutRow(
+            auto: true,
+            icon: activityByName(s.sport)?.icon ?? LucideIcons.activity,
+            name: activityByName(s.sport)?.displayName(c) ??
+                StrainCopy.activity,
+            line: [
+              '${clockOfTs(s.startTs)} – ${clockOfTs(s.endTs)}',
+              hm(s.durationMin),
+            ].join(' · '),
+            onTap: () async {
+              await Navigator.of(c).push(themedRoute<void>(
+                  (_) => DetectedActivitiesScreen(focusId: s.id),
+                  name: 'DetectedActivitiesScreen'));
+              if (mounted) _reloadWorkouts();
+            },
+          ),
+        ),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    return EmmaCard(
+      title: _isToday ? StrainCopy.todaysWorkouts : StrainCopy.workouts,
+      gap: S.x1,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) Divider(color: p.line, height: 1),
+          rows[i].$2,
+        ],
+      ]),
+    );
+  }
+
+  void _reloadWorkouts() {
+    final repo = repoOf(context);
+    final d = _d;
+    if (repo == null || d == null) return;
+    _loadWorkouts(repo, d.shownDay, _loadToken);
+  }
+
+  // ── where the effort sat ───────────────────────────────────────────────────
+  Widget? _zones(BuildContext c, P p, AppLocalizations? l, DayStrainData d) {
+    final z = d.zoneMin;
+    if (z == null) return null;
+    final top = z.fold<int>(0, (a, b) => b > a ? b : a);
+    if (top <= 0) return null;
+    final lower = d.zoneLowerBpm;
+    String edge(int i) {
+      if (lower == null) return '';
+      final lo = lower[i].round();
+      return i == 4 ? '$lo+ bpm' : '$lo–${lower[i + 1].round() - 1} bpm';
+    }
+
+    final why = zonesWhy(d.zoneSource, d.zoneMaxHr, l);
+    return EmmaCard(
+      title: StrainCopy.zonesTitle,
+      trailing: Text(_isToday ? StrainCopy.today : shortDay(d.shownDay, l),
+          textAlign: TextAlign.right,
+          style: F.hint.copyWith(color: p.ink3)),
+      gap: S.x1,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final i in const [4, 3, 2, 1, 0])
+          _ZoneDayRow(
+            label: 'Z${i + 1}',
+            spoken: [
+              'Zone ${i + 1}',
+              if (edge(i).isNotEmpty) edge(i),
+              StrainCopy.zoneMinutes(z[i]),
+            ].join(', '),
+            minutes: StrainCopy.zoneMinutes(z[i]),
+            share: z[i] / top,
+            color: C.zones[i],
+          ),
+        if (why.isNotEmpty) ...[
+          const SizedBox(height: S.x2),
+          Text(why, style: F.hint.copyWith(color: p.ink3, height: 1.45)),
+        ],
+        const SizedBox(height: S.x1),
+        // Progressive disclosure: the ceiling, the edges in bpm and the
+        // 28-day distribution are all one tap behind this link.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Pressable(
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const ZonesDetail())),
+            semanticLabel: l?.dayStrainHowSet ?? 'How these are set',
+            child: Container(
+              constraints: const BoxConstraints(minHeight: S.tap),
+              alignment: Alignment.centerLeft,
+              child: Text(l?.dayStrainHowSet ?? 'How these are set',
+                  style: F.cap.copyWith(
+                      color: C.accent, fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  // ── active calories and steps ──────────────────────────────────────────────
+  Widget _caloriesSteps(BuildContext c, P p, DayStrainData d) {
+    final steps = d.steps;
+    final goal = d.stepGoal;
+    return EmmaTileGrid([
+      if (d.calories != null)
+        _FigureTile(
+          label: StrainCopy.activeCalories,
+          value: thousands(d.calories),
+          hint: _isToday ? StrainCopy.kcalSoFar : StrainCopy.kcal,
+        ),
+      if (steps != null)
+        _FigureTile(
+          label: StrainCopy.steps,
+          value: thousands(steps),
+          progress: goal > 0 ? (steps / goal).clamp(0.0, 1.0).toDouble() : null,
+          hint: goal > 0 ? StrainCopy.ofGoal(thousands(goal)) : null,
+        ),
+    ]);
+  }
+
+  // ── 7 / 30 days ────────────────────────────────────────────────────────────
+  Widget _trend(BuildContext c, P p, AppLocalizations? l, DayStrainData d) {
+    final series = d.history;
+    final first = series.indexWhere((v) => v != null);
+    final span = first < 0 ? 0 : series.length - first;
+    final scored = series.whereType<double>().length;
+    final options = [for (final n in const [7, 30]) if (span >= n) n];
+    if (options.isEmpty) {
+      return EmmaCard(
+        title: StrainCopy.trend,
+        child: LearningNote(
+          title: SleepCopy.learning(d.name),
+          detail: scored == 0
+              ? 'Your first full day of strain starts the trend. A week of '
+                  'days makes the 7-day view.'
+              : SleepCopy.daysSoFar(span, 7),
+          have: span,
+          need: 7,
+          color: C.strain,
+        ),
+      );
+    }
+    final n = options.contains(_range) ? _range : options.first;
+    final win = series.sublist(series.length - n);
+    final pick = _pick == null || _pick! >= n ? null : _pick;
+    final anchor = d.anchor ?? DateTime.now();
+    final behind = calendarDaysBetween(anchor, DateTime.now());
+    String dayAt(int i) => dayLabelOf(
+        DateTime(anchor.year, anchor.month, anchor.day - (n - 1 - i)));
+    String says(int i) {
+      final v = win[i];
+      final day = shortDay(dayAt(i), l);
+      if (v == null) {
+        return '$day · ${l?.metricDetailNoRecordLabel ?? 'No record'}';
+      }
+      return '$day · strain ${displayFixed(v, 1)}';
+    }
+
+    final present = win.whereType<double>().toList();
+    final readout = pick != null
+        ? says(pick)
+        : present.isEmpty
+            ? ''
+            : StrainCopy.average(
+                displayFixed(present.reduce((a, b) => a + b) / present.length, 1),
+                n,
+                present.length);
+    int slot(double v) => (v * n).floor().clamp(0, n - 1);
+    // Her usual, the shared trend reading's own range: abstains under two
+    // weeks of days.
+    final band = usualRangeFor('strain', series.whereType<double>().toList(), null);
+
+    return EmmaCard(
+      title: StrainCopy.trend,
+      trailing: options.length < 2
+          ? null
+          : Align(
+              alignment: Alignment.centerRight,
+              child: RangeToggle(
+                options: options,
+                selected: n,
+                color: C.strain,
+                onColor: C.onAccent,
+                onSelect: (o) => setState(() => (_range = o, _pick = null)),
+              ),
+            ),
+      gap: S.x2 + 2,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ExcludeSemantics(
+          excluding: pick != null,
+          child: SizedBox(
+            height: MediaQuery.textScalerOf(c).scale(F.cap.fontSize!) *
+                F.cap.height!,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(readout.isEmpty ? ' ' : readout,
+                  maxLines: 1,
+                  style: F.cap.copyWith(color: pick == null ? p.ink2 : p.ink)),
+            ),
+          ),
+        ),
+        const SizedBox(height: S.x2),
+        Semantics(
+          container: true,
+          child: Scrubber(
+            value: pick == null ? null : (pick + .5) / n,
+            step: 1 / n,
+            label: StrainCopy.trend,
+            describe: (v) => says(slot(v)),
+            onChanged: (v) => setState(() => _pick = slot(v)),
+            onEnd: () => setState(() => _pick = null),
+            child: BarRow(
+              values: win,
+              max: 21,
+              height: S.strainBars,
+              selected: pick,
+              emphasis: n - 1,
+              gap: n <= 7 ? S.x3 : 3,
+              barRadius: n <= 7 ? R.rBarTop : R.rBarTopThin,
+              band: band == null ? null : (band.lo, band.hi),
+              bandFill: C.strainBand,
+              bandEdge: C.strainBandEdge,
+              colorOf: (_, _) => C.strain,
+            ),
+          ),
+        ),
+        const SizedBox(height: S.x1),
+        ExcludeSemantics(
+          child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                      n <= 7
+                          ? weekdayShortName(
+                              DateTime.parse(dayAt(0)).weekday, l)
+                          : '${n - 1 + behind} days ago',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: F.tick.copyWith(color: p.ink3)),
+                ),
+                const SizedBox(width: S.x2),
+                Flexible(
+                  child: Text(
+                      behind <= 0
+                          ? StrainCopy.todaySoFar
+                          : shortDay(dayAt(n - 1), l),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: F.tick.copyWith(color: p.ink3)),
+                ),
+              ]),
+        ),
+        const SizedBox(height: S.x2),
+        Text(
+            [
+              band == null
+                  ? usualNeedsDaysText(l, scored)
+                  : StrainCopy.usualBand(
+                      displayFixed(band.lo, 1), displayFixed(band.hi, 1)),
+              StrainCopy.dragBars,
+            ].join(' '),
+            style: F.hint.copyWith(color: p.ink3)),
+      ]),
+    );
   }
 
   // ── the inputs, named ──────────────────────────────────────────────────────
@@ -494,4 +1074,380 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
       ),
     );
   }
+}
+
+/// One workout on the day: icon well (dashed when auto-detected), name, the
+/// times, and its strain when it has one.
+class _WorkoutRow extends StatelessWidget {
+  final IconData icon;
+  final String name, line;
+  final String? strain;
+  final bool auto;
+  final VoidCallback onTap;
+  const _WorkoutRow({
+    required this.icon,
+    required this.name,
+    required this.line,
+    required this.onTap,
+    this.strain,
+    this.auto = false,
+  });
+
+  @override
+  Widget build(BuildContext c) {
+    final p = P.of(c);
+    final tint = auto ? C.zone2 : C.strain;
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: [
+        name,
+        if (auto) TodayCopy.autoDetected.toLowerCase(),
+        line,
+        if (strain != null) 'strain $strain',
+      ].join('. '),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: S.x12 + S.x2),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: S.x2),
+          child: Row(children: [
+            CustomPaint(
+              foregroundPainter: auto ? _DashedCircle(p.ink3) : null,
+              child: Container(
+                width: S.x10,
+                height: S.x10,
+                decoration: BoxDecoration(
+                    color: auto ? null : C.avatarFill, shape: BoxShape.circle),
+                child: Icon(icon, size: 20, color: tint),
+              ),
+            ),
+            const SizedBox(width: S.x3),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: name),
+                    if (auto)
+                      TextSpan(
+                          text: ' · ${TodayCopy.autoDetected}',
+                          style: F.over.copyWith(color: p.ink3)),
+                  ]),
+                  style: F.body.copyWith(
+                      color: p.ink, fontWeight: FontWeight.w700),
+                ),
+                Text(line, style: F.hint.copyWith(color: p.ink2)),
+              ]),
+            ),
+            if (strain != null) ...[
+              const SizedBox(width: S.x2),
+              Text(strain!, style: F.n20.copyWith(color: tint)),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A dashed ring round an auto-detected workout's icon.
+class _DashedCircle extends CustomPainter implements GuideDecoration {
+  final Color color;
+  const _DashedCircle(this.color);
+
+  @override
+  void paint(Canvas cv, Size s) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final r = s.shortestSide / 2 - .75;
+    const dashes = 16;
+    for (var i = 0; i < dashes; i++) {
+      final a = i * 2 * math.pi / dashes;
+      cv.drawArc(Rect.fromCircle(center: s.center(Offset.zero), radius: r), a,
+          math.pi / dashes, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCircle o) => o.color != color;
+}
+
+/// One zone's day total: label, bar against the biggest zone, minutes.
+class _ZoneDayRow extends StatelessWidget {
+  final String label, spoken, minutes;
+  final double share;
+  final Color color;
+  const _ZoneDayRow({
+    required this.label,
+    required this.spoken,
+    required this.minutes,
+    required this.share,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext c) {
+    final p = P.of(c);
+    return Semantics(
+      label: spoken,
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: Row(children: [
+          SizedBox(
+            width: S.x8 - 2,
+            child: Text(label,
+                style: F.cap.copyWith(
+                    color: C.heroBody, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: S.x2 + 2),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: R.rPill,
+              child: SizedBox(
+                height: S.x2 + 2,
+                child: Stack(children: [
+                  Positioned.fill(child: ColoredBox(color: p.track)),
+                  Positioned.fill(
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: share.clamp(0.0, 1.0),
+                      child: ColoredBox(color: color),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+          const SizedBox(width: S.x2 + 2),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: S.x16),
+            child: Text(minutes,
+                textAlign: TextAlign.right,
+                style: F.n14.copyWith(color: p.ink)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Active calories / Steps: label, big figure, an optional goal bar, hint.
+class _FigureTile extends StatelessWidget {
+  final String label, value;
+  final String? hint;
+  final double? progress;
+  const _FigureTile(
+      {required this.label, required this.value, this.hint, this.progress});
+
+  @override
+  Widget build(BuildContext c) {
+    final p = P.of(c);
+    return Semantics(
+      label: '$label $value${hint == null ? '' : ', $hint'}',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(S.x4, S.x3 + 2, S.x4, S.x3 + 2),
+        decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: F.cap.copyWith(color: p.ink2)),
+          const SizedBox(height: S.x1 + 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: F.n24.copyWith(color: p.ink)),
+          ),
+          if (progress != null) ...[
+            const SizedBox(height: S.x2),
+            ClipRRect(
+              borderRadius: R.rPill,
+              child: SizedBox(
+                height: 6,
+                child: Stack(children: [
+                  Positioned.fill(child: ColoredBox(color: p.track)),
+                  Positioned.fill(
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: progress!,
+                      child: const ColoredBox(color: C.strain),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: S.x1 + 2),
+          ],
+          if (hint != null) Text(hint!, style: F.hint.copyWith(color: p.ink3)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A workout on the day curve: its minutes on the 00:00–24:00 axis and the
+/// name drawn over its shading. Auto-detected ones are lighter and dashed.
+@immutable
+class StrainSpan {
+  final int from, to;
+  final String label;
+  final bool auto;
+  const StrainSpan(this.from, this.to, this.label, {this.auto = false});
+}
+
+/// The stored strain curve on a fixed 0–[axisMax] scale and a 00:00–24:00
+/// axis: gridlines at 7 and 14, workouts shaded, the wash under the line,
+/// the newest minute marked, and the cursor while a finger is on it. A null
+/// minute is a gap, never a zero.
+class StrainDayPainter extends CustomPainter implements GuidePlot {
+  @override
+  Color get guideLineColor => C.strain;
+
+  final List<double?> curve;
+  final List<StrainSpan> spans;
+  final int? cursor, now;
+  final Color grid, tick, ink, bg;
+  final TextStyle labelStyle, tickStyle;
+
+  /// The whole scale the header names, so two days compare by eye.
+  final double axisMax;
+
+  StrainDayPainter({
+    required this.curve,
+    required this.spans,
+    required this.cursor,
+    required this.now,
+    required this.grid,
+    required this.tick,
+    required this.ink,
+    required this.bg,
+    required this.labelStyle,
+    required this.tickStyle,
+    this.axisMax = 21,
+  });
+
+  @override
+  void paint(Canvas cv, Size s) {
+    const top = 8.0;
+    final n = curve.length < 2 ? 1440 : curve.length;
+    double x(num m) => m / (n - 1) * s.width;
+    double y(double v) =>
+        s.height - 1 - (v / axisMax).clamp(0.0, 1.0) * (s.height - 1 - top);
+
+    // Workouts behind everything.
+    for (final sp in spans) {
+      final r = Rect.fromLTRB(x(sp.from), 0, x(sp.to.clamp(sp.from + 1, n - 1)),
+          s.height);
+      cv.drawRect(r, Paint()..color = sp.auto ? C.strainAuto : C.strainWorkout);
+      if (sp.auto) {
+        final edge = Paint()
+          ..color = C.strainAutoEdge
+          ..strokeWidth = 1;
+        for (final ex in [r.left, r.right]) {
+          for (var yy = 0.0; yy < s.height; yy += 6) {
+            cv.drawLine(Offset(ex, yy), Offset(ex, math.min(yy + 3, s.height)),
+                edge);
+          }
+        }
+      }
+      final tp = TextPainter(
+        text: TextSpan(
+            text: sp.label,
+            style: labelStyle.copyWith(color: sp.auto ? C.zone2 : C.strain)),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: math.max(0, s.width - r.left - 2));
+      tp.paint(cv, Offset(r.left + 2, 4));
+    }
+
+    // Gridlines at 7 and 14, and the floor, with their values.
+    final g = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (final v in [7.0, 14.0]) {
+      cv.drawLine(Offset(0, y(v)), Offset(s.width, y(v)), g);
+      final tp = TextPainter(
+        text: TextSpan(text: v.round().toString(), style: tickStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(cv, Offset(s.width - tp.width - 2, y(v) - tp.height - 1));
+    }
+    cv.drawLine(Offset(0, s.height - 1), Offset(s.width, s.height - 1), g);
+
+    // The curve, one run of recorded minutes at a time.
+    final line = Paint()
+      ..color = C.strain
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final area = Paint()..color = C.strainArea;
+    int? runStart;
+    Path? path;
+    void close(int end) {
+      final pth = path;
+      final st = runStart;
+      if (pth == null || st == null) return;
+      final fill = Path.from(pth)
+        ..lineTo(x(end), s.height - 1)
+        ..lineTo(x(st), s.height - 1)
+        ..close();
+      cv.drawPath(fill, area);
+      cv.drawPath(pth, line);
+      if (st == end) {
+        cv.drawCircle(Offset(x(st), y(curve[st]!)), 1.5, Paint()..color = C.strain);
+      }
+    }
+
+    for (var i = 0; i < curve.length; i++) {
+      final v = curve[i];
+      if (v == null) {
+        if (runStart != null) close(i - 1);
+        runStart = null;
+        path = null;
+        continue;
+      }
+      if (runStart == null) {
+        runStart = i;
+        path = Path()..moveTo(x(i), y(v));
+      } else {
+        path!.lineTo(x(i), y(v));
+      }
+    }
+    if (runStart != null) close(curve.length - 1);
+
+    final at = now;
+    if (at != null && at < curve.length && curve[at] != null) {
+      cv.drawCircle(Offset(x(at), y(curve[at]!)), 4, Paint()..color = C.strain);
+    }
+
+    final ci = cursor;
+    if (ci != null && ci < curve.length && curve[ci] != null) {
+      final cx = x(ci);
+      cv.drawLine(
+          Offset(cx, 0),
+          Offset(cx, s.height),
+          Paint()
+            ..color = ink.withValues(alpha: .5)
+            ..strokeWidth = 1);
+      final c = Offset(cx, y(curve[ci]!));
+      cv.drawCircle(c, 5.5, Paint()..color = bg);
+      cv.drawCircle(
+          c,
+          5.5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5
+            ..color = ink);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant StrainDayPainter o) =>
+      o.curve != curve ||
+      o.spans.length != spans.length ||
+      o.cursor != cursor ||
+      o.now != now ||
+      o.grid != grid ||
+      o.ink != ink;
 }

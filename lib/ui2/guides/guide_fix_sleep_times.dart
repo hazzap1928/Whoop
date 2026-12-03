@@ -33,7 +33,9 @@ Guide get fixSleepTimesGuide => Guide(
             node: GuideNode.sleep,
             target: _timesButton,
             anchor: _timesButton,
-            action: GuideAction.tap,
+            // EmmaFit's Sleep tab (06-Sleep) keeps the corrections below the
+            // mock-up's cards, out of the first screen: scroll to them.
+            action: GuideAction.scrollThenTap,
             caption: GuideCopy.fixTimesCaptionChangeTimes,
           ),
           GuideStep(

@@ -10,7 +10,7 @@ import 'package:flutter/material.dart'; import 'package:flutter/rendering.dart';
 import 'package:openstrap_edge/l10n/app_localizations.dart'; import 'package:openstrap_edge/ui2/activity/day_strain.dart';
 import 'package:openstrap_edge/ui2/activity/zones.dart'; import 'package:openstrap_edge/ui2/guides/guide.dart';
 import 'package:openstrap_edge/ui2/guides/guide_heart_rate_zones.dart'; import 'package:openstrap_edge/ui2/guides/guide_target.dart';
-import 'package:openstrap_edge/ui2/screens/home_screen.dart'; import 'package:openstrap_edge/ui2/skeleton/skeleton.dart'; import 'package:openstrap_edge/ui2/ui2.dart';
+import 'package:openstrap_edge/ui2/screens/emma_detail.dart' show EmmaCard; import 'package:openstrap_edge/ui2/screens/home_screen.dart'; import 'package:openstrap_edge/ui2/skeleton/skeleton.dart'; import 'package:openstrap_edge/ui2/ui2.dart';
 import '../support/guide_demo_data.dart'; import '../support/guide_demo_screens.dart'; import '../support/guide_view.dart'; import '../support/skeleton_fixture.dart';
 const _root = ValueKey('root'); List<GuideStep> _steps() => switch (heartRateZonesGuide.variantFor(BandGeneration.whoop4)) {
       GuideVariantFound(:final variant) => variant.steps, GuideNoVariant() => fail('guide #1 must cover WHOOP 4'), };
@@ -124,8 +124,9 @@ void main() { setUpAll(() async { TestWidgetsFlutterBinding.ensureInitialized();
       // why: mock-up step 2: "Time in zones" heading and chart stay readable; the trace card and "What this is made of" collapse.
       final l = lookupAppLocalizations(const Locale('en')); final step = _steps()[1]; final root = await _pumpScreen(t, step);
       final plan = _plan(t, step, root, l); final section = skLocalRect(
-          t, find.ancestor(of: find.text(l.dayStrainHowSet), matching: find.byType(Section)).first, find.byKey(_root));
-      _expectUntouched(plan, section, 'the Time in zones Section'); final chrome = defaultSkeletonChrome(root);
+          t, find.ancestor(of: find.text(l.dayStrainHowSet), matching: find.byType(EmmaCard)).first, find.byKey(_root));
+      // EmmaFit (08-StrainDetail): the zones are a card with its title and the link inside it.
+      _expectUntouched(plan, section, 'the Time in heart-rate zones card'); final chrome = defaultSkeletonChrome(root);
       _expectUntouched(plan, skLocalRect(t, find.text(l.dayStrainTitle).first, find.byKey(_root)), 'the screen title');
       expect(plan.where((s) => s.kind == SkeletonKind.block), isNotEmpty, reason: 'the strain curve is a block'); final inputs = skLocalRect(
           t, find.ancestor(of: find.text(l.dayStrainInputsSection), matching: find.byType(Section)).first, find.byKey(_root)); final card2 = P.of(root).card2;

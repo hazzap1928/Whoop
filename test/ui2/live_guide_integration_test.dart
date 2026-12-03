@@ -83,7 +83,7 @@ void main() { setUpAll(() async { sqfliteFfiInit(); databaseFactory = databaseFa
     expect(await t.runAsync(prefsSnapshot), prefs, reason: 'start and return change no preferences');
     expect(await t.runAsync(_dbChanges), db, reason: 'start and return change no database rows');
     // A user-driven tab change legitimately persists its choice. Take a new baseline, then cover Back to the guide's shell-root fallback as well.
-    app.state.navRequest.value = 3; await _reveal(t); expect(find.byType(HealthScreen), findsOneWidget);
+    app.state.navRequest.value = 3; await _reveal(t); expect(find.byType(TrendsScreen), findsOneWidget);
     expect(run.state, isA<GuideOffPath>()); final userPrefs = await t.runAsync(prefsSnapshot); final userDb = await t.runAsync(_dbChanges);
     expect(userPrefs, isNot(prefs), reason: 'ordinary navigation still saves the selected tab'); final walk = app.runner.backToGuide();
     await _reveal(t); // the walk waits for frames between its hops
@@ -129,7 +129,7 @@ void main() { setUpAll(() async { sqfliteFfiInit(); databaseFactory = databaseFa
     testWidgets('wrong navigation (another tab) shows "You\'ve left the path"; "Back to the guide" returns to Today and step 1', (t) async {
       // why: spec off-path card. Switching tabs is the commonest way to leave; the tab bar is chrome, so the tap passes through.
       final app = await pumpLiveGuideApp(t); await _startFromHelp(t, app, 'heart-rate-zones'); final l = _l(t);
-      await t.tap(_label(l.healthTabTrends).last); await _reveal(t); expect(find.byType(HealthScreen), findsOneWidget);
+      await t.tap(_label(l.healthTabTrends).last); await _reveal(t); expect(find.byType(TrendsScreen), findsOneWidget);
       expect(_run(app).state, isA<GuideOffPath>()); expect(find.byKey(GuideStepCard.offPathKey), findsOneWidget); expect(find.text(l.guideOffPathTitle), findsOneWidget);
       await t.tap(find.byKey(GuideStepCard.backToGuideKey)); await _reveal(t); expect(find.byType(HomeScreen), findsOneWidget);
       expect(_step(app), 0); expect(find.byKey(GuideStepCard.offPathKey), findsNothing); });

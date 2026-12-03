@@ -2509,6 +2509,11 @@ class TodayWorkout {
   DateTime get start => _w.start;
   Duration get duration => _w.duration;
   double? get strain => _w.strain;
+  DateTime get end => _w.start.add(_w.duration);
+
+  /// Metres, when the row carries one (imported sessions). A band session's
+  /// distance is only read with its route, on open.
+  double? get distanceM => _w.distanceM;
 }
 
 /// Today's saved sessions, oldest first.

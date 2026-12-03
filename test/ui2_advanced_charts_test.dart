@@ -127,14 +127,22 @@ void main() {
             zoneMin: const [30, 20, 10, 5, 1],
             zoneLowerBpm: const [95, 114, 133, 152, 171]))));
     await t.pumpAndSettle();
-    final frame = t
-        .widgetList<ChartFrame>(find.byType(ChartFrame))
-        .firstWhere((f) => f.unit == '0–21');
-    expect(frame.yAxis!.min, 0);
-    expect(frame.yAxis!.max, 21);
-    // The zone split is five named rows with their edges, not a strip.
-    expect(find.textContaining('Zone 5'), findsOneWidget);
-    expect(find.textContaining('171+ bpm'), findsOneWidget);
+    // EmmaFit (08-StrainDetail): the curve is drawn on the whole 0–21 scale
+    // the hero names, whatever the day reached.
+    final painter = t
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter)
+        .whereType<StrainDayPainter>()
+        .single;
+    expect(painter.axisMax, 21);
+    expect(find.text('Day strain · 0–21'), findsOneWidget);
+    // The zone split is five named rows, Z5 first, with their edges spoken.
+    expect(find.text('Z5'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate((w) =>
+            w is Semantics &&
+            (w.properties.label ?? '').startsWith('Zone 5, 171+ bpm')),
+        findsOneWidget);
     expect(find.text('30 min'), findsOneWidget);
   });
 

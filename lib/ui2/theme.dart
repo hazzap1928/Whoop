@@ -153,6 +153,23 @@ class C {
   static const recoveryUsual = Color(0x476FE3B4);
   static const recoveryPill = Color(0x246FE3B4);
 
+  /// Strain (08-StrainDetail): the blush hero at 160° into the card colour,
+  /// the "your usual" band behind the trend bars and its edges, a workout's
+  /// shading on the day curve (auto-detected ones lighter, dashed edge), and
+  /// the wash under the curve.
+  static const strainHeroGradient = LinearGradient(
+    begin: Alignment(-.34, -.94),
+    end: Alignment(.34, .94),
+    stops: [0, .7],
+    colors: [heroFrom, heroFade],
+  );
+  static const strainBand = Color(0x12F49AB2);
+  static const strainBandEdge = Color(0x33F49AB2);
+  static const strainWorkout = Color(0x24F49AB2);
+  static const strainAuto = Color(0x14F49AB2);
+  static const strainAutoEdge = Color(0x59F49AB2);
+  static const strainArea = Color(0x29F49AB2);
+
   // ── Legacy pigment names, remapped onto the EmmaFit palette so the screens
   //    that already spend them pick up the brief's semantics:
   //    green = recovery/good, blue = sleep, purple = strain, orange = amber
@@ -594,6 +611,15 @@ class S {
   static const trendPlot = 140.0;
   static const stageValueCol = 112.0;
   static const strip = 14.0;
+
+  /// Strain (08) / Trends (09) sizes: the 150 day curve, the 130 trend bars,
+  /// the 170 strain-vs-recovery plot with its 24 axis gutters, and the 96
+  /// sparkline.
+  static const strainCurve = 150.0;
+  static const strainBars = 130.0;
+  static const svrPlot = 170.0;
+  static const axisGutter = 24.0;
+  static const sparkPlot = 96.0;
 }
 
 /// ── RADII ─────────────────────────────────────────────────────────────────

@@ -193,8 +193,9 @@ void main() {
         DayStrainData(wornMin: 300, coveragePct: 90, wearAsOf: edge),
         1,
       );
-      expect(find.text('Worn as of ${clockOfTs(edge)}'), findsOneWidget);
-      expect(find.text('Worn'), findsNothing);
+      // EmmaFit (08-StrainDetail): a "Band worn" tile, its hint the edge.
+      expect(find.text('Band worn'), findsOneWidget);
+      expect(find.text('as of ${clockOfTs(edge)}'), findsOneWidget);
       // The pump is the overflow assertion at the largest iOS text size.
       await show(
         t,
@@ -214,15 +215,15 @@ void main() {
         1,
       );
       expect(
-        find.text('Worn as of ${prettyDay('2026-07-15')} ${clockOfTs(nextDay)}'),
+        find.text('as of ${prettyDay('2026-07-15')} ${clockOfTs(nextDay)}'),
         findsOneWidget,
       );
     });
 
-    testWidgets('a current one is plain "Worn"', (t) async {
+    testWidgets('a current one is plain "Band worn"', (t) async {
       await show(t, const DayStrainData(wornMin: 300, coveragePct: 90), 1);
-      expect(find.text('Worn'), findsOneWidget);
-      expect(find.textContaining('Worn as of'), findsNothing);
+      expect(find.text('Band worn'), findsOneWidget);
+      expect(find.textContaining('as of'), findsNothing);
     });
   });
 }

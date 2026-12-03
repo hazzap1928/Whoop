@@ -19,6 +19,7 @@ enum GuideNode {
   activityActivities,
   activityHistory,
   health,
+  healthMore,
   healthOverview,
   healthExplore,
   healthTrends,
@@ -99,12 +100,16 @@ const guideNavigationTree = <GuideNode, GuideDestination>{
   GuideNode.activityOverview: GuideDestination(GuideNode.workoutHistory),
   GuideNode.activityActivities: GuideDestination(GuideNode.workoutHistory),
   GuideNode.activityHistory: GuideDestination(GuideNode.workoutHistory),
-  GuideNode.health: GuideDestination(null, ['HealthScreen']),
-  GuideNode.healthOverview: GuideDestination(GuideNode.health),
-  GuideNode.healthExplore: GuideDestination(GuideNode.health),
-  GuideNode.healthTrends: GuideDestination(GuideNode.health),
-  GuideNode.healthVitals: GuideDestination(GuideNode.health),
-  GuideNode.healthLabs: GuideDestination(GuideNode.health),
+  // EmmaFit: the Trends tab is the Trends screen; the Health screen and its
+  // Overview / Explore / Trends / Vitals / Labs sub-tabs are a page pushed
+  // from its "More about your health" doors.
+  GuideNode.health: GuideDestination(null, ['TrendsScreen']),
+  GuideNode.healthMore: GuideDestination(GuideNode.health, ['HealthScreen']),
+  GuideNode.healthOverview: GuideDestination(GuideNode.healthMore),
+  GuideNode.healthExplore: GuideDestination(GuideNode.healthMore),
+  GuideNode.healthTrends: GuideDestination(GuideNode.healthMore),
+  GuideNode.healthVitals: GuideDestination(GuideNode.healthMore),
+  GuideNode.healthLabs: GuideDestination(GuideNode.healthMore),
   GuideNode.settings: GuideDestination(null, ['MoreSettings']),
   GuideNode.dayStrain: GuideDestination(GuideNode.today, ['DayStrainDetail']),
   GuideNode.zones: GuideDestination(GuideNode.dayStrain, ['ZonesDetail']),
@@ -226,9 +231,7 @@ class GuideNavigation {
     }
     if (tabOf(current) != tabOf(to)) {
       final tab = tabOf(to);
-      current = tab == GuideNode.health
-          ? GuideNode.healthOverview
-          : tab;
+      current = tab;
       hops.add(
         GuideHop(
           current,
@@ -239,8 +242,7 @@ class GuideNavigation {
     if (current == to) return hops;
     final path = down.reversed.toList();
     for (final next in path) {
-      if (next == GuideNode.health ||
-          next == current ||
+      if (next == current ||
           onPath(next, current)) {
         continue;
       }
@@ -297,7 +299,7 @@ class GuideNavigation {
         found = candidate;
         if (candidate == GuideNode.workoutHistory) {
           inActivity = true;
-        } else if (candidate == GuideNode.health) {
+        } else if (candidate == GuideNode.healthMore) {
           inHealth = true;
         } else {
           return candidate;
@@ -387,6 +389,7 @@ class GuideNavigation {
       GuideNode.review => ScreenLabel.activityReviewTitle,
       GuideNode.picker => ScreenLabel.activityPickerTitle,
       GuideNode.workoutHistory => ScreenLabel.workoutTabHistory,
+      GuideNode.healthMore => ScreenLabel.healthTabOverview,
       GuideNode.logWorkout => ScreenLabel.workoutLogPastFix,
       _ => null,
     };

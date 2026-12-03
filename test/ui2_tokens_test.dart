@@ -328,7 +328,8 @@ const _notComponents = {
   'PairChoiceSheet', 'PairStepRow', 'TextLinkButton', 'ChoiceRow',
   'DeviceSlotCard',
   // tabs and drill-downs
-  'HomeScreen', 'HealthScreen', 'WorkoutScreen', 'NutritionScreen',
+  'HomeScreen', 'HealthScreen', 'TrendsScreen', 'WorkoutScreen',
+  'NutritionScreen',
   'WellnessScreen', 'CycleTab', 'MetricDetail', 'ReadinessDetail',
   'SleepDetail', 'SleepTab', 'CircadianDetail', 'DayStrainDetail',
   'DayStepsDetail',
