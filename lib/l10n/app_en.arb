@@ -19070,5 +19070,22 @@
   "emmaHealthFootnote": "Green dot = within your usual range. Amber = outside it in a direction worth watching. Grey = outside it, but not a concern. Readings the band could not take last night are left out.",
   "@emmaHealthFootnote": {
     "description": "Footnote of the Health monitor sheet explaining the dot colours."
+  },
+  "emmaCaloriesActiveTitle": "Active calories",
+  "@emmaCaloriesActiveTitle": {
+    "description": "Today, Calories tile label: the big number is active energy only (burned by moving, on top of resting burn)."
+  },
+  "emmaCaloriesActiveHint": "kcal from activity so far",
+  "@emmaCaloriesActiveHint": {
+    "description": "Today, Calories tile, under the big number: it is kcal burned by activity so far today, measured by the band from heart rate."
+  },
+  "emmaCaloriesWithResting": "{total} kcal with resting burn",
+  "@emmaCaloriesWithResting": {
+    "description": "Today, Calories tile second line: the day's total so far, which is the active figure plus resting (basal) burn for the time the band was worn.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
   }
 }

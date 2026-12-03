@@ -9533,5 +9533,53 @@
   "emmaHealthLow": "Понижено · {metric}",
   "emmaHealthBelowUsual": "{metric}: ниже обычного",
   "emmaHealthAboveUsual": "{metric}: выше обычного",
-  "emmaHealthFootnote": "Зелёная точка — в пределах вашего обычного диапазона. Жёлтая — вне его, в сторону, за которой стоит следить. Серая — вне его, но это не повод для беспокойства. Показатели, которые браслет не смог измерить прошлой ночью, не показаны."
+  "emmaHealthFootnote": "Зелёная точка — в пределах вашего обычного диапазона. Жёлтая — вне его, в сторону, за которой стоит следить. Серая — вне его, но это не повод для беспокойства. Показатели, которые браслет не смог измерить прошлой ночью, не показаны.",
+  "emmaCaloriesActiveTitle": "Активные калории",
+  "emmaCaloriesActiveHint": "ккал от активности на данный момент",
+  "emmaCaloriesWithResting": "{total} ккал с учётом расхода в покое",
+  "@emmaHealthInRange": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "@emmaHealthElevated": {
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "@emmaHealthLow": {
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "@emmaHealthBelowUsual": {
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "@emmaHealthAboveUsual": {
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "@emmaCaloriesWithResting": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  }
 }

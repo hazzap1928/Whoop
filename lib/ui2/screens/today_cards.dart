@@ -57,8 +57,9 @@ class TodayCopy {
   static const whatWasIt = 'What was it?';
   static const other = 'Other…';
   static const noWorkoutsYet = 'No workouts yet today.';
-  static const calories = 'Calories';
-  static const kcalSoFar = 'kcal so far';
+  static const calories = 'Active calories';
+  static const kcalSoFar = 'kcal from activity so far';
+  static String withResting(String total) => '$total kcal with resting burn';
   static const recommendedBedtime = 'Recommended bedtime';
   static const lastNight = 'Last night';
   static const allNormal = 'All normal';
@@ -1297,15 +1298,26 @@ class StepsCaloriesRow extends StatelessWidget {
         ),
         const SizedBox(width: S.x3 - 2),
         Expanded(
+          // Two different quantities, each named: the big figure is ACTIVE
+          // energy (the band's heart-rate estimate of what moving burned), the
+          // line under it the day's total once resting burn is added. "20 kcal
+          // so far · 1,122 total" read as one number contradicting the other.
           child: tile(
-            TodayCopy.calories,
+            l?.emmaCaloriesActiveTitle ?? TodayCopy.calories,
             calories.value == null ? null : thousands(calories.value),
             TodayCopy.noEstimate,
-            Text(
-                caloriesTotal.value == null
-                    ? TodayCopy.kcalSoFar
-                    : '${TodayCopy.kcalSoFar} · ${l?.homeCaloriesTotal(thousands(caloriesTotal.value)) ?? '${thousands(caloriesTotal.value)} total'}',
-                style: F.cap.copyWith(color: p.ink2)),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l?.emmaCaloriesActiveHint ?? TodayCopy.kcalSoFar,
+                  style: F.cap.copyWith(color: p.ink2)),
+              if (caloriesTotal.value != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                    l?.emmaCaloriesWithResting(
+                            thousands(caloriesTotal.value)) ??
+                        TodayCopy.withResting(thousands(caloriesTotal.value)),
+                    style: F.over.copyWith(color: p.ink3)),
+              ],
+            ]),
             onCalories,
           ),
         ),

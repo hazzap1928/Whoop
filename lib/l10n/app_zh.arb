@@ -4196,5 +4196,8 @@
   "emmaHealthLow": "偏低 · {metric}",
   "emmaHealthBelowUsual": "{metric}低于平时",
   "emmaHealthAboveUsual": "{metric}高于平时",
-  "emmaHealthFootnote": "绿点 = 在你的日常范围内。琥珀色 = 超出范围，且方向值得留意。灰色 = 超出范围，但无需担心。手环昨晚未能测得的读数不会显示。"
+  "emmaHealthFootnote": "绿点 = 在你的日常范围内。琥珀色 = 超出范围，且方向值得留意。灰色 = 超出范围，但无需担心。手环昨晚未能测得的读数不会显示。",
+  "emmaCaloriesActiveTitle": "活动卡路里",
+  "emmaCaloriesActiveHint": "目前活动消耗的千卡",
+  "emmaCaloriesWithResting": "含静息消耗共 {total} 千卡"
 }

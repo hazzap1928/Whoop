@@ -4196,5 +4196,8 @@
   "emmaHealthLow": "Bas · {metric}",
   "emmaHealthBelowUsual": "{metric} sous l'habituel",
   "emmaHealthAboveUsual": "{metric} au-dessus de l'habituel",
-  "emmaHealthFootnote": "Point vert = dans votre plage habituelle. Ambre = en dehors, dans un sens à surveiller. Gris = en dehors, mais sans inquiétude. Les mesures que le bracelet n'a pas pu prendre la nuit dernière sont omises."
+  "emmaHealthFootnote": "Point vert = dans votre plage habituelle. Ambre = en dehors, dans un sens à surveiller. Gris = en dehors, mais sans inquiétude. Les mesures que le bracelet n'a pas pu prendre la nuit dernière sont omises.",
+  "emmaCaloriesActiveTitle": "Calories actives",
+  "emmaCaloriesActiveHint": "kcal d'activité jusqu'ici",
+  "emmaCaloriesWithResting": "{total} kcal avec la dépense au repos"
 }

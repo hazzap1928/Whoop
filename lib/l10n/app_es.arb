@@ -4196,5 +4196,8 @@
   "emmaHealthLow": "Bajo · {metric}",
   "emmaHealthBelowUsual": "{metric} por debajo de lo habitual",
   "emmaHealthAboveUsual": "{metric} por encima de lo habitual",
-  "emmaHealthFootnote": "Punto verde = dentro de tu rango habitual. Ámbar = fuera, en una dirección que conviene vigilar. Gris = fuera, pero sin motivo de preocupación. Se omiten las lecturas que la pulsera no pudo tomar anoche."
+  "emmaHealthFootnote": "Punto verde = dentro de tu rango habitual. Ámbar = fuera, en una dirección que conviene vigilar. Gris = fuera, pero sin motivo de preocupación. Se omiten las lecturas que la pulsera no pudo tomar anoche.",
+  "emmaCaloriesActiveTitle": "Calorías activas",
+  "emmaCaloriesActiveHint": "kcal por actividad hasta ahora",
+  "emmaCaloriesWithResting": "{total} kcal con el gasto en reposo"
 }

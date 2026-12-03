@@ -4196,5 +4196,8 @@
   "emmaHealthLow": "Niedrig · {metric}",
   "emmaHealthBelowUsual": "{metric} unter dem Üblichen",
   "emmaHealthAboveUsual": "{metric} über dem Üblichen",
-  "emmaHealthFootnote": "Grüner Punkt = in deinem üblichen Bereich. Gelb = außerhalb, in einer Richtung, die man im Blick behalten sollte. Grau = außerhalb, aber kein Grund zur Sorge. Werte, die das Band letzte Nacht nicht messen konnte, werden weggelassen."
+  "emmaHealthFootnote": "Grüner Punkt = in deinem üblichen Bereich. Gelb = außerhalb, in einer Richtung, die man im Blick behalten sollte. Grau = außerhalb, aber kein Grund zur Sorge. Werte, die das Band letzte Nacht nicht messen konnte, werden weggelassen.",
+  "emmaCaloriesActiveTitle": "Aktive Kalorien",
+  "emmaCaloriesActiveHint": "kcal durch Aktivität bisher",
+  "emmaCaloriesWithResting": "{total} kcal mit Ruheumsatz"
 }
