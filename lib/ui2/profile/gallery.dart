@@ -49,6 +49,7 @@ import '../screens/detected_activities.dart';
 import '../guides/help_entry.dart';
 import '../screens/slot_scrub.dart';
 import '../activity/catalogue.dart';
+import '../activity/emma_widgets.dart';
 import '../activity/live.dart';
 import '../activity/picker.dart' show ActivityPicker, ActivityRow;
 import '../activity/poster.dart'
@@ -356,6 +357,35 @@ Map<String, Widget> componentCases() => {
           level: 'normal',
           onTap: () {}),
       'today_live_hr': LiveHeartRateRow(live: false, onTap: () {}),
+      // ── EmmaFit workout (03-StartWorkout-and-Live, 04-WorkoutSummary) ──
+      'workout_back': const RoundBackButton(),
+      'workout_tiles': const WorkoutTileGrid([
+        WorkoutStatTile('Strain', '6.1', valueColor: C.strain, inlineUnit: true),
+        WorkoutStatTile('Calories', '132', unit: 'kcal', inlineUnit: true),
+        WorkoutStatTile('Distance', '2.10', unit: 'km', inlineUnit: true),
+      ]),
+      'workout_zone_bar': const ZoneTimeBar([1, 2, 5, 2, .5]),
+      'workout_zone_pill': const ZonePill(3),
+      'workout_pill_buttons': const Column(children: [
+        WorkoutPillButton('Start Run', icon: LucideIcons.play, height: 60),
+        SizedBox(height: S.x2),
+        WorkoutPillButton('Share', tone: PillTone.surface),
+      ]),
+      'workout_hold_stop': HoldStopButton(onFinish: () {}),
+      'workout_hold_pressable': HoldPressable(
+          semanticLabel: 'Hold me',
+          onHeld: () {},
+          builder: (_, t) => Text('Held ${(t * 100).round()}%')),
+      'workout_hr_zones': ZoneHrCard(
+        hr: const [92, 104, 118, 129, 138, 144, 148, 150, 152, 153, 155,
+            151, 149, 154, 158, 161, 163, 160, 157, 162, 166, 170, 173, 176,
+            178, 174, 168, 160, 150, 138, 124, 112, 104],
+        lowerBpm: const [95, 114, 133, 152, 171],
+        start: DateTime(2026, 12, 3, 7, 12),
+        duration: Motion.tick * (32 * 60),
+      ),
+      'workout_zone_bars': ZoneBarsCard(const [2, 6, 9, 11, 3],
+          selected: 4, onSelect: (_) {}),
       'today_workouts': TodayWorkoutsSection(
         workouts: const [],
         detected: [

@@ -166,6 +166,17 @@ class _StrainRepo extends LocalRepository {
 }
 
 
+/// Stop is hold-to-finish (EmmaFit spec 3): press, hold past [Motion.hold],
+/// release.
+Future<void> holdToFinish(WidgetTester tester) async {
+  final g = await tester
+      .startGesture(tester.getCenter(find.bySemanticsLabel('Finish session')));
+  await tester.pump(); // the fill's ticker starts on this frame
+  await tester.pump(Motion.hold);
+  await tester.pump(Motion.fast);
+  await g.up();
+}
+
 void main() {
   // ── the catalogue ────────────────────────────────────────────────────────
   group('catalogue', () {
@@ -1275,8 +1286,9 @@ void main() {
             1.0));
         await tester.pumpAndSettle();
         expect(find.text(unit), findsWidgets, reason: '${arch.name} chart');
-        // Five labelled rows, each with its own minutes.
-        expect(find.textContaining('Zone 1'), findsWidgets,
+        // Five labelled rows (Z5 → Z1, as in 04-WorkoutSummary), each with
+        // its own minutes.
+        expect(find.text('Z1'), findsWidgets,
             reason: '${arch.name} zones');
         expect(find.textContaining(' min'), findsWidgets);
         // The edges are drawn off a GUESSED ceiling, so the card that draws
@@ -1332,7 +1344,7 @@ void main() {
 
       await tester.tap(find.text('Log set'));
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Finish session'));
+      await holdToFinish(tester);
       await tester.pumpAndSettle();
 
       expect(handed, isNotNull, reason: 'the app has to be told, or the '
@@ -1368,7 +1380,7 @@ void main() {
       // Live: two taps, two laps, two pool lengths.
       expect(find.text('2 laps · Free'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('Finish session'));
+      await holdToFinish(tester);
       await tester.pumpAndSettle();
 
       // And the summary agrees. `lapSecs` used to hold the GAPS between taps,
@@ -1408,7 +1420,7 @@ void main() {
         await tester.tap(find.text('Previous'));
         await tester.pump();
       }
-      await tester.tap(find.bySemanticsLabel('Finish session'));
+      await holdToFinish(tester);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
@@ -1683,7 +1695,7 @@ void main() {
           Brightness.light,
           1.0));
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Finish session'));
+      await holdToFinish(tester);
       await tester.pumpAndSettle();
 
       expect(handed!.rounds.length, 1);
@@ -1710,7 +1722,7 @@ void main() {
           Brightness.light,
           1.0));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Finish session'));
+      await holdToFinish(tester);
       await tester.pumpAndSettle();
 
       expect(LiveDraft.current, isNotNull,
@@ -1736,7 +1748,7 @@ void main() {
           Brightness.light,
           1.0));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Finish session'));
+      await holdToFinish(tester);
       await tester.pumpAndSettle();
       expect(handed!.private, isFalse);
     });
@@ -1760,7 +1772,7 @@ void main() {
           Brightness.light,
           1.0));
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Finish session'));
+      await holdToFinish(tester);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(handed!.poses, isEmpty);
@@ -1789,7 +1801,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Log set'));
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Finish session'));
+      await holdToFinish(tester);
       await tester.pumpAndSettle();
       expect(handed!.strength.sets.first.rpe, isNull);
     });

@@ -38,6 +38,7 @@ import '../../gps/gpx_export.dart';
 import '../../integrations/intervals_icu.dart';
 import '../../integrations/tcx.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'emma_widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../state/clock_format.dart' show formatClockOf;
@@ -1119,7 +1120,25 @@ String? _heroStatName(ActivityResult r) => switch (r.arch) {
 /// until somebody edits one of them.
 class SessionStats extends StatelessWidget {
   final ActivityResult r;
-  const SessionStats(this.r, {super.key});
+
+  /// Stat names already drawn elsewhere on the screen (the EmmaFit tiles).
+  final Set<String> exclude;
+
+  /// Rows to put first that [sessionStats] does not carry (a lift's volume).
+  final List<(String, String)> extra;
+
+  const SessionStats(this.r,
+      {super.key, this.exclude = const {}, this.extra = const []});
+
+  /// What would be drawn — empty means the card should not be.
+  static List<(String, String)> rowsFor(ActivityResult r, UnitsController? u,
+          {Set<String> exclude = const {},
+          List<(String, String)> extra = const []}) =>
+      [
+        ...extra,
+        for (final s in sessionStats(r, u))
+          if (!exclude.contains(s.$1)) s,
+      ];
 
   @override
   Widget build(BuildContext c) {
@@ -1128,7 +1147,7 @@ class SessionStats extends StatelessWidget {
     // one dark card it controls, and this one lands on both themes.
     final accent = p.on(r.activity.color);
     final rows = <Widget>[];
-    for (final s in sessionStats(r, unitsOf(c))) {
+    for (final s in rowsFor(r, unitsOf(c), exclude: exclude, extra: extra)) {
       if (rows.isNotEmpty) rows.add(Divider(color: p.line, height: S.x5));
       final (value, unit) = splitStatUnit(s.$2);
       rows.add(
@@ -1195,6 +1214,10 @@ class _ActivitySummaryState extends State<ActivitySummary> {
   late bool unsaved = widget.onRetrySave != null;
   bool _saving = false;
   bool _routeByEffort = false;
+
+  /// The zone tapped in the zones card (1–5): only its parts of the heart-
+  /// rate line stay lit. Null shows every zone.
+  int? _zoneSel;
 
   /// The session as this screen currently knows it.
   ///
@@ -1351,13 +1374,16 @@ class _ActivitySummaryState extends State<ActivitySummary> {
           ]),
         ],
         const SizedBox(height: S.x3),
-        Row(children: [
-          Text(l?.activitySummaryRpeVeryEasy ?? '1 · very easy',
-              style: F.over.copyWith(color: p.ink3)),
-          const Spacer(),
-          Text(l?.activitySummaryRpeMaximal ?? '10 · maximal',
-              style: F.over.copyWith(color: p.ink3)),
-        ]),
+        // A Wrap: at 3.1x text the two ends no longer fit one line.
+        Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: S.x2,
+            children: [
+              Text(l?.activitySummaryRpeVeryEasy ?? '1 · very easy',
+                  style: F.over.copyWith(color: p.ink3)),
+              Text(l?.activitySummaryRpeMaximal ?? '10 · maximal',
+                  style: F.over.copyWith(color: p.ink3)),
+            ]),
         const SizedBox(height: S.x2),
         Align(
           alignment: Alignment.centerLeft,
@@ -1559,48 +1585,40 @@ class _ActivitySummaryState extends State<ActivitySummary> {
     final canChangeType = r.sessionId != null;
     final canPost = r.sessionId != null;
     final l = AppLocalizations.of(c);
-    final iconCount = 1 + (canChangeType ? 1 : 0);
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: S.x4),
-              child: NavBar(
-                a.displayName(c),
-                sub: '${displayDate(c, r.start)} · ${formatClockOf(r.start)}'
-                    .toUpperCase(),
-                // Each icon is a Pressable with S.tap's own 44 pt minimum hit
-                // box (grammar.dart's accessibility floor, not optional) —
-                // S.tap * n alone is short of that plus the gaps between them,
-                // which is exactly the RenderFlex overflow this avoids.
-              trailingWidth: iconCount == 1
-                  ? S.tap
-                  : S.tap * iconCount + S.x3 * (iconCount - 1),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (canChangeType) ...[
+              padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x3, S.x4 + 2, 0),
+              child: Row(children: [
+                RoundBackButton(
+                    label: AppLocalizations.of(c)?.supplementNavBack ?? 'Back'),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                        widget.justFinished
+                            ? WorkoutCopy.workoutComplete
+                            : WorkoutCopy.workout,
+                        textAlign: TextAlign.center,
+                        style: F.body.copyWith(
+                            color: p.ink, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                // Only a saved session has an id to correct. Share moved to
+                // the button at the foot of the overview.
+                if (canChangeType)
                   Pressable(
                     semanticLabel:
                         l?.activitySummaryChangeType ?? 'Change activity type',
                     onTap: () => _changeType(c),
                     child: Icon(LucideIcons.pencil, size: 18, color: p.ink2),
-                  ),
-                  const SizedBox(width: S.x3),
-                ],
-                    Pressable(
-                      semanticLabel:
-                          l?.activitySummaryShareThis(
-                            a.displayName(context).toLowerCase(),
-                          ) ??
-                          'Share this ${a.name.toLowerCase()}',
-                  onTap: () => Navigator.of(c).push(MaterialPageRoute(
-                      builder: (_) => ShareSheet(r))),
-                      child: Icon(LucideIcons.share2, size: 19, color: p.ink2),
-                    ),
-                  ],
-                ),
-              ),
+                  )
+                else
+                  const SizedBox(width: S.tap),
+              ]),
             ),
           // Plainly labelled rows, text only. Strava and GPX live in the
           // Share section at the bottom of the overview.
@@ -1626,8 +1644,11 @@ class _ActivitySummaryState extends State<ActivitySummary> {
                 ),
               ),
             ),
+          // Overview carries the heart-rate graph now, so a session whose
+          // only other tab was Graphs has no tabs at all. Splits keep theirs.
+          if (_tabs.length > 2)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: S.x4),
+            padding: const EdgeInsets.fromLTRB(S.x4, S.x3, S.x4, 0),
             // Display labels are localized; `_tabs` itself stays the fixed
             // English keys the switch below matches by NAME.
             child: SubTabs(
@@ -1645,7 +1666,7 @@ class _ActivitySummaryState extends State<ActivitySummary> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(S.x4, S.x4, S.x4, S.x10),
+              padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x4, S.x4 + 2, S.x10),
               // By NAME: the tab list is shorter for the archetypes that have
               // no splits, so index 1 is not always the same tab.
               children: switch (_tabs[tab]) {
@@ -1663,7 +1684,6 @@ class _ActivitySummaryState extends State<ActivitySummary> {
 
   // ─────────────────── OVERVIEW ───────────────────
   List<Widget> _overview(BuildContext c, P p) {
-    final hero = _hero();
     final l = AppLocalizations.of(c);
     return [
       if (widget.ghost != null) ...[widget.ghost!, const SizedBox(height: S.x5)],
@@ -1679,59 +1699,274 @@ class _ActivitySummaryState extends State<ActivitySummary> {
         ),
         const SizedBox(height: S.x5),
       ],
-      // ONE flexible child. A `Flexible` hero next to a `Spacer` split the row
-      // by flex, so the headline got half the width whatever it said, and a
-      // 1,500 m swim printed '1,…' at 2x text. The privacy pill keeps its
-      // natural width; the hero takes the rest and, like the share card's,
-      // scales down rather than truncating — a cut-off measurement is not a
-      // measurement.
-      Row(children: [
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(hero.$1,
-                      style: F.n48.copyWith(color: p.ink), maxLines: 1),
-                  if (hero.$2.isNotEmpty) ...[
-                    const SizedBox(width: S.x2),
-                    Text(hero.$2, style: F.body.copyWith(color: p.ink3)),
-                  ],
-                ]),
+      _emmaHero(c, p),
+      const SizedBox(height: S.x4),
+      WorkoutTileGrid(_tiles()),
+      // TS-09 — directly under the measurements, because that is what it is
+      // being asked against.
+      if (_askRpe) ...[const SizedBox(height: S.x3), _rpePrompt(p)],
+      const SizedBox(height: S.x4),
+      // Heat and cold sessions explain their own silent sensor below.
+      if (!thermal)
+        if (r.hr.whereType<double>().length >= 2)
+          ZoneHrCard(
+            hr: r.hr,
+            lowerBpm: r.zoneLowerBpm,
+            start: r.start,
+            duration: r.duration,
+            selectedZone: _zoneSel,
+            note: _hrNote(l),
+          )
+        else
+          _noHrCard(c),
+      if (r.zoneMinutes.length == 5) ...[
+        const SizedBox(height: S.x3),
+        ZoneBarsCard(
+          r.zoneMinutes,
+          selected: _zoneSel,
+          onSelect: (z) => setState(() => _zoneSel = z),
+          footnote: zonesWhy(
+            r.zoneSource,
+            r.zoneMaxHr,
+            AppLocalizations.of(context),
           ),
         ),
-        if (r.private) ...[
-          const SizedBox(width: S.x3),
-          Pill(l?.activitySummaryPrivate ?? 'Private', C.n500,
-              icon: LucideIcons.lock),
-        ],
-      ]),
-      const SizedBox(height: S.x1),
-      Text(hero.$3, style: F.cap.copyWith(color: p.ink2)),
-      const SizedBox(height: S.x5),
-      ..._definingObject(c, p),
-      const SizedBox(height: S.x5),
-      SessionStats(r),
-      // TS-09 — directly under the measurements, because that is what it is
-      // being asked against, and directly where the answer lands: once rated,
-      // this card is gone and 'Your rating' is the last row of the card above.
-      if (_askRpe) ...[
-        const SizedBox(height: S.x3),
-        _rpePrompt(p),
       ],
+      // The archetype's own object (route map, elevation, laps …). A match
+      // and an untimed session's object WAS the heart-rate trace, which is
+      // the card above now.
+      if (arch != Arch.match && arch != Arch.basic) ...[
+        const SizedBox(height: S.x5),
+        ..._definingObject(c, p),
+      ],
+      if (_moreStats.isNotEmpty)
+        Section(
+          WorkoutCopy.moreStats,
+          SessionStats(r, exclude: _tileStatNames, extra: _heroExtra()),
+        ),
       ..._body(c, p),
-      // Zones belong to any session that banked a split — a lift and a yoga
-      // class have heart-rate zones too.
-      ..._zoneSection(p),
       const SizedBox(height: S.x5),
       ConditionsNote(r),
       _basisNote(p),
       ..._shareSection(c),
+      const SizedBox(height: S.x5),
+      Row(
+        children: [
+          Expanded(
+            child: WorkoutPillButton(
+              WorkoutCopy.share,
+              tone: PillTone.surface,
+              onTap: () => Navigator.of(
+                c,
+              ).push(MaterialPageRoute(builder: (_) => ShareSheet(r))),
+            ),
+          ),
+          const SizedBox(width: S.x2 + 2),
+          Expanded(
+            child: WorkoutPillButton(WorkoutCopy.done, onTap: () => _done(c)),
+          ),
+        ],
+      ),
     ];
   }
+
+  /// Done → Today: close everything above the shell and ask it for Today,
+  /// through the same request a notification tap uses.
+  void _done(BuildContext c) {
+    AppState? app;
+    try {
+      app = c.read<AppState>();
+    } catch (_) {}
+    Navigator.of(c).popUntil((r) => r.isFirst);
+    app?.navRequest.value = 0;
+  }
+
+  // ─────────────────── EMMAFIT HERO + TILES (04-WorkoutSummary) ───────────
+
+  Widget _emmaHero(BuildContext c, P p) {
+    final l = AppLocalizations.of(c);
+    final end = r.start.add(r.duration);
+    final strain = r.strain;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: S.x5, vertical: S.x6),
+      decoration: BoxDecoration(
+        borderRadius: R.rXxl,
+        gradient: LinearGradient(
+          begin: const Alignment(-.35, -1),
+          end: const Alignment(.35, 1),
+          colors: [C.heroFrom, p.card],
+          stops: const [0, .7],
+        ),
+      ),
+      child: Column(
+        children: [
+          Text(
+            widget.justFinished
+                ? WorkoutCopy.wellDone
+                : displayDate(c, r.start),
+            textAlign: TextAlign.center,
+            style: F.cap.copyWith(color: C.zone2),
+          ),
+          const SizedBox(height: S.x3 + 2),
+          Semantics(
+            label: strain == null
+                ? WorkoutCopy.noStrain
+                : '${WorkoutCopy.workoutStrain} ${displayFixed(strain, 1)}',
+            excludeSemantics: true,
+            child: SizedBox(
+              width: 160,
+              height: 160,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: Ring(
+                        ((strain ?? 0) / 21).clamp(0.0, 1.0),
+                        C.strain,
+                        p.track,
+                        stroke: 14,
+                        solid: true,
+                        t: animate(context, 1),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(S.x5),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Absent reads as words, never a dash or a zero.
+                          if (strain == null)
+                            Text(
+                              WorkoutCopy.notScored,
+                              style: F.body.copyWith(color: p.ink2),
+                            )
+                          else
+                            Text(
+                              displayFixed(strain, 1),
+                              style: F.n40.copyWith(color: p.ink),
+                            ),
+                          const SizedBox(height: S.x1),
+                          Text(
+                            WorkoutCopy.workoutStrain,
+                            style: F.cap.copyWith(color: p.ink2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: S.x3 + 2),
+          Text(
+            a.displayName(c),
+            textAlign: TextAlign.center,
+            style: F.t2.copyWith(color: p.ink),
+          ),
+          const SizedBox(height: S.x1),
+          Text(
+            '${formatClockOf(r.start)} – ${formatClockOf(end)} · '
+            '${workoutLength(r.duration)}',
+            textAlign: TextAlign.center,
+            style: F.cap.copyWith(color: p.ink2),
+          ),
+          // A hike's headline was its climb; it stays on the hero.
+          if (arch == Arch.journey && r.gainM != null) ...[
+            const SizedBox(height: S.x1),
+            Text(
+              _climbed(l, r.gainM!),
+              textAlign: TextAlign.center,
+              style: F.cap.copyWith(color: p.ink2),
+            ),
+          ],
+          if (r.private) ...[
+            const SizedBox(height: S.x3),
+            Pill(
+              l?.activitySummaryPrivate ?? 'Private',
+              C.n500,
+              icon: LucideIcons.lock,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Hard minutes and any gap in the trace, under the heart-rate card.
+  String? _hrNote(AppLocalizations? l) {
+    final hard = r.hardMinutes;
+    final note = [
+      if (hard != null)
+        l?.activitySummaryHardMinutesNote(hard.round()) ??
+            '${hard.round()} min in zones 4 and 5.',
+      ?_traceNote,
+    ];
+    return note.isEmpty ? null : note.join(' ');
+  }
+
+  /// The pace string in the user's unit, or null.
+  String? get _pace {
+    final secPerKm = r.paceSecPerKm;
+    if (secPerKm == null) return null;
+    final u = _u;
+    final perUnit = u == null ? 1.0 : u.distanceUnitMeters / 1000;
+    return UnitsController.formatPace(secPerKm * perUnit);
+  }
+
+  /// Distance and pace are for GPS activities only (spec 4).
+  bool get _routeStats => a.gps && _distance != null;
+
+  /// The six tiles, minus any this session does not have.
+  List<Widget> _tiles() => [
+    if (r.avgHr != null)
+      WorkoutStatTile(WorkoutCopy.avgHr, '${r.avgHr}', unit: 'bpm'),
+    if (r.maxHr != null)
+      WorkoutStatTile(WorkoutCopy.maxHr, '${r.maxHr}', unit: 'bpm'),
+    if (r.calories != null)
+      WorkoutStatTile(WorkoutCopy.calories, grouped(r.calories!), unit: 'kcal'),
+    if (r.stepsCounted != null)
+      WorkoutStatTile(WorkoutCopy.steps, grouped(r.stepsCounted!)),
+    if (_routeStats)
+      WorkoutStatTile(
+        WorkoutCopy.distance,
+        _distance!.$1.toStringAsFixed(2),
+        unit: _distance!.$2,
+      ),
+    if (_routeStats && _pace != null)
+      WorkoutStatTile(WorkoutCopy.pace, _pace!, unit: '/$_distanceUnit'),
+  ];
+
+  /// [sessionStats] names already on the hero or the tiles.
+  Set<String> get _tileStatNames => {
+    'Time',
+    'Avg HR',
+    'Max HR',
+    'Calories',
+    'Steps',
+    'Strain',
+    if (_routeStats) 'Pace',
+  };
+
+  /// The archetype headline the old hero carried when it was not the clock
+  /// or the route distance (a lift's volume, a swim's metres).
+  List<(String, String)> _heroExtra() {
+    if (arch != Arch.strength && arch != Arch.laps) return const [];
+    final h = _hero();
+    if (h.$3 ==
+        (AppLocalizations.of(context)?.activitySummaryElapsedTime ??
+            'Elapsed time')) {
+      return const [];
+    }
+    return [(h.$3, h.$2.isEmpty ? h.$1 : '${h.$1} ${h.$2}')];
+  }
+
+  List<(String, String)> get _moreStats =>
+      SessionStats.rowsFor(r, _u, exclude: _tileStatNames, extra: _heroExtra());
 
   /// Strava and GPX where they apply; the system share sheet always.
   List<Widget> _shareSection(BuildContext c) {
@@ -1747,6 +1982,9 @@ class _ActivitySummaryState extends State<ActivitySummary> {
     final canExportGpx = canPost &&
         (arch == Arch.route || arch == Arch.journey) &&
         r.geo.length >= 2;
+    // The system share sheet is the Share button at the foot of the screen;
+    // this list keeps only the exports, and is absent when there are none.
+    if (!canPost) return const [];
     return [
       settingsGroup(c, l?.activityShareTitle ?? 'Share', [
         // Strava: save the file, then open the web uploader.
@@ -1758,24 +1996,8 @@ class _ActivitySummaryState extends State<ActivitySummary> {
           SetRow(LucideIcons.footprints, C.green,
               l?.activitySummaryExportGpx ?? 'Export GPX',
               chevron: false, onTap: () => _saveFile(c, strava: false)),
-        Builder(
-          builder: (rc) => SetRow(LucideIcons.share2, C.blue,
-              l?.activityShareTitle ?? 'Share',
-              chevron: false, onTap: () => _shareCard(rc)),
-        ),
       ]),
     ];
-  }
-
-  /// The card image straight to the system share sheet.
-  Future<void> _shareCard(BuildContext rc) async {
-    if (_posting) return;
-    _posting = true;
-    try {
-      await shareCardDirect(rc, r);
-    } finally {
-      _posting = false;
-    }
   }
 
   /// What the numbers on this screen were made of. The calorie sentence is
@@ -2389,15 +2611,6 @@ class _ActivitySummaryState extends State<ActivitySummary> {
     );
   }
 
-  /// The zone split: one row per zone with its range and minutes.
-  Widget _zoneFrame(P p) => ZoneRows(
-        r.zoneMinutes,
-        lowerBpm: r.zoneLowerBpm,
-        title: AppLocalizations.of(context)?.activitySummaryTimeInZonesTitle ??
-            'Time in zones',
-        footnote: zonesWhy(r.zoneSource, r.zoneMaxHr, AppLocalizations.of(context)),
-      );
-
   // ─────────── ARCHETYPE BODY ───────────
   List<Widget> _body(BuildContext c, P p) {
     final l = AppLocalizations.of(c);
@@ -2520,15 +2733,6 @@ class _ActivitySummaryState extends State<ActivitySummary> {
         return const [];
     }
   }
-
-  List<Widget> _zoneSection(P p) => r.zoneMinutes.length != 5
-      ? const []
-      : [
-          Section(
-              AppLocalizations.of(context)?.activitySummaryHeartRateZones ??
-                  'Heart-rate zones',
-              Surface(child: _zoneFrame(p))),
-        ];
 
   /// [v] is always in kg (storage unit); [_u] converts + rounds for display
   /// the same way its edit-field does.

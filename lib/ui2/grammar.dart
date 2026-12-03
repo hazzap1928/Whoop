@@ -39,6 +39,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../data/journal_fields.dart' show formatMinuteOfDay;
@@ -158,6 +159,93 @@ class _PressableState extends State<Pressable> {
       )),
     );
   }
+}
+
+/// ── HOLD ── press and hold to confirm ────────────────────────────────────
+///
+/// For the one control that must not fire on a brush of the thumb: Stop on a
+/// live workout (EmmaFit spec 3, "Stop (hold to finish)"). The fill runs for
+/// [Motion.hold] while the finger stays down; lifting early rewinds it and
+/// calls [onTooShort] so the screen can say "hold to finish". A screen reader
+/// activates it directly — a VoiceOver double-tap is already deliberate, and
+/// a hold it cannot see would make the control unreachable.
+class HoldPressable extends StatefulWidget {
+  final Widget Function(BuildContext c, double progress) builder;
+  final VoidCallback onHeld;
+  final VoidCallback? onTooShort;
+  final String semanticLabel;
+  final String? semanticHint;
+
+  const HoldPressable({
+    super.key,
+    required this.builder,
+    required this.onHeld,
+    required this.semanticLabel,
+    this.onTooShort,
+    this.semanticHint,
+  });
+
+  @override
+  State<HoldPressable> createState() => _HoldPressableState();
+}
+
+class _HoldPressableState extends State<HoldPressable>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _a =
+      AnimationController(vsync: this, duration: Motion.hold)
+        ..addStatusListener((s) {
+          if (s == AnimationStatus.completed && !_fired) {
+            _fired = true;
+            HapticFeedback.mediumImpact();
+            widget.onHeld();
+          }
+        });
+  bool _fired = false;
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  void _down() {
+    if (_fired) return;
+    _a.forward();
+  }
+
+  void _up() {
+    if (_fired) return;
+    if (_a.value > 0 && _a.value < 1) widget.onTooShort?.call();
+    _a.reverse();
+  }
+
+  @override
+  Widget build(BuildContext c) => Semantics(
+        button: true,
+        label: widget.semanticLabel,
+        hint: widget.semanticHint,
+        onTap: () {
+          if (_fired) return;
+          _fired = true;
+          widget.onHeld();
+        },
+        child: ExcludeSemantics(
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) => _down(),
+            onPointerUp: (_) => _up(),
+            onPointerCancel: (_) => _up(),
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(minWidth: S.tap, minHeight: S.tap),
+              child: AnimatedBuilder(
+                animation: _a,
+                builder: (bc, _) => widget.builder(bc, _a.value),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// ── SCRUBBER ── the only continuous drag in lib/ui2 ───────────────────────

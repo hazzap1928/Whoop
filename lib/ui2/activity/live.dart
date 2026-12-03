@@ -42,6 +42,7 @@ import '../grammar.dart';
 import '../paint_activity.dart';
 import '../theme.dart';
 import 'catalogue.dart';
+import 'emma_widgets.dart';
 import 'exercise_picker.dart';
 import 'ghost.dart';
 import 'summary.dart';
@@ -537,6 +538,11 @@ class LiveShell extends StatefulWidget {
   final Widget? Function(ActivityResult saved, List<(int, int)> pausedMs)?
       summaryExtra;
 
+  /// The header's GPS word, re-read every tick ("GPS on" once fixes arrive).
+  /// Null for a session that never records a route — the header then shows
+  /// nothing there rather than "GPS off" on a yoga class.
+  final String Function()? gpsStatus;
+
   const LiveShell(
     this.a, {
     super.key,
@@ -549,6 +555,7 @@ class LiveShell extends StatefulWidget {
     this.footer,
     this.onFinish,
     this.summaryExtra,
+    this.gpsStatus,
   });
 
   @override
@@ -667,7 +674,7 @@ class LiveShellState extends State<LiveShell> {
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: S.x5),
+            padding: const EdgeInsets.fromLTRB(S.x2, S.x2, S.x4 + 2, 0),
             child: Row(children: [
               // A real minimise: the session lives on [LiveDraft], not on this
               // route, so leaving the screen — by this chevron, by Android
@@ -677,28 +684,63 @@ class LiveShellState extends State<LiveShell> {
                 semanticLabel: l?.activityLiveMinimiseLabel ?? 'Minimise',
                 onTap: () => Navigator.maybePop(c),
                 child:
-                    Icon(LucideIcons.chevronDown, size: 24, color: p.ink3),
+                    Icon(LucideIcons.chevronDown, size: 22, color: p.ink3),
               ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Text(
-                          a.displayName(c).toUpperCase(),
-                          style: F.over.copyWith(color: p.on(a.color)),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+              // Recording / Paused — the brief's recording red is for this
+              // dot only.
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                    color: paused ? p.ink3 : C.recording,
+                    shape: BoxShape.circle),
+              ),
+              const SizedBox(width: S.x2),
+              // Flexible on all three: on a narrow phone at a large text
+              // size the header shares the width rather than overflowing.
+              Flexible(
+                child: Text(
+                    paused ? WorkoutCopy.paused : WorkoutCopy.recording,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: F.cap.copyWith(color: p.ink2)),
+              ),
+              Expanded(
+                flex: 2,
+                child: Column(children: [
+                  Text(
+                    a.displayName(c),
+                    textAlign: TextAlign.center,
+                    style: F.body.copyWith(
+                        color: p.ink, fontWeight: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   if (widget.subtitle.isNotEmpty)
                     Text(widget.subtitle,
-                        style: F.over.copyWith(color: p.ink3),
+                        textAlign: TextAlign.center,
+                        style: F.hint.copyWith(color: p.ink3),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                 ]),
               ),
-              if (widget.private)
-                Icon(LucideIcons.lock, size: 18, color: p.ink3)
+              if (widget.private) ...[
+                Icon(LucideIcons.lock, size: 14, color: p.ink3),
+                const SizedBox(width: S.x1),
+              ],
+              if (widget.gpsStatus != null)
+                Flexible(
+                  child: _LiveClockReader(
+                      (_) => Text(widget.gpsStatus!(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: F.cap.copyWith(color: p.ink2)),
+                      clock: clock),
+                )
               else
-                const SizedBox(width: S.x5),
+                // Balances the Recording label so the name stays centred.
+                const SizedBox(width: S.x8),
             ]),
           ),
           Expanded(
@@ -729,57 +771,48 @@ class LiveShellState extends State<LiveShell> {
               child: widget.footer!(c),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(S.x5, S.x4, S.x5, S.x5),
+            padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x3, S.x4 + 2, S.x2),
             child: Row(children: [
-              // A control with no callback is announced as content and does
-              // nothing when activated. Locking the screen is not implemented,
-              // so the affordance is not drawn.
-              const SizedBox(width: 54),
-              const SizedBox(width: S.x4),
               Expanded(
-                child: Pressable(
-                  semanticLabel: paused
-                      ? (l?.activityLiveResumeLabel ?? 'Resume')
-                      : (l?.activityLivePauseLabel ?? 'Pause'),
+                child: WorkoutPillButton(
+                  paused ? WorkoutCopy.resume : WorkoutCopy.pause,
+                  icon: paused ? LucideIcons.play : LucideIcons.pause,
+                  tone: PillTone.surface,
+                  height: 64,
+                  // Pausing pauses the recording clock — unchanged behaviour.
                   onTap: () => setState(() {
                     paused = !paused;
                     LiveDraft.current?.setPaused(paused);
                   }),
-                  child: Container(
-                    height: 60,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                        color: p.fill(a.color), borderRadius: R.rLg),
-                    child: Icon(
-                        paused ? LucideIcons.play : LucideIcons.pause,
-                        size: 25,
-                        color: p.inkOnFill),
-                  ),
                 ),
               ),
-              const SizedBox(width: S.x4),
-              _round(p, LucideIcons.square, p.card2, p.on(C.red),
-                  l?.activityLiveFinishSessionLabel ?? 'Finish session',
-                  finish),
+              const SizedBox(width: S.x3),
+              Expanded(
+                child: HoldStopButton(
+                  semanticLabel:
+                      l?.activityLiveFinishSessionLabel ?? 'Finish session',
+                  onFinish: finish,
+                  onTooShort: () {
+                    ScaffoldMessenger.maybeOf(c)
+                      ?..hideCurrentSnackBar()
+                      ..showSnackBar(const SnackBar(
+                          content: Text(WorkoutCopy.holdToFinish)));
+                  },
+                ),
+              ),
             ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(S.x4, 0, S.x4, S.x3),
+            child: Text(WorkoutCopy.holdHint,
+                textAlign: TextAlign.center,
+                style: F.hint.copyWith(color: p.ink3)),
           ),
         ]),
       ),
     );
   }
 
-  Widget _round(P p, IconData i, Color bg, Color fg, String label,
-          VoidCallback? onTap) =>
-      Pressable(
-        semanticLabel: label,
-        onTap: onTap,
-        child: Container(
-          width: 54,
-          height: 54,
-          decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-          child: Icon(i, size: 20, color: fg),
-        ),
-      );
 }
 
 /// The shell's clock, offered to the body without subscribing anyone to it.
@@ -792,6 +825,18 @@ class _LiveClock extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_LiveClock old) => old.clock != clock;
+}
+
+/// Rebuilds [builder] on the shell's tick — for header bits (the GPS word)
+/// that live outside the body.
+class _LiveClockReader extends StatelessWidget {
+  final ValueNotifier<int> clock;
+  final Widget Function(BuildContext c) builder;
+  const _LiveClockReader(this.builder, {required this.clock});
+
+  @override
+  Widget build(BuildContext c) => ValueListenableBuilder<int>(
+      valueListenable: clock, builder: (bc, _, _) => builder(bc));
 }
 
 /// The one part of a body that does follow the clock, in a body that mostly
@@ -884,10 +929,16 @@ Widget counterButton(P p, IconData i, Color col, String label,
       ),
     );
 
-/// The live heart-rate block, or an honest absence.
+/// The live heart-rate block, or an honest absence. EmmaFit: the hero card
+/// from 03-StartWorkout-and-Live — big bpm and the zone's own pill — with the
+/// time-in-zone strip under it.
 class LiveHeart extends StatelessWidget {
   final LiveFeed feed;
-  const LiveHeart(this.feed, {super.key});
+
+  /// Draw the time-in-zone strip under the card. [LiveMeasured] draws it
+  /// itself, below its stat tiles, as the mock-up does.
+  final bool zoneBar;
+  const LiveHeart(this.feed, {super.key, this.zoneBar = true});
 
   @override
   Widget build(BuildContext c) {
@@ -913,41 +964,60 @@ class LiveHeart extends StatelessWidget {
             );
     }
     final z = feed.zone;
-    return Column(children: [
-      // A Wrap, not a Row: the beat, its unit and the zone pill fit one line
-      // at a normal text size and overflowed the live screen by 64 px at an
-      // accessibility one. Two lines is the honest answer; a clipped heart
-      // rate on a screen the user is exercising in front of is not.
-      Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: S.x2,
-        runSpacing: S.x1,
-        children: [
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.heart, size: 18, color: p.on(C.red)),
-            const SizedBox(width: S.x2),
-            Text('${feed.hr}', style: F.n24.copyWith(color: p.ink)),
-            const SizedBox(width: S.x1),
-            Text(l?.activityLiveBpmUnit ?? 'bpm',
-                style: F.cap.copyWith(color: p.ink3)),
-          ]),
-          if (z != null)
-            // The zone's OWN colour, the one the bar underneath paints it in. A
-            // fixed green said "zone 5" and "zone 1" in the same breath.
-            Pill(l?.activityLiveZoneLabel(z) ?? 'Zone $z',
-                ZoneRows.pigment[(z - 1).clamp(0, 4)]),
-        ],
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.all(S.x5 + 2),
+        decoration: BoxDecoration(
+          borderRadius: R.rXxl,
+          gradient: LinearGradient(
+            begin: const Alignment(-.35, -1),
+            end: const Alignment(.35, 1),
+            colors: [C.heroFrom, p.card],
+            stops: const [0, .75],
+          ),
+        ),
+        // A Wrap, not a Row: at an accessibility text size the pill drops
+        // under the number rather than clipping the heart rate.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: S.x3,
+          runSpacing: S.x3,
+          children: [
+            Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(WorkoutCopy.heartRate,
+                      style: F.cap.copyWith(color: C.zone2)),
+                  // Scales down at a large text size: a clipped heart rate on
+                  // a screen someone is exercising in front of is no use.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text('${feed.hr}',
+                            style: F.n56.copyWith(color: p.ink)),
+                        Text(' ${l?.activityLiveBpmUnit ?? 'bpm'}',
+                            style: F.head.copyWith(
+                                color: p.ink2, fontWeight: FontWeight.w500)),
+                      ]),
+                  ),
+                ]),
+            if (z != null) ZonePill(z),
+          ],
+        ),
       ),
-      if (feed.zoneMinutes.length == 5) ...[
+      if (zoneBar && feed.zoneMinutes.length == 5) ...[
         const SizedBox(height: S.x4),
-        ZoneRows(feed.zoneMinutes,
-            lowerBpm: feed.zoneLowerBpm,
-            title: l?.activityLiveTimeInZonesTitle ?? 'Time in zones'),
+        ZoneTimeBar(feed.zoneMinutes),
       ],
     ]);
   }
-
 }
 
 /// Why this session is being recorded without a route, and the one thing that
@@ -1007,13 +1077,16 @@ Widget? _routeIssueCard(
 int? _kcal(Activity a, LiveFeed feed, double? weightKg, int elapsed) =>
     feed.calories ?? a.kcal(weightKg, (elapsed / 60).round());
 
-/// The distance/pace pair plus the common three-up, in the user's units.
+/// The live tiles (Strain · Calories · Distance, as in the mock-up) and the
+/// pace line under them, in the user's units. A route activity's third tile
+/// is its distance; anything else gets steps where the strap may count them,
+/// else the session's average heart rate. Unknown values read "Not yet".
 ///
 /// PACE IS OMITTED, never dashed, when there isn't one yet: at the start of a
 /// run a few metres of GPS jitter divided into real elapsed time reads as
 /// something like 1000 min/km, which [UnitsController.formatPace] refuses by
-/// returning null. A stat that has no value is not drawn.
-List<Widget> _distanceStats(BuildContext ctx, P p, LiveFeed f, Activity a,
+/// returning null.
+List<Widget> _liveTiles(BuildContext ctx, P p, LiveFeed f, Activity a,
     double? weightKg, int elapsed) {
   final u = unitsOf(ctx);
   final km = f.distanceKm;
@@ -1022,16 +1095,33 @@ List<Widget> _distanceStats(BuildContext ctx, P p, LiveFeed f, Activity a,
       ? null
       : (u == null ? meters / 1000 : u.distanceValue(meters));
   final unit = u?.distanceUnit ?? 'km';
-  final pacePerUnit = (meters == null || meters <= 0)
+  final pacePerUnit = (value == null || value <= 0)
       ? null
-      : UnitsController.formatPace(
-          elapsed / (u == null ? meters / 1000 : u.distanceValue(meters)));
+      : UnitsController.formatPace(elapsed / value);
+  final kcal = _kcal(a, f, weightKg, elapsed);
+  final third = a.gps
+      ? WorkoutStatTile(WorkoutCopy.distance, value?.toStringAsFixed(2),
+          unit: unit, inlineUnit: true)
+      : a.gait && f.steps != null
+          ? WorkoutStatTile(WorkoutCopy.steps, '${f.steps}', inlineUnit: true)
+          : WorkoutStatTile(WorkoutCopy.avgHr,
+              f.avgHr == null ? null : '${f.avgHr}',
+              unit: 'bpm', inlineUnit: true);
   return [
-    statRow(p, [
-      if (value != null) (value.toStringAsFixed(2), unit),
-      if (pacePerUnit != null) (pacePerUnit, '/$unit'),
-      ..._commonStats(ctx, a, f, weightKg, elapsed),
-    ].take(3).toList()),
+    WorkoutTileGrid([
+      WorkoutStatTile(WorkoutCopy.strain,
+          f.strain == null ? null : displayFixed(f.strain!, 1),
+          valueColor: C.strain, inlineUnit: true),
+      WorkoutStatTile(WorkoutCopy.calories, kcal == null ? null : '$kcal',
+          unit: 'kcal', inlineUnit: true),
+      third,
+    ]),
+    if (a.gps && pacePerUnit != null) ...[
+      const SizedBox(height: S.x2),
+      Text('${WorkoutCopy.pace} $pacePerUnit /$unit',
+          textAlign: TextAlign.center,
+          style: F.cap.copyWith(color: p.ink2)),
+    ],
   ];
 }
 
@@ -1190,28 +1280,42 @@ class LiveMeasured extends StatelessWidget {
       result: (elapsed) =>
           _baseResult(a, feed?.call() ?? LiveFeed.none, weightKg, elapsed,
               private),
+      // The header's GPS word follows the recorder, not the catalogue flag.
+      gpsStatus: !a.gps
+          ? null
+          : () {
+              final f = feed?.call() ?? LiveFeed.none;
+              return f.gpsActive
+                  ? WorkoutCopy.gpsOn
+                  : f.routeIssue != null
+                      ? WorkoutCopy.gpsOff
+                      : WorkoutCopy.gpsSearching;
+            },
       body: (ctx, elapsed) {
         final p = P.of(ctx);
         final l = AppLocalizations.of(ctx);
         final f = feed?.call() ?? LiveFeed.none;
-        return Column(children: [
-          const SizedBox(height: S.x6),
-          Text(l?.activityLiveDurationHeader ?? 'DURATION',
-              style: F.over.copyWith(color: p.ink3)),
-          const SizedBox(height: S.x3),
-          bigNum(p, clock(elapsed), ''),
-          // Only once fixes are actually arriving. The catalogue's `gps` flag
-          // says a route is WORTH recording, not that one is being recorded —
-          // it claimed "GPS ACTIVE" with location denied.
-          if (f.gpsActive) ...[
-            const SizedBox(height: S.x3),
-            Pill(l?.activityLiveRecordingRoute ?? 'Recording route', C.green,
-                icon: LucideIcons.mapPin),
-          ] else if (_routeIssueCard(ctx, f.routeIssue, f.onFixRoute)
-              case final card?) ...[
-            const SizedBox(height: S.x4),
-            card,
-          ],
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SizedBox(height: S.x4),
+          Text(WorkoutCopy.elapsed,
+              textAlign: TextAlign.center,
+              style: F.cap.copyWith(color: p.ink2)),
+          const SizedBox(height: S.x1),
+          // Rebuilt every second: excluded so a screen reader is not
+          // re-announced the clock at 1 Hz (see [bigNum]).
+          ExcludeSemantics(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(clock(elapsed),
+                  style: F.n64.copyWith(color: p.ink), maxLines: 1),
+            ),
+          ),
+          if (!f.gpsActive)
+            if (_routeIssueCard(ctx, f.routeIssue, f.onFixRoute)
+                case final card?) ...[
+              const SizedBox(height: S.x4),
+              card,
+            ],
           if (ghostId != null) ...[
             const SizedBox(height: S.x5),
             GhostLive(
@@ -1231,12 +1335,16 @@ class LiveMeasured extends StatelessWidget {
                         () => (feed?.call() ?? LiveFeed.none).position,
                         paused: () => LiveDraft.current?.pausedAt != null)),
           ],
-          const SizedBox(height: S.x8),
+          const SizedBox(height: S.x5),
+          LiveHeart(f, zoneBar: false),
+          const SizedBox(height: S.x2 + 2),
           // The user's own unit system, not km hardcoded. `unitsOf` is null in
           // a golden, and the metric fallback there is what the store holds.
-          ..._distanceStats(ctx, p, f, a, weightKg, elapsed),
-          const SizedBox(height: S.x8),
-          LiveHeart(f),
+          ..._liveTiles(ctx, p, f, a, weightKg, elapsed),
+          if (f.zoneMinutes.length == 5) ...[
+            const SizedBox(height: S.x5),
+            ZoneTimeBar(f.zoneMinutes),
+          ],
           if (f.route.length > 1) ...[
             const SizedBox(height: S.x5),
             ChartFrame(

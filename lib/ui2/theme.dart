@@ -88,6 +88,11 @@ class C {
   static const zone5 = Color(0xFFC2456F);
   static const zones = <Color>[zone1, zone2, zone3, zone4, zone5];
 
+  /// A heart-rate line segment outside the zone the user tapped (04-Workout
+  /// summary), and the selected zone row's background.
+  static const zoneDim = Color(0xFF3A3236);
+  static const zoneRowSelected = Color(0xFF2A1E24);
+
   // ── Legacy pigment names, remapped onto the EmmaFit palette so the screens
   //    that already spend them pick up the brief's semantics:
   //    green = recovery/good, blue = sleep, purple = strain, orange = amber
@@ -439,6 +444,23 @@ class F {
       fontWeight: FontWeight.w700,
       letterSpacing: -.3,
       fontFeatures: _tab);
+  /// Workout summary strain (40) and the live heart rate (56).
+  static const n40 = TextStyle(
+      fontFamily: _num,
+      fontFamilyFallback: _fb,
+      fontSize: 40,
+      height: 1,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -1,
+      fontFeatures: _tab);
+  static const n56 = TextStyle(
+      fontFamily: _num,
+      fontFamilyFallback: _fb,
+      fontSize: 56,
+      height: 1,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -1.4,
+      fontFeatures: _tab);
   static const n64 = TextStyle(
       fontFamily: _num,
       fontFamilyFallback: _fb,
@@ -544,6 +566,11 @@ class Motion {
   /// only file allowed to write a `Duration(…)`, and a screen inventing its own
   /// tick is how thirteen ungated tickers happened last time.
   static const tick = Duration(seconds: 1);
+
+  /// How long Stop must be held to finish a workout (spec: "hold to finish").
+  /// A threshold, not decoration, so it is NOT gated by reduced motion:
+  /// collapsing it to zero would turn the hold back into a tap.
+  static const hold = Duration(milliseconds: 800);
 
   /// One full breath cycle for the paced-breathing ring — 5 s in, 5 s out is
   /// the pace the breathing session already uses. The PHASE is still owned by

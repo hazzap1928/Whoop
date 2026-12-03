@@ -87,7 +87,7 @@ import 'workout_screen.dart'
 import 'log_workout.dart' show bumpInsights;
 import '../../models/activity_suggestion.dart';
 import '../activity/catalogue.dart' show Activity;
-import '../activity/picker.dart' show ActivityPicker;
+import '../activity/start_workout.dart' show StartWorkoutScreen;
 import '../activity/live.dart' show ActivityHost;
 import '../profile/alarm.dart' show AlarmScreen;
 
@@ -2930,7 +2930,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
       app = c.read<AppState>();
     } catch (_) {}
     Navigator.of(c).push(MaterialPageRoute<void>(
-        builder: (_) => ActivityPicker(
+        builder: (_) => StartWorkoutScreen(
             weightKg: _weightKg,
             host: app == null ? ActivityHost.none : activityHost(app))));
   }

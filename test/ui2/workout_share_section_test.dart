@@ -44,7 +44,7 @@ void main() {
     expect(kWorkoutMapPref, 'workout.show_map');
   });
 
-  testWidgets('a saved route gets all three share rows, in the list only',
+  testWidgets('a saved route gets both export rows, in the list only',
       (t) async {
     await _pump(t, _run(id: 's1'));
     final list = find.byType(ListView);
@@ -54,7 +54,7 @@ void main() {
           findsOneWidget, reason: '$label is not pinned above the tabs');
     }
     expect(find.descendant(of: list, matching: find.text('Share')),
-        findsNWidgets(2)); // section header + row
+        findsNWidgets(2)); // section header + the Share button
   });
 
   testWidgets('no recorded route: no GPX row', (t) async {
@@ -63,12 +63,12 @@ void main() {
     expect(find.text('Export GPX'), findsNothing);
   });
 
-  testWidgets('unsaved session: only the share row', (t) async {
+  testWidgets('unsaved session: only the Share button', (t) async {
     await _pump(t, _run());
     expect(find.text('Upload to Strava'), findsNothing);
     expect(find.text('Export GPX'), findsNothing);
     expect(find.descendant(of: find.byType(ListView), matching: find.text('Share')),
-        findsNWidgets(2));
+        findsOneWidget);
   });
 
   testWidgets('map off: a single start pin and no route line', (t) async {
