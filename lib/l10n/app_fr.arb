@@ -4200,5 +4200,6 @@
   "emmaCaloriesActiveTitle": "Calories actives",
   "emmaCaloriesActiveHint": "kcal d'activité jusqu'ici",
   "emmaCaloriesWithResting": "{total} kcal avec la dépense au repos",
-  "emmaRecoveryInputsShort": "La récupération a besoin de {need} mesures nocturnes, et la nuit dernière en a donné {have}."
+  "emmaRecoveryInputsShort": "La récupération a besoin de {need} mesures nocturnes, et la nuit dernière en a donné {have}.",
+  "dataBackupDefaultFolderName": "sauvegardes EmmaFit"
 }

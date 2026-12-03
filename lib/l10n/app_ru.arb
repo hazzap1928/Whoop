@@ -9592,5 +9592,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dataBackupDefaultFolderName": "резервные копии EmmaFit"
 }

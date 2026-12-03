@@ -457,6 +457,8 @@ class _DataScreenState extends State<DataScreen> {
         : folder.name.isEmpty
             ? (l?.dataBackupFolder ?? 'Backup folder')
             : folder.name;
+    final defaultFolderName =
+        l?.dataBackupDefaultFolderName ?? 'EmmaFit backups';
     final o = _outcome;
     final rebuilt = dbRebuiltCard(app.dbRebuild);
     return Scaffold(
@@ -520,9 +522,14 @@ class _DataScreenState extends State<DataScreen> {
                       // a file written by an older build — defaulting the
                       // automatic copy to a format that might not open is
                       // worse than the plaintext it replaced.
-                      sub: l?.dataHowOftenSub(folder == null ? kBackupDirName : folderLabel, kBackupsKept) ??
+                      // The default folder is NAMED for the reader here
+                      // ("EmmaFit backups"); the folder on disk keeps
+                      // [kBackupDirName], because renaming it would orphan
+                      // the backups already in it. Nothing reads this label
+                      // as a path.
+                      sub: l?.dataHowOftenSub(folder == null ? defaultFolderName : folderLabel, kBackupsKept) ??
                           'Writes a compressed, unencrypted copy to '
-                              '${folder == null ? kBackupDirName : folderLabel}, keeping the last $kBackupsKept',
+                              '${folder == null ? defaultFolderName : folderLabel}, keeping the last $kBackupsKept',
                       value: switch (app.backupCadence) {
                         BackupCadence.off => l?.stateOff,
                         BackupCadence.daily => l?.settingsBackupDaily,

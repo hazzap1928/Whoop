@@ -4200,5 +4200,6 @@
   "emmaCaloriesActiveTitle": "活动卡路里",
   "emmaCaloriesActiveHint": "目前活动消耗的千卡",
   "emmaCaloriesWithResting": "含静息消耗共 {total} 千卡",
-  "emmaRecoveryInputsShort": "恢复评分需要 {need} 项夜间读数，昨晚只得到 {have} 项。"
+  "emmaRecoveryInputsShort": "恢复评分需要 {need} 项夜间读数，昨晚只得到 {have} 项。",
+  "dataBackupDefaultFolderName": "EmmaFit 备份"
 }

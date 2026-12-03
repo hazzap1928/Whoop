@@ -19099,5 +19099,9 @@
         "type": "int"
       }
     }
+  },
+  "dataBackupDefaultFolderName": "EmmaFit backups",
+  "@dataBackupDefaultFolderName": {
+    "description": "Display name for the app's own default backup folder, used inside the automatic backup 'How often' row sentence ('…copy to EmmaFit backups, keeping the last 7'). Wording only: the real folder on disk keeps its original name."
   }
 }

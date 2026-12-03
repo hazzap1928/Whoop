@@ -4200,5 +4200,6 @@
   "emmaCaloriesActiveTitle": "Aktive Kalorien",
   "emmaCaloriesActiveHint": "kcal durch Aktivität bisher",
   "emmaCaloriesWithResting": "{total} kcal mit Ruheumsatz",
-  "emmaRecoveryInputsShort": "Die Erholung braucht {need} Messwerte aus der Nacht, letzte Nacht gab es {have}."
+  "emmaRecoveryInputsShort": "Die Erholung braucht {need} Messwerte aus der Nacht, letzte Nacht gab es {have}.",
+  "dataBackupDefaultFolderName": "EmmaFit-Backups"
 }
