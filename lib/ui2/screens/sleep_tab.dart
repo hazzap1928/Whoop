@@ -1,10 +1,10 @@
 // The Sleep tab.
 //
-// Sleep used to be spread over the Home ring, a Health row that opened a
-// generic chart, Wellness's "Recovery" sub-tab (need, debt, bedtime), Health's
-// Body clock and the alarm in Settings. This tab is the Sleep screen itself,
-// with those pieces under the night. The screens are the same ones; only
-// where they live changed.
+// The Sleep screen itself (06-Sleep): the night stepper, time asleep against
+// her need, the hypnogram, quality, Tonight (bedtime and the band alarm) and
+// the last seven nights, then corrections, naps and the overnight signals.
+// Under the night: her sleep plan (newest night only), the alarm and Body
+// clock doors (the alarm guide walks this one), and help.
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';

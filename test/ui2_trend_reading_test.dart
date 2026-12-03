@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openstrap_edge/data/day_label.dart';
 import 'package:openstrap_edge/models/metric.dart';
 import 'package:openstrap_edge/ui2/screens/screens.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
@@ -111,41 +112,32 @@ void main() {
           series: s,
         );
 
+    // 07-RecoveryDetail: bars in the brief's band colours over the Steady
+    // band, a readout in the card's title row, drag to read a day.
     testWidgets('each bar takes its ring colour, and holding reads the day',
         (t) async {
       final s = <double?>[for (var i = 0; i < 20; i++) 50, 80, 20];
       await _host(t, ReadinessDetail(data: data(s)), height: 2400, screen: true);
-      final bars = t
-          .widgetList<CustomPaint>(find.byType(CustomPaint))
-          .map((w) => w.painter)
-          .whereType<Bars>()
-          .single;
-      final p = P.of(t.element(find.byType(ReadinessDetail)));
-      expect(bars.colorOf!(20), p.on(C.red));
-      expect(bars.colorOf!(80), p.on(C.green));
-      expect(bars.colorOf!(30), p.on(C.orange));
-      // Enough history: the Steady band is drawn, no abstain note.
-      expect(find.byType(BandLayer), findsOneWidget);
-      // Steady is green too, so the green key names it; the band has a
-      // visible key of its own, not only a spoken one.
+      final bars = t.widget<BarRow>(find.byType(BarRow));
+      expect(bars.colorOf(0, 20), C.bandRest);
+      expect(bars.colorOf(0, 80), C.bandGood);
+      expect(bars.colorOf(0, 30), C.bandEasy);
+      expect(bars.colorOf(0, 50), readinessBand(50).color);
+      // The Steady band is shaded and keyed in words, not only in colour.
+      expect(bars.band, (37.0, 61.0));
       expect(find.text('Good to go / Steady'), findsOneWidget);
-      expect(find.text('Usual range 37–61'), findsOneWidget);
+      expect(find.textContaining('Shaded band: Steady (37–60%)'), findsOneWidget);
 
       final strip = find.byWidgetPredicate(
           (w) => w is Scrubber && w.label == 'Recovery');
       await t.tapAt(t.getBottomRight(strip) - const Offset(1, 1));
       await t.pumpAndSettle();
-      // The panel under the chart replaced the pop-in line: the touched day
-      // (the last bar is today) and its score and band.
-      final panel = find.byKey(const ValueKey('chart-panel'));
-      expect(find.descendant(of: panel, matching: find.text('SELECTED · Today')),
-          findsOneWidget);
-      expect(
-          find.descendant(of: panel, matching: find.text('20 · Rest today')),
+      // The touched day (the last bar is today), its score and band.
+      expect(find.text('${shortDay(todayLabel())} · 20% · Rest today'),
           findsOneWidget);
     });
 
-    testWidgets('the reading is spoken once: by the panel at rest, by the '
+    testWidgets('the reading is spoken once: by the readout at rest, by the '
         'slider while a day is selected', (t) async {
       final handle = t.ensureSemantics();
       final s = <double?>[for (var i = 0; i < 20; i++) 50, 80, 20];
@@ -167,27 +159,22 @@ void main() {
         return n;
       }
 
-      final latest = find.semantics.byLabel(RegExp(r'^LATEST'));
-      expect(latest.evaluate().single.label,
-          'LATEST · Today, Recovery 20 · Rest today');
-      expect(times('20 · Rest today'), 1, reason: 'at rest: the panel only');
+      expect(times('Average 50% over 7 days'), 1, reason: 'at rest: the readout');
       final strip = find.byWidgetPredicate(
           (w) => w is Scrubber && w.label == 'Recovery');
       await t.tapAt(t.getBottomRight(strip) - const Offset(1, 1));
       await t.pumpAndSettle();
-      expect(latest, findsNothing);
-      expect(find.semantics.byLabel(RegExp(r'^SELECTED')), findsNothing);
-      expect(times('20 · Rest today'), 1, reason: 'selected: the slider only');
+      expect(times('20% · Rest today'), 1, reason: 'selected: the slider only');
+      expect(times('Average 50%'), 0);
       handle.dispose();
     });
 
-    testWidgets('under two weeks there is no band, and one line says why',
+    testWidgets('under a week there is no chart, and the learning note says so',
         (t) async {
       await _host(t, ReadinessDetail(data: data(const [50, 55, 20])),
           height: 2400, screen: true);
-      expect(find.byType(BandLayer), findsNothing);
-      expect(find.text('Your usual range appears after 14 days. 3 so far.'),
-          findsOneWidget);
+      expect(find.byType(BarRow), findsNothing);
+      expect(find.textContaining('3 of 7 days so far'), findsOneWidget);
     });
   });
 

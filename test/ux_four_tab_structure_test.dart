@@ -14,6 +14,7 @@ import 'package:openstrap_edge/ui2/onboarding/profile_setup.dart';
 import 'package:openstrap_edge/ui2/profile/profile.dart';
 import 'package:openstrap_edge/ui2/screens/home_screen.dart'
     show firstWeekCard;
+import 'package:openstrap_edge/ui2/screens/emma_detail.dart' show NightStepperHeader;
 import 'package:openstrap_edge/ui2/screens/sleep_detail.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
 
@@ -33,14 +34,19 @@ void main() {
       footer: [Text('plan below the night')],
     )));
     await t.pump();
-    expect(find.byType(ProfileAvatar), findsOneWidget);
+    // 06-Sleep: the night stepper is the tab's header (previous night,
+    // "Sleep", next night); Me lives in the tab bar, so no avatar.
+    expect(find.byType(NightStepperHeader), findsOneWidget);
+    expect(find.text('Sleep'), findsOneWidget);
+    expect(find.byType(ProfileAvatar), findsNothing);
     expect(find.text('plan below the night'), findsOneWidget);
-    // A tab has no way back; the pushed screen keeps its arrow.
-    expect(find.byIcon(LucideIcons.chevronLeft), findsNothing);
+    // A tab has no way back: the one left arrow is the previous night.
+    expect(find.byIcon(LucideIcons.chevronLeft), findsOneWidget);
 
+    // The pushed screen keeps its back arrow as well as the stepper's.
     await t.pumpWidget(_app(const SleepDetail(data: SleepData())));
     await t.pump();
-    expect(find.byIcon(LucideIcons.chevronLeft), findsOneWidget);
+    expect(find.byIcon(LucideIcons.chevronLeft), findsNWidgets(2));
     expect(find.byType(ProfileAvatar), findsNothing);
   });
 

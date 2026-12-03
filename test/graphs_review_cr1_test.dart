@@ -158,38 +158,28 @@ void main() {
         (t) async {
       await open(t, data(series));
       final l = AppLocalizations.of(t.element(find.byType(ReadinessDetail)))!;
-      final then = dayNavLabel(dayLabelOf(anchor), l);
-      final panel = find.byKey(const ValueKey('chart-panel'));
-      expect(find.descendant(of: panel, matching: find.text('LATEST · $then')),
-          findsOneWidget);
+      final then = shortDay(dayLabelOf(anchor), l);
       final says = t.widget<Scrubber>(strip).describe(.999);
-      expect(says, startsWith(prettyDay(dayLabelOf(anchor), l)));
-      final frame = t.widget<ChartFrame>(find
-          .byWidgetPredicate((w) => w is ChartFrame && w.title == 'Recovery'));
-      expect(frame.xLabels.last, isNot('Today'));
-      expect(frame.xLabels.first, '24 days ago',
-          reason: '21 slots behind the anchor, which is 3 days behind today');
+      expect(says, startsWith(then));
+      // The last bar is the anchor's day, not today.
+      expect(find.text('Today'), findsNothing);
+      expect(find.text(then), findsOneWidget);
+      // 22 days of history: the 7-day view only; 30 days is not offered
+      // until there are 30.
+      expect(find.byType(RangeToggle), findsNothing);
     });
 
-    testWidgets('a missing day keeps the label width a scored day has '
-        '(finding 6)', (t) async {
+    testWidgets('a missing day keeps the chart where it was (finding 6)',
+        (t) async {
       final s = <double?>[for (var i = 0; i < 20; i++) 50, 80, null];
       await open(t, data(s));
-      double width() => t
-          .getSize(find.descendant(
-              of: find.byKey(const ValueKey('chart-panel')),
-              matching: find.text('Recovery')))
-          .width;
-      double height() =>
-          t.getSize(find.byKey(const ValueKey('chart-panel'))).height;
-      final scored = width();
-      final scoredHeight = height();
+      final before = t.getRect(strip);
       await t.tapAt(t.getBottomRight(strip) - const Offset(1, 1));
       await t.pumpAndSettle();
-      expect(width(), scored);
-      // The point of the reserved swatch: the panel, and everything below it,
-      // stays put when scrubbing onto a missing day.
-      expect(height(), scoredHeight);
+      expect(find.textContaining('No record'), findsOneWidget);
+      // The readout above the bars holds its line, so selecting a missing
+      // day does not move the chart under the finger.
+      expect(t.getRect(strip), before);
     });
   });
 
@@ -308,14 +298,13 @@ void main() {
       expect(t.widget<Scrubber>(plot('Hypnogram')).value, closeTo(.5, .01));
       expect(t.widget<Scrubber>(plot('Through the night')).value,
           closeTo(5 / 8, .01));
+      // The signals chart's panel reads the same instant, and so does the
+      // hypnogram's own readout (06-Sleep has no second panel).
       final panels = find.byKey(const ValueKey('chart-panel'));
-      for (var i = 0; i < 2; i++) {
-        expect(
-            find.descendant(
-                of: panels.at(i), matching: find.text('SELECTED · 04:00')),
-            findsOneWidget,
-            reason: 'panel $i');
-      }
+      expect(
+          find.descendant(of: panels, matching: find.text('SELECTED · 04:00')),
+          findsOneWidget);
+      expect(find.textContaining('04:00 · '), findsOneWidget);
     });
   });
 }

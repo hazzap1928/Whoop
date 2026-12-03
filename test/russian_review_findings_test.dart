@@ -630,21 +630,17 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      // 07-RecoveryDetail names each input ("What drove it"), in the
+      // reader's language, and shows the points it moved.
       for (final name in [
-        ru.readinessDetailAskHrv,
-        ru.readinessDetailAskRhr,
-        ru.readinessDetailAskResp,
-        ru.readinessDetailAskTemp,
+        ru.homeDriverHrv,
+        ru.homeDriverRhr,
+        ru.homeDriverResp,
+        ru.homeDriverTemp,
       ]) {
         expect(find.text(name), findsWidgets);
       }
-      // Every row is a question, so an input outside its range still answers.
-      expect(
-        find.textContaining(
-          '${ru.readinessDetailOutsideRange} · ${ru.readinessDetailLiftingScore}',
-        ),
-        findsNWidgets(4),
-      );
+      expect(find.textContaining('+15.0 pts'), findsNWidgets(4));
       expect(jsonEncode(rows), before);
       expect(t.takeException(), isNull);
     },

@@ -71,9 +71,14 @@ void main() {
         await settleLiveGuide(t);
         final rect = t.getRect(button);
         // 390 px viewport less the page's side padding: 16 px each side, or
-        // the EmmaFit brief's 18 px on Today and Workout (Start workout).
-        expect(rect.width,
-            topic == GuideTopic.today || topic == GuideTopic.activity ? 354 : 358);
+        // the EmmaFit brief's 18 px on Today, Sleep and Workout.
+        expect(
+            rect.width,
+            topic == GuideTopic.today ||
+                    topic == GuideTopic.activity ||
+                    topic == GuideTopic.sleep
+                ? 354
+                : 358);
         expect(rect.height, greaterThanOrEqualTo(48));
         expect(
           rect.bottom,

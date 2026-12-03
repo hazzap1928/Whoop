@@ -93,6 +93,66 @@ class C {
   static const zoneDim = Color(0xFF3A3236);
   static const zoneRowSelected = Color(0xFF2A1E24);
 
+  /// Sleep stages (06-Sleep): the hues of the hypnogram lanes and the stage
+  /// totals. [Hypnogram.cols] keeps each hue and solves its lightness onto
+  /// the lane ramp, so every lane still clears 4.5:1 and reads in order.
+  static const stageAwake = Color(0xFFFFD3DC);
+  static const stageRem = Color(0xFFB4A9FF);
+  static const stageLight = Color(0xFF8EC5FF);
+  static const stageDeep = Color(0xFF6C5CE7);
+
+  /// Recovery bands (07-RecoveryDetail): Good to go / Steady in [recovery],
+  /// Take it easy in amber, Rest today in rose.
+  static const bandGood = recovery;
+  static const bandEasy = stressHigh;
+  static const bandRest = accentDeep;
+
+  /// The 7-night bars before last night's (06-Sleep), and the dark text on a
+  /// selected mint toggle (07-RecoveryDetail).
+  static const sleepBarPast = Color(0xFF8A7FD6);
+  static const onRecovery = Color(0xFF0B2A1E);
+
+  /// Night-stepper arrow with nowhere to go.
+  static const arrowDisabled = Color(0xFF5A5055);
+
+  /// Hero gradients at 160° fading into the card colour by 70%: lavender for
+  /// Sleep, mint for Recovery.
+  static const sleepHeroFrom = Color(0xFF2A2140);
+  static const recoveryHeroFrom = Color(0xFF173229);
+  static const heroFade = Color(0xFF17131A);
+  static const sleepHeroGradient = LinearGradient(
+    begin: Alignment(-.34, -.94),
+    end: Alignment(.34, .94),
+    stops: [0, .7],
+    colors: [sleepHeroFrom, heroFade],
+  );
+  static const recoveryHeroGradient = LinearGradient(
+    begin: Alignment(-.34, -.94),
+    end: Alignment(.34, .94),
+    stops: [0, .7],
+    colors: [recoveryHeroFrom, heroFade],
+  );
+
+  /// Body copy on a hero card (the mock-ups' #D9CED3), and the blush caption
+  /// on the Tonight card (#F9CBD8 = [zone2]).
+  static const heroBody = Color(0xFFD9CED3);
+  static const heroCaption = zone2;
+
+  /// Hairline inside a hero card, and the alarm icon's well on it.
+  static const heroLine = Color(0x26FFD3DC);
+  static const heroWell = Color(0x9917131A);
+
+  /// The 7-night "your usual" band and its edges (lavender washes).
+  static const sleepBand = Color(0x1AB4A9FF);
+  static const sleepBandEdge = Color(0x40B4A9FF);
+
+  /// The recovery trend's Steady band and its edges, the driver strip's
+  /// usual-range fill, and the band pill's wash (mint washes).
+  static const recoveryBand = Color(0x126FE3B4);
+  static const recoveryBandEdge = Color(0x336FE3B4);
+  static const recoveryUsual = Color(0x476FE3B4);
+  static const recoveryPill = Color(0x246FE3B4);
+
   // ── Legacy pigment names, remapped onto the EmmaFit palette so the screens
   //    that already spend them pick up the brief's semantics:
   //    green = recovery/good, blue = sleep, purple = strain, orange = amber
@@ -444,6 +504,42 @@ class F {
       fontWeight: FontWeight.w700,
       letterSpacing: -.3,
       fontFeatures: _tab);
+  /// Sleep (06) and Recovery (07): the 16 card titles, the 14 hero body line,
+  /// the 11 axis/lane labels, the 44 hero-ring score and the 14 stage figures.
+  static const section = TextStyle(
+      fontFamily: _f,
+      fontFamilyFallback: _fb,
+      fontSize: 16,
+      height: 22 / 16,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -.2);
+  static const copy = TextStyle(
+      fontFamily: _f, fontFamilyFallback: _fb, fontSize: 14, height: 1.45);
+  static const tick = TextStyle(
+      fontFamily: _f, fontFamilyFallback: _fb, fontSize: 11, height: 14 / 11);
+  static const n44 = TextStyle(
+      fontFamily: _num,
+      fontFamilyFallback: _fb,
+      fontSize: 44,
+      height: 1,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -1.1,
+      fontFeatures: _tab);
+  static const n20 = TextStyle(
+      fontFamily: _num,
+      fontFamilyFallback: _fb,
+      fontSize: 20,
+      height: 1,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -.3,
+      fontFeatures: _tab);
+  static const n14 = TextStyle(
+      fontFamily: _num,
+      fontFamilyFallback: _fb,
+      fontSize: 14,
+      height: 18 / 14,
+      fontWeight: FontWeight.w500,
+      fontFeatures: _tab);
   /// Workout summary strain (40) and the live heart rate (56).
   static const n40 = TextStyle(
       fontFamily: _num,
@@ -487,6 +583,17 @@ class S {
   /// The minimum comfortable target, enforced inside `Pressable`. Apple HIG
   /// and WCAG 2.5.5 both land here.
   static const tap = 44.0;
+
+  /// Sleep (06) / Recovery (07) sizes: the 160 hero ring and its 14 stroke,
+  /// a 28 hypnogram lane, the 150 / 140 trend plots, the 112 stage-value
+  /// column, and the 14 driver strip.
+  static const heroRing = 160.0;
+  static const heroRingStroke = 14.0;
+  static const hypLane = 28.0;
+  static const nightsPlot = 150.0;
+  static const trendPlot = 140.0;
+  static const stageValueCol = 112.0;
+  static const strip = 14.0;
 }
 
 /// ── RADII ─────────────────────────────────────────────────────────────────
@@ -499,6 +606,9 @@ class R {
   static const xl = 24.0;
   static const xxl = 28.0;
   static const pill = 999.0;
+  /// Inner tiles on a card (16) and tiles on the hero (18).
+  static const tile = 16.0;
+  static const tileHero = 18.0;
 
   static const rSm = BorderRadius.all(Radius.circular(sm));
   static const rMd = BorderRadius.all(Radius.circular(md));
@@ -506,6 +616,13 @@ class R {
   static const rXl = BorderRadius.all(Radius.circular(xl));
   static const rXxl = BorderRadius.all(Radius.circular(xxl));
   static const rPill = BorderRadius.all(Radius.circular(pill));
+  static const rTile = BorderRadius.all(Radius.circular(tile));
+  static const rTileHero = BorderRadius.all(Radius.circular(tileHero));
+  /// A tall bar's rounded top (8) on a square-ish base (4).
+  static const rBarTop = BorderRadius.vertical(
+      top: Radius.circular(sm), bottom: Radius.circular(4));
+  static const rBarTopThin = BorderRadius.vertical(
+      top: Radius.circular(3), bottom: Radius.circular(2));
 
   /// Every button is a pill.
   static const rButton = rPill;

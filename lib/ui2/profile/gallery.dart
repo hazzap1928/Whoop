@@ -368,6 +368,60 @@ Map<String, Widget> componentCases() => {
       ]),
       'profile_row': ProfileRow('Band battery',
           value: '82%', valueColour: C.recovery, numeric: true, onTap: () {}),
+      // ── EmmaFit sleep and recovery (06-Sleep, 07-RecoveryDetail) ──
+      'emma_card': const EmmaCard(
+          title: 'Sleep quality',
+          trailing: ChartReadout('7h 24m asleep'),
+          child: EmmaTileGrid([
+            EmmaTile('Efficiency', '94%', hint: 'asleep while in bed'),
+            EmmaTile('Consistency', '82', suffix: ' /100'),
+          ])),
+      'emma_hero_ring': const HeroRing(
+          frac: .92, color: C.sleep, value: '92', suffix: '%',
+          caption: 'of your need'),
+      'emma_learning': const LearningNote(
+          title: 'Still learning your normal, Emma',
+          detail: '3 of 7 nights so far. A few more nights needed.',
+          have: 3,
+          need: 7),
+      'emma_night_header': NightStepperHeader(
+          title: 'Sleep',
+          sub: 'Last night · Wed 2 → Thu 3 Dec',
+          day: '2026-12-03',
+          days: const ['2026-12-03', '2026-12-02'],
+          onDay: (_) {}),
+      'emma_round_arrow': const RoundArrow(forward: true, label: 'Next night'),
+      'emma_stage_row': const StageTotalRow(
+          'Deep', '1h 09m–1h 34m', C.stageDeep, .32),
+      'emma_dot_line': const DotLine(
+          C.recovery, 'Efficiency and deep sleep within your usual range'),
+      'emma_range_toggle': RangeToggle(
+          options: const [7, 30], selected: 7, onSelect: (_) {}),
+      'emma_bars': BarRow(
+          values: const [412, 460, null, 425, 398, 451, 444],
+          max: 540,
+          height: 120,
+          band: (410, 465),
+          line: 485,
+          colorOf: (i, _) => i == 6 ? C.sleep : C.sleepBarPast),
+      'emma_dash': const DashSwatch(),
+      'emma_driver': const RecoveryDriverRow(
+          first: true,
+          name: 'HRV',
+          value: '66',
+          unit: 'ms',
+          strip: (lo: 49, hi: 63, min: 35, max: 80, at: 66),
+          usual: 'Your usual: 49–63 ms',
+          effect: 'Above usual · +6.8 pts',
+          effectColor: C.recovery,
+          dotColor: C.recovery),
+      'emma_link_card': LinkCard(
+          icon: LucideIcons.moon,
+          iconColor: C.sleep,
+          title: 'Last night’s sleep',
+          sub: '7h 24m · 92% of your need',
+          onTap: () {}),
+      'emma_band_pill': const BandPill('Good to go', C.bandGood),
       // ── EmmaFit workout (03-StartWorkout-and-Live, 04-WorkoutSummary) ──
       'workout_back': const RoundBackButton(),
       'workout_tiles': const WorkoutTileGrid([

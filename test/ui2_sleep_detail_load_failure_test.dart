@@ -122,14 +122,14 @@ void main() {
       expect(find.text('No night to show'), findsOneWidget);
 
       repo.failures = 1;
-      t.widget<DayNav>(find.byType(DayNav)).onDay('2026-05-19');
+      t.widget<NightStepperHeader>(find.byType(NightStepperHeader)).onDay('2026-05-19');
       await t.pump();
       await _settle(t);
 
       expect(find.textContaining('could not be read'), findsOneWidget);
       expect(find.text('No night to show'), findsNothing);
       // The stepper stays so the day can be walked off.
-      expect(find.byType(DayNav), findsOneWidget);
+      expect(find.byType(NightStepperHeader), findsOneWidget);
     }, timeout: const Timeout(Duration(seconds: 60)));
 
     testWidgets(
@@ -142,16 +142,16 @@ void main() {
           repo,
           const SleepDetail(
               day: '2026-05-19', todayFooter: [Text('TONIGHT PLAN')]));
-      expect(t.widget<DayNav>(find.byType(DayNav)).day, '2026-05-19');
+      expect(t.widget<NightStepperHeader>(find.byType(NightStepperHeader)).day, '2026-05-19');
       expect(find.text('TONIGHT PLAN'), findsNothing);
 
       repo.failures = 1;
-      t.widget<DayNav>(find.byType(DayNav)).onDay('2026-05-22');
+      t.widget<NightStepperHeader>(find.byType(NightStepperHeader)).onDay('2026-05-22');
       await t.pump();
       await _settle(t);
 
       expect(find.textContaining('could not be read'), findsOneWidget);
-      expect(t.widget<DayNav>(find.byType(DayNav)).day, '2026-05-22');
+      expect(t.widget<NightStepperHeader>(find.byType(NightStepperHeader)).day, '2026-05-22');
       expect(find.text('TONIGHT PLAN'), findsNothing);
 
       // Hold the retry's read so the frame during it can be inspected.
@@ -168,7 +168,7 @@ void main() {
       await _pump(t, repo, const SleepDetail(day: '2026-05-19'));
 
       repo.failures = 1;
-      t.widget<DayNav>(find.byType(DayNav)).onDay('2026-05-20');
+      t.widget<NightStepperHeader>(find.byType(NightStepperHeader)).onDay('2026-05-20');
       await t.pump();
       await _settle(t);
       expect(find.textContaining('could not be read'), findsOneWidget);
@@ -178,8 +178,8 @@ void main() {
       await t.pump();
       await _settle(t);
       expect(find.textContaining('could not be read'), findsOneWidget);
-      expect(find.byType(DayNav), findsOneWidget);
-      expect(t.widget<DayNav>(find.byType(DayNav)).day, '2026-05-20');
+      expect(find.byType(NightStepperHeader), findsOneWidget);
+      expect(t.widget<NightStepperHeader>(find.byType(NightStepperHeader)).day, '2026-05-20');
     }, timeout: const Timeout(Duration(seconds: 60)));
   });
 

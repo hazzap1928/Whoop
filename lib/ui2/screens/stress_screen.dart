@@ -22,6 +22,7 @@ import '../../data/day_label.dart';
 import '../../data/local_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/clock_format.dart' show formatClockOf;
+import '../skeleton/guide_plot.dart' show GuidePlot;
 import '../ui2.dart';
 import 'home_screen.dart' show ChartPoint, denseDays, go, pointsOf, repoOf;
 import 'metric_detail.dart' show MetricDetail, detailScaffold;
@@ -686,7 +687,9 @@ class _DaysToggle extends StatelessWidget {
 /// Nightly scores on a 0–100 axis over her shaded usual range. One dot colour:
 /// the level colours belong to the pipeline's own level word, which the stored
 /// series does not carry per night. Missing nights are breaks, not joins.
-class _NightsPainter extends CustomPainter {
+class _NightsPainter extends CustomPainter implements GuidePlot {
+  @override
+  Color get guideLineColor => line;
   final List<double?> vals;
   final UsualRange? band;
   final int? sel;
@@ -945,7 +948,9 @@ class _DayCardState extends State<_DayCard> {
   }
 }
 
-class _DayPainter extends CustomPainter {
+class _DayPainter extends CustomPainter implements GuidePlot {
+  @override
+  Color get guideLineColor => color;
   final List<ChartPoint> pts;
   final double lo, hi;
   final Color color, grid, bandFill, refColor;

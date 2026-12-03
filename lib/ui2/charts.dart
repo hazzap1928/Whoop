@@ -822,10 +822,10 @@ class Hypnogram extends CustomPainter implements GuidePlot {
   Hypnogram(this.stages, this.p, {this.t = 1});
 
   static const pigment = <SleepStage, Color>{
-    SleepStage.awake: C.orange,
-    SleepStage.rem: C.teal,
-    SleepStage.light: C.sky,
-    SleepStage.deep: C.blue,
+    SleepStage.awake: C.stageAwake,
+    SleepStage.rem: C.stageRem,
+    SleepStage.light: C.stageLight,
+    SleepStage.deep: C.stageDeep,
   };
 
   /// Contrast each lane is drawn at against the worst surface it can sit on,

@@ -8,8 +8,10 @@ import '../../l10n/presentation_text.dart';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
 import 'package:openstrap_analytics/onehz.dart' show readinessCompositeMinBaseline;
 
+import '../../compute/findings.dart' show kReadinessEasyBelow, kReadinessGoodFrom;
 import '../../compute/onehz_pipeline.dart'
     show readinessInputShortfallNote, readinessUnstableBaselineNote;
 import '../../data/day_label.dart';
@@ -18,11 +20,16 @@ import '../../data/local_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/metric.dart';
 import '../../models/payloads.dart' show todayHeadlineOf;
+import '../../state/app_state.dart';
+import '../activity/emma_widgets.dart' show RoundBackButton;
 import '../ui2.dart';
 import 'driver_breakdown.dart' show driverAbsenceCard;
+import 'emma_detail.dart';
 import 'home_screen.dart';
 import 'investigate.dart';
 import 'metric_detail.dart';
+import 'sleep_detail.dart' show SleepDetail;
+import 'today_cards.dart' show TodayCopy, TodayVitals;
 
 class ReadinessData {
   final Metric readiness;
@@ -73,6 +80,19 @@ class ReadinessData {
   /// [loadForDay].
   final String? day;
 
+  /// Last night's HRV, resting heart rate, breathing rate and skin
+  /// temperature against her usual ranges: the same readings and baselines
+  /// the Health monitor sheet shows (today only).
+  final TodayVitals vitals;
+
+  /// Last night's time asleep and her learned need, for the link to the
+  /// Sleep tab (today only).
+  final Metric sleepMin;
+  final num? needMin;
+
+  /// Her name from the profile, or null.
+  final String? name;
+
   const ReadinessData({
     this.day,
     this.head = const {},
@@ -84,7 +104,29 @@ class ReadinessData {
     this.anchor,
     this.absentDiag,
     this.insightsStale,
+    this.vitals = TodayVitals.empty,
+    this.sleepMin = Metric.empty,
+    this.needMin,
+    this.name,
   });
+
+  /// The most nights any input has towards its usual, from the absence
+  /// diagnostic: how far the first fortnight has got. Null when there is no
+  /// diagnostic or every input already has its nights.
+  int? get learningNights {
+    final diag = absentDiag;
+    if (diag == null) return null;
+    var most = 0;
+    var short = false;
+    for (final k in const ['hrv', 'rhr', 'resp', 'temp']) {
+      final e = diag[k];
+      if (e is! Map) continue;
+      final n = (e['baseline_n'] as num?)?.toInt() ?? 0;
+      if (n > most) most = n;
+      if (n < readinessCompositeMinBaseline) short = true;
+    }
+    return short ? most : null;
+  }
 
   /// A past day, as Home's day switcher shows it: the stored score for
   /// [date] and that day's own absence diagnostic. No breakdown — the
@@ -114,6 +156,26 @@ class ReadinessData {
 
     final daily = today['daily'];
     final gb = cd['readiness_glassbox'];
+    final todayDay = (today['status'] as Map?)?['today_day']?.toString();
+
+    // The readings behind the inputs, the same way Home's Health monitor
+    // reads them. Extras: a failed read leaves the rows out, never the score.
+    var vitals = TodayVitals.empty;
+    try {
+      Map<String, dynamic>? heart;
+      if (todayDay != null) heart = await repo.getDayHeart(todayDay);
+      final rhr = overnightMetric(
+          today, daily is Map ? daily['resting_hr'] : null);
+      vitals = await TodayVitals.load(repo, today, rhr, null, heart);
+    } catch (_) {}
+    final sleep = today['sleep'];
+    final coach = cd['sleep_coach'];
+    final needSec =
+        envValue(coach is Map ? coach['need'] : null)?['need_sec'] as num?;
+    String? name;
+    try {
+      name = (await repo.getProfile())['name']?.toString().trim();
+    } catch (_) {}
     final v = envValue(gb) ?? const <String, dynamic>{};
     final bd = v['breakdown'];
 
@@ -143,6 +205,11 @@ class ReadinessData {
       heldOverNight: heldOverNightOf(today),
       series: denseDays(pointsOf(chart), 90),
       anchor: DateTime.now(),
+      vitals: vitals,
+      sleepMin: overnightMetric(
+          today, sleep is Map ? sleep['duration_min'] : null),
+      needMin: needSec == null ? null : needSec / 60,
+      name: name == null || name.isEmpty ? null : name,
       // Only read when there is nothing to explain away — a scored day has no
       // diag in its bundle anyway, and this is one more day_result decode.
       //
@@ -176,6 +243,9 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
 
   /// The history slot under the finger, or null.
   int? _pick;
+
+  /// The trend's range: 7 or 30 days, whichever has enough history.
+  int _range = 7;
 
   @override
   void initState() {
@@ -212,326 +282,516 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
     final d = _d ?? const ReadinessData();
     final v = d.readiness.value;
     final band = readinessBand(v, l);
+    final today = d.day == null;
 
-    // No date in the nav bar. It named the held-over night, and the headline
-    // can no longer BE that night — a date up here now would be labelling
-    // today's number with somebody else's day.
-    // A day the person stepped back to IS named: the number below is that
-    // day's, not a held-over stand-in for today.
-    return detailScaffold(c, l?.readinessDetailTitle ?? 'Recovery',
-        sub: d.day == null ? '' : prettyDay(d.day, l), [
+    final body = <Widget>[
+      _header(c, p, d),
+      const SizedBox(height: S.x4),
       if (_loading && _d == null) ...[
         const SizedBox(height: S.x8),
         const Center(child: CircularProgressIndicator()),
       ] else ...[
-        if (v == null) ...[
-          // No `why:`. The pipeline records why readiness abstained on every
-          // day it does, and the "What was missing" section directly below
-          // shows the same record in more detail. `why:` below reuses the
-          // EXACT SAME computed reason as that section (readinessInputShortfallNote
-          // off d.absentDiag) rather than a second, independently-guessed one
-          // — the two must never be able to disagree, only one be shorter.
-          // readinessUnstableBaselineNote covers the OTHER absence shape
-          // (PR #510): a z-cap withhold has no baseline shortfall to report
-          // (every input already cleared its floor), so the first function
-          // alone fell straight to the generic fallback for it.
-          Builder(builder: (c) {
-            final diagReason = readinessInputShortfallNote(d.absentDiag) ??
-                readinessUnstableBaselineNote(
-                    d.absentDiag?['note']?.toString());
-            // StatusCard.forMetric prefers a prose note already ON the
-            // metric (`told`, via whyFromNote) over `why:` — deliberately,
-            // for screen-authored text like the held-over "nothing synced
-            // yet" sentence [overnightMetric] attaches. When that wins, the
-            // diagnostic reason above never reaches the banner at all
-            // (PR #510 follow-up) — _absence below shows it in that one
-            // case so it is not lost from the screen entirely, without
-            // reintroducing the general "says it twice" duplication fixed
-            // earlier in this same PR. Mirrors forMetric's precedence
-            // exactly: a need_baseline note is rendered as the fix, not
-            // `told`, so `why:` still wins there; a `gap` replaces `why:`.
-            final note = d.readiness.note;
-            final bannerShowsDiag = d.heldOverNight == null &&
-                (needMessageFromNote(note) != null ||
-                    whyFromNote(note) == null);
-            return Column(children: [
-              StatusCard.forMetric(
-                      l?.readinessDetailNotScoredTitle ??
-                          'Recovery is not scored',
-                      d.readiness,
-                      why: diagReason ?? '',
-                      // Where the data stops, appended to whatever the
-                      // pipeline said. Not a substitute for the reason and
-                      // not a reading — "the last one was Saturday" is a
-                      // fact about coverage.
-                      gap: d.heldOverNight == null
-                          ? null
-                          : (l?.readinessDetailLastNightScored(
-                                  prettyDay(d.heldOverNight, l)) ??
-                              'The last night scored was '
-                                  '${prettyDay(d.heldOverNight, l)}.')) ??
-                  const SizedBox.shrink(),
-              if (d.absentDiag != null)
-                Section(
-                    l?.readinessDetailWhatWasMissing ?? 'What was missing',
-                    _absence(
-                      c,
-                      p,
-                      d.absentDiag!,
-                      fallbackReason:
-                          bannerShowsDiag ? null : diagReason,
-                    )),
-            ]);
-          }),
-        ] else
-          Surface(
-            child: Column(children: [
-              SizedBox(
-                width: 150,
-                height: 150,
-                child: Stack(alignment: Alignment.center, children: [
-                  CustomPaint(
-                    size: const Size(150, 150),
-                    painter: Ring(d.readiness.normalized(100),
-                        d.provisional ? p.ink3 : p.on(band.color),
-                        p.track,
-                        stroke: 14, t: animate(c, 1)),
-                  ),
-                  // The ring is a fixed 150 pt; at large text the score and
-                  // its band label were 260 pt taller than its inside and ran
-                  // out of it. They scale down to the ring's inner width
-                  // instead (stroke 14 each side, plus breathing room).
-                  Padding(
-                    padding: const EdgeInsets.all(22),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('${v.round()}',
-                            style: F.n48.copyWith(
-                                color: d.provisional ? p.ink3 : p.ink)),
-                        Text(band.label,
-                            style: F.cap.copyWith(color: p.ink3)),
-                      ]),
-                    ),
-                  ),
-                ]),
-              ),
-              if (recoveryStateLine(d.head, l) case final note?) ...[
-                const SizedBox(height: S.x2),
-                Text(note, style: F.cap.copyWith(color: p.ink3)),
-              ],
-            ]),
-          ),
+        _hero(c, p, d, v, band),
 
-        if (d.breakdown.isNotEmpty) ...[
-          Section(l?.readinessDetailWhatWentIntoIt ?? 'What went into it',
-              _breakdown(c, p, d)),
-          // Only when the headline above is absent: the footer's "parallel
-          // view, not slices of the number above" caveat is true either way,
-          // but it sits BELOW four rows of real-looking numbers and is easy
-          // to skim past — exactly the gap this file's own header comment
-          // warns about ("presenting the second as if it decomposed the
-          // first would be a small lie that is very hard to catch"). When
-          // there is no score to misread this against, say so up front too.
-          if (v == null) ...[
-            const SizedBox(height: S.x2),
-            Text(
-              l?.readinessDetailBreakdownNoScoreNote ??
-                  'A looser view of the same four inputs. They don’t add up to today’s score, which is missing for the reason above.',
-              style: F.cap.copyWith(color: p.ink3, height: 1.5),
-            ),
-          ],
+        // Not scored, and not because she is new: the pipeline's own reason
+        // and the per-input record, exactly as before.
+        if (v == null && _learning(d) == null) ...[
+          const SizedBox(height: S.x3),
+          _absentReason(c, p, d),
+        ] else if (v == null && d.absentDiag != null)
+          // Still learning: the friendly note above carries the reason; the
+          // per-input record stays, as the pipeline's own account.
+          Section(l?.readinessDetailWhatWasMissing ?? 'What was missing',
+              _absence(c, p, d.absentDiag!)),
+
+        // ── What drove it: today's four inputs ──
+        // The rollup was withheld: why the points are missing.
+        if (today && v != null && d.breakdown.isEmpty && d.insightsStale != null) ...[
           const SizedBox(height: S.x4),
-          Surface(
-            elevation: 0,
-            color: p.card2,
-            child: Row(children: [
-              Expanded(
-                child: Text(
-                  l?.readinessDetailInputsFooter(
-                          d.inputsUsed, d.breakdown.length) ??
-                      '${d.inputsUsed}/${d.breakdown.length} inputs. Each one is '
-                          'ranked against your own history — a parallel view of the '
-                          'same inputs, not slices of the number above.',
-                  style: F.cap.copyWith(color: p.ink3, height: 1.5),
-                ),
-              ),
-            ]),
+          driverAbsenceCard(c, stale: d.insightsStale, onSync: syncOf(c)),
+        ],
+        if (today && (d.vitals.rows.isNotEmpty || d.breakdown.isNotEmpty)) ...[
+          const SizedBox(height: S.x4),
+          _drivers(c, p, d),
+        ] else if (today && v != null && d.breakdown.isEmpty && d.insightsStale == null) ...[
+          const SizedBox(height: S.x4),
+          StatusCard(
+            l?.readinessDetailNoBreakdownTitle ?? 'No breakdown yet',
+            l?.readinessDetailNoBreakdownBody ??
+                'Ranking each input against your own history takes '
+                    'about two weeks of nights.',
+            icon: LucideIcons.listTree,
           ),
-        ] else if (v != null && d.day == null)
-          Section(
-            l?.readinessDetailWhatWentIntoIt ?? 'What went into it',
-            d.insightsStale != null
-                ? driverAbsenceCard(c,
-                    stale: d.insightsStale, onSync: syncOf(c))
-                : StatusCard(
-                    l?.readinessDetailNoBreakdownTitle ?? 'No breakdown yet',
-                    l?.readinessDetailNoBreakdownBody ??
-                        'Ranking each input against your own history takes '
-                            'about two weeks of nights.',
-                    icon: LucideIcons.listTree,
-                  ),
-          ),
+        ],
 
-        // The header used to say "Last 90 days" over a chart of five points.
-        // It says what is drawn.
-        Section(
-          _historyTitle(c, d),
-          !d.series.any((v) => v != null)
-              ? StatusCard(
-                  l?.readinessDetailNoHistoryTitle ?? 'No recovery history',
-                  l?.readinessDetailNoHistoryBody ?? '0 days scored.',
-                  fix: l?.readinessDetailWearOvernight ?? 'Wear your device overnight',
-                  icon: LucideIcons.chartLine,
-                )
-              : Surface(child: _history(c, d)),
-        ),
+        // ── Sleep is not an input: a door to the Sleep tab ──
+        if (today) ...[
+          const SizedBox(height: S.x4),
+          _sleepLink(c, d),
+        ],
+
+        // ── Trend ──
+        const SizedBox(height: S.x4),
+        _trend(c, p, d),
+
         const SizedBox(height: S.x5),
-        // A past day opened from Home has to carry its day into Nerd stats;
-        // without it Investigate falls back to the newest derived day and its
-        // inputs stop matching the score above. d.day is null for today.
+        // A past day opened from Home carries its day into Nerd stats.
         investigateRow(c, () => go(c, Investigate('readiness', day: d.day))),
       ],
+    ];
+
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x3, S.x4 + 2, S.x8),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
+        ),
+      ),
+    );
+  }
+
+  /// How many nights the first fortnight has got to, while recovery is not
+  /// scored because it is still learning her usual: the per-input record, or
+  /// 0 when nothing has ever scored and there is no record yet. Null once
+  /// that is not the reason.
+  int? _learning(ReadinessData d) => d.heldOverNight != null
+      ? null
+      : d.learningNights ??
+          (d.absentDiag == null && d.series.every((x) => x == null) ? 0 : null);
+
+  /// Back (to Today), "Recovery" and the day, no tab bar (07-RecoveryDetail).
+  Widget _header(BuildContext c, P p, ReadinessData d) {
+    final l = AppLocalizations.of(c);
+    final day = d.day ?? todayLabel();
+    return Row(children: [
+      const RoundBackButton(),
+      Expanded(
+        child: Column(children: [
+          Semantics(
+            header: true,
+            child: Text(l?.readinessDetailTitle ?? 'Recovery',
+                style: F.body.copyWith(
+                    color: p.ink, fontWeight: FontWeight.w700)),
+          ),
+          Text(prettyDay(day, l), style: F.hint.copyWith(color: p.ink2)),
+        ]),
+      ),
+      const SizedBox(width: S.tap),
     ]);
   }
 
-  /// The last 90 CALENDAR days, trimmed to start at the first day that
-  /// actually has a score — so the x labels span real dates and the empty run
-  /// before the first sync is not drawn as ninety missing days.
-  List<double?> _window(ReadinessData d) {
+  /// The mint ring with the score, the band pill and one line. Not scored in
+  /// her first fortnight: the ring's track and the friendly learning note.
+  Widget _hero(BuildContext c, P p, ReadinessData d, num? v,
+      ({String label, Color color, int tier}) band) {
+    final l = AppLocalizations.of(c);
+    final learning = v == null ? _learning(d) : null;
+    final line = v == null ? '' : TodayCopy.recoveryLine(band.tier);
+    return GuideBox(
+      card: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(S.x5, S.x6, S.x5, S.x6),
+        decoration: const BoxDecoration(
+            gradient: C.recoveryHeroGradient, borderRadius: R.rXxl),
+        child: Column(children: [
+          HeroRing(
+            frac: v == null ? null : d.readiness.normalized(100),
+            color: band.color,
+            muted: d.provisional,
+            value: v == null
+                ? (learning != null
+                    ? 'Learning'
+                    : (l?.homeReadinessNotScored ?? 'Not scored'))
+                : '${v.round()}',
+            suffix: '%',
+            caption: l?.readinessDetailTitle ?? 'Recovery',
+          ),
+          if (v != null) ...[
+            const SizedBox(height: S.x3 + 2),
+            BandPill(band.label, d.provisional ? p.ink3 : band.color),
+          ],
+          if (recoveryStateLine(d.head, l) case final note?) ...[
+            const SizedBox(height: S.x2),
+            Text(note,
+                textAlign: TextAlign.center,
+                style: F.cap.copyWith(color: p.ink3)),
+          ],
+          if (line.isNotEmpty) ...[
+            const SizedBox(height: S.x3 + 2),
+            Text(line,
+                textAlign: TextAlign.center,
+                style: F.copy.copyWith(color: C.heroBody)),
+          ],
+          if (learning != null) ...[
+            const SizedBox(height: S.x4),
+            LearningNote(
+              title: SleepCopy.learning(d.name),
+              detail: learning == 0
+                  ? 'Recovery appears once EmmaFit knows your usual HRV, '
+                      'resting heart rate and breathing, which takes about '
+                      'two weeks of nights. Wear your band tonight to start.'
+                  : [
+                      'Night $learning of $readinessCompositeMinBaseline.',
+                      // The pipeline's own reason, said once, here.
+                      if (needMessageFromNote(d.readiness.note) ??
+                              readinessInputShortfallNote(d.absentDiag)
+                          case final why?)
+                        why.endsWith('.') ? why : '$why.',
+                      'Recovery appears once EmmaFit knows your usual HRV, '
+                          'resting heart rate and breathing.',
+                    ].join(' '),
+              have: learning,
+              need: readinessCompositeMinBaseline,
+              color: C.recovery,
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  /// The pipeline's reason for a missing score, and what was missing.
+  Widget _absentReason(BuildContext c, P p, ReadinessData d) {
+    final l = AppLocalizations.of(c);
+    final diagReason = readinessInputShortfallNote(d.absentDiag) ??
+        readinessUnstableBaselineNote(d.absentDiag?['note']?.toString());
+    final note = d.readiness.note;
+    final bannerShowsDiag = d.heldOverNight == null &&
+        (needMessageFromNote(note) != null || whyFromNote(note) == null);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      StatusCard.forMetric(
+              l?.readinessDetailNotScoredTitle ?? 'Recovery is not scored',
+              d.readiness,
+              why: diagReason ?? '',
+              gap: d.heldOverNight == null
+                  ? null
+                  : (l?.readinessDetailLastNightScored(
+                          prettyDay(d.heldOverNight, l)) ??
+                      'The last night scored was '
+                          '${prettyDay(d.heldOverNight, l)}.')) ??
+          const SizedBox.shrink(),
+      if (d.absentDiag != null)
+        Section(
+            l?.readinessDetailWhatWasMissing ?? 'What was missing',
+            _absence(c, p, d.absentDiag!,
+                fallbackReason: bannerShowsDiag ? null : diagReason)),
+    ]);
+  }
+
+  /// "What drove it": the four real inputs, last night against her usual,
+  /// with the points each moved its ranking. Sleep is not one of them.
+  Widget _drivers(BuildContext c, P p, ReadinessData d) {
+    final l = AppLocalizations.of(c);
+    // Vital key → the breakdown's own short name.
+    const order = {
+      'hrv': 'hrv',
+      'resting_hr': 'rhr',
+      'resp_rate': 'resp',
+      'skin_temp': 'temp',
+    };
+    // Higher is better for HRV, lower for resting heart rate; breathing and
+    // skin temperature have no better side.
+    const better = {'hrv': true, 'resting_hr': false};
+    final byKey = {for (final r in d.vitals.rows) r.key: r};
+    final ranked = <String, Map<String, dynamic>>{
+      for (final b in d.breakdown) b['label'].toString(): b,
+    };
+    final rows = <Widget>[];
+    var anyBand = false;
+    for (final e in order.entries) {
+      final r = byKey[e.key];
+      final b = ranked[e.value];
+      if (r == null && b == null) continue;
+      final band = r?.band;
+      if (band != null) anyBand = true;
+      final side = r?.side;
+      final used = b?['used'] == true;
+      final num? pts = used ? (b?['weighted_contribution'] as num?) : null;
+      final good = better[e.key];
+      // Last night against her usual: the reading's own side when there is
+      // one, else the ranking's (inside or past its smallest real change).
+      final sideWord = switch (side) {
+        Side.inside => 'Within usual',
+        Side.above => 'Above usual',
+        Side.below => 'Below usual',
+        null => used
+            ? (b?['past_mdc'] == true ? 'Outside usual' : 'Within usual')
+            : r != null && r.measured
+                ? TodayCopy.stillLearning
+                : TodayCopy.notMeasuredShort,
+      };
+      final ptsText = pts == null
+          ? ''
+          : ' · ${pts >= 0 ? '+' : '−'}${pts.abs().toStringAsFixed(1)} pts';
+      final goodNews = side == null || side == Side.inside
+          ? null
+          : good == null
+              ? false
+              : (side == Side.above) == good;
+      final dot = side == Side.inside
+          ? p.ink
+          : (pts != null ? pts >= 0 : (goodNews ?? false))
+              ? C.recovery
+              : C.stressHigh;
+      final effColor = pts != null
+          ? (pts >= 1
+              ? C.recovery
+              : pts <= -1
+                  ? C.stressHigh
+                  : p.ink2)
+          : goodNews == null
+              ? p.ink2
+              : goodNews
+                  ? C.recovery
+                  : C.stressHigh;
+      ({double lo, double hi, double min, double max, double at})? strip;
+      final raw = r?.raw;
+      if (band != null && raw != null) {
+        final w = (band.hi - band.lo).abs();
+        final pad = w <= 0 ? 1.0 : w * .9;
+        var lo = band.lo - pad, hi = band.hi + pad;
+        if (raw < lo) lo = raw - pad * .2;
+        if (raw > hi) hi = raw + pad * .2;
+        strip = (lo: band.lo, hi: band.hi, min: lo, max: hi, at: raw);
+      }
+      final usual = [
+        if (band != null)
+          r!.usualText ?? TodayCopy.yourUsual(r.withUnit(r.rangeText!))
+        else
+          TodayCopy.yourUsual('still learning ($kUsualMinDays nights needed)'),
+        // PE-1: the HRV ranked here was the wearable's own readings.
+        if (b?['source'] == 'device_rmssd')
+          l?.readinessDetailFromDeviceReadings ??
+              "from your device's own readings",
+      ].join(' · ');
+      final measured = r != null && r.measured;
+      rows.add(RecoveryDriverRow(
+        first: rows.isEmpty,
+        name: driverLabel(e.value, l),
+        value: r?.valueText ?? TodayCopy.notMeasuredShort,
+        unit: measured && r.words == null ? r.unit : null,
+        strip: strip,
+        usual: usual,
+        effect: '$sideWord$ptsText',
+        effectColor: effColor,
+        dotColor: dot,
+      ));
+    }
+    return EmmaCard(
+      title: 'What drove it',
+      trailing: Text('vs your usual · last night',
+          textAlign: TextAlign.right,
+          style: F.hint.copyWith(color: p.ink3)),
+      gap: S.x1,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (!anyBand && d.breakdown.isEmpty) ...[
+          const SizedBox(height: S.x2),
+          LearningNote(
+            title: SleepCopy.learning(d.name),
+            detail: 'Your usual ranges appear after $kUsualMinDays nights. '
+                'Until then these are last night’s readings.',
+            color: C.recovery,
+          ),
+          const SizedBox(height: S.x1),
+        ],
+        ...rows,
+        const SizedBox(height: S.x1),
+        Text(
+          'Recovery weighs HRV most, then resting heart rate, breathing rate '
+          'and skin temperature. Points show how far each input moved its '
+          'ranking against your own history: a parallel view of the same '
+          'inputs, so they don’t add up exactly to your score.',
+          style: F.hint.copyWith(color: p.ink3, height: 1.45),
+        ),
+      ]),
+    );
+  }
+
+  /// "Last night's sleep … → Sleep tab". Sleep is not a recovery input, so
+  /// it is a door, not a driver.
+  Widget _sleepLink(BuildContext c, ReadinessData d) {
+    final asleep = d.sleepMin.value;
+    final String sub;
+    if (asleep == null) {
+      sub = 'No night scored yet';
+    } else {
+      final m = sleepRingModel(durationMin: asleep, needMin: d.needMin);
+      sub = '${hm(asleep)} · ${m.pct}% '
+          '${m.targetIsDefault ? SleepCopy.ofDefault : SleepCopy.ofYourNeed}';
+    }
+    return LinkCard(
+      icon: LucideIcons.moon,
+      iconColor: C.sleep,
+      title: 'Last night’s sleep',
+      sub: sub,
+      onTap: () => _openSleepTab(c),
+    );
+  }
+
+  /// Back to the shell and over to the Sleep tab (the shell's own nav
+  /// request), or the Sleep screen pushed when there is no shell (tests).
+  void _openSleepTab(BuildContext c) {
+    AppState? app;
+    try {
+      app = c.read<AppState>();
+    } catch (_) {}
+    if (app == null) {
+      go(c, const SleepDetail());
+      return;
+    }
+    Navigator.of(c).popUntil((r) => r.isFirst);
+    app.navRequest.value = 1;
+  }
+
+  /// Recovery trend: 7 / 30 days, bars in their band's colour over the Steady
+  /// band; drag to read a day. A view is offered once there are that many
+  /// days since her first score; before 7, the learning note.
+  Widget _trend(BuildContext c, P p, ReadinessData d) {
+    final l = AppLocalizations.of(c);
     final first = d.series.indexWhere((v) => v != null);
-    return first <= 0 ? d.series : d.series.sublist(first);
-  }
-
-  String _historyTitle(BuildContext c, ReadinessData d) {
-    final l = AppLocalizations.of(c);
-    final n = d.series.any((v) => v != null) ? _window(d).length : 0;
-    return n == 0
-        ? (l?.readinessDetailHistoryTitle ?? 'History')
-        : (l?.readinessDetailLastNDays(n) ??
-            'Last $n day${n == 1 ? '' : 's'}');
-  }
-
-  /// One bar a day, each in its own band's colour, the same colour the ring
-  /// uses for that score. It used to be one green line, so a "Rest today"
-  /// morning was red on the ring and green on its own history two cards down.
-  Widget _history(BuildContext c, ReadinessData d) {
-    final win = _window(d);
-    // Readiness is a 0–100 score and the axis says so — auto-scaling turned a
-    // 71-to-76 week into a chart that looked like a collapse and a recovery.
-    const axis = AxisSpec(min: 0, max: 100, ticks: 3, format: axisInt);
-    final p = P.of(c);
-    final l = AppLocalizations.of(c);
-    final scored = [for (final v in win) ?v];
-    // "Steady" is the usual band; abstains under two weeks of scored days.
-    final band = usualRangeFor('readiness', scored, null);
-    final pick = _pick == null || _pick! >= win.length ? null : _pick;
-    // The day the series was built for, never the day it is drawn.
-    final n = d.anchor ?? DateTime.now();
-    final behindToday = calendarDaysBetween(n, DateTime.now());
-    String dayOf(int i) => prettyDay(
-        dayLabelOf(DateTime(n.year, n.month, n.day - (win.length - 1 - i))), l);
+    final span = first < 0 ? 0 : d.series.length - first;
+    final scored = d.series.whereType<double>().length;
+    final options = [for (final n in const [7, 30]) if (span >= n) n];
+    if (options.isEmpty) {
+      return EmmaCard(
+        title: 'Recovery trend',
+        child: LearningNote(
+          title: SleepCopy.learning(d.name),
+          detail: scored == 0
+              ? 'Your first recovery score starts the trend. A week of '
+                  'scores makes the 7-day view.'
+              : SleepCopy.daysSoFar(span, 7),
+          have: span,
+          need: 7,
+          color: C.recovery,
+        ),
+      );
+    }
+    final n = options.contains(_range) ? _range : options.first;
+    final win = d.series.sublist(d.series.length - n);
+    final pick = _pick == null || _pick! >= n ? null : _pick;
+    final anchor = d.anchor ?? DateTime.now();
+    final behind = calendarDaysBetween(anchor, DateTime.now());
+    String dayAt(int i) => dayLabelOf(
+        DateTime(anchor.year, anchor.month, anchor.day - (n - 1 - i)));
     String says(int i) {
       final v = win[i];
+      final day = shortDay(dayAt(i), l);
       if (v == null) {
-        return '${dayOf(i)} · ${l?.metricDetailNoRecordLabel ?? 'No record'}';
+        return '$day · ${l?.metricDetailNoRecordLabel ?? 'No record'}';
       }
-      return '${dayOf(i)} · ${v.round()} · ${readinessBand(v, l).label}';
+      return '$day · ${v.round()}% · ${readinessBand(v, l).label}';
     }
 
-    // A bar owns its whole column, so the finger picks the column it is in.
-    int slot(double v) => (v * win.length).floor().clamp(0, win.length - 1);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ChartFrame(
-        title: l?.readinessDetailTitle ?? 'Recovery',
-        unit: l?.readinessDetailUnit ?? '/100',
-        height: 120,
-        yAxis: axis,
-        band: band,
-        // Slot 0 is `length - 1` days behind today, not `length` — the last
-        // slot IS today. MetricDetail draws the same `recovery` series and
-        // already counts it this way; the two screens dated one chart
-        // differently.
-        xLabels: [
-          l?.readinessDetailDaysAgo(win.length - 1 + behindToday) ??
-              '${win.length - 1 + behindToday} day'
-                  '${win.length - 1 + behindToday == 1 ? '' : 's'} ago',
-          behindToday <= 0
-              ? (l?.readinessDetailToday ?? 'Today')
-              : dayOf(win.length - 1),
-        ],
-        series: win,
-        legend: [
-          // Steady is green on the ring too, so the green key names both:
-          // a 45 inside the band is not "Good to go".
-          (
-            '${l?.homeReadinessGoodToGo ?? 'Good to go'} / '
-                '${l?.homeReadinessSteady ?? 'Steady'}',
-            p.on(C.green)
-          ),
-          (l?.homeReadinessTakeItEasy ?? 'Take it easy', p.on(C.orange)),
-          (l?.homeReadinessRestToday ?? 'Rest today', p.on(C.red)),
-        ],
-        footnote: band == null ? usualNeedsDaysText(l, scored.length) : null,
-        child: win.length < 2
-            ? CustomPaint(
-                size: Size.infinite,
-                painter: Bars(win, p.on(C.green),
-                    t: animate(c, 1),
-                    axis: axis,
-                    colorOf: (v) => p.on(readinessBand(v, l).color)),
-              )
-            : Scrubber(
-                value: pick == null ? null : (pick + .5) / win.length,
-                step: 1 / win.length,
-                label: l?.readinessDetailTitle ?? 'Recovery',
-                describe: (v) => says(slot(v)),
-                onChanged: (v) => setState(() => _pick = slot(v)),
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: Bars(win, p.on(C.green),
-                      highlight: pick ?? -1,
-                      t: animate(c, 1),
-                      axis: axis,
-                      colorOf: (v) => p.on(readinessBand(v, l).color)),
-                ),
-              ),
-      ),
-      // Always there: the newest scored day at rest, the touched one while a
-      // finger is on the chart. The slider speaks the selection; the panel is
-      // the same reading in print.
-      if (win.length >= 2) ...[
-        const SizedBox(height: S.x3),
-        Builder(builder: (c) {
-          var latest = win.length - 1;
-          while (latest > 0 && win[latest] == null) {
-            latest--;
-          }
-          final i = pick ?? latest;
-          final v = win[i];
-          final band = v == null ? null : readinessBand(v, l);
-          String dayName(int k) {
-            final day =
-                dayLabelOf(DateTime(n.year, n.month, n.day - (win.length - 1 - k)));
-            return dayNavLabel(day, l);
-          }
+    final present = win.whereType<double>().toList();
+    final readout = pick != null
+        ? says(pick)
+        : present.isEmpty
+            ? ''
+            : 'Average ${(present.reduce((a, b) => a + b) / present.length).round()}% '
+                'over ${present.length == n ? '$n days' : '${present.length} scored days'}';
+    int slot(double v) => (v * n).floor().clamp(0, n - 1);
 
-          return ChartPanel(
-            time: pick == null && v == null ? null : dayName(i),
-            timeSpan: [for (var k = 0; k < win.length; k++) dayName(k)],
-            scrubbed: pick != null,
-            color: p.on(C.green),
-            cells: [
-              ChartPanelCell(l?.readinessDetailTitle ?? 'Recovery',
-                  color: band == null ? null : p.on(band.color),
-                  reserveSwatch: true,
-                  value: v == null ? null : '${v.round()} · ${band!.label}',
-                  valueColor: band == null ? null : p.on(band.color)),
-            ],
-          );
-        }),
-      ],
-    ]);
+    return EmmaCard(
+      title: 'Recovery trend',
+      trailing: options.length < 2
+          ? null
+          : Align(
+              alignment: Alignment.centerRight,
+              child: RangeToggle(
+                options: options,
+                selected: n,
+                onSelect: (o) => setState(() => (_range = o, _pick = null)),
+              ),
+            ),
+      gap: S.x2 + 2,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // One line whatever it says, so selecting a day never moves the
+        // bars under the finger. The slider speaks it in full.
+        ExcludeSemantics(
+          excluding: pick != null,
+          child: SizedBox(
+            height: MediaQuery.textScalerOf(c).scale(F.cap.fontSize!) *
+                F.cap.height!,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(readout.isEmpty ? ' ' : readout,
+                  maxLines: 1,
+                  style: F.cap.copyWith(color: pick == null ? p.ink2 : p.ink)),
+            ),
+          ),
+        ),
+        const SizedBox(height: S.x2),
+        Semantics(container: true, child: Scrubber(
+          value: pick == null ? null : (pick + .5) / n,
+          step: 1 / n,
+          label: l?.readinessDetailTitle ?? 'Recovery',
+          describe: (v) => says(slot(v)),
+          onChanged: (v) => setState(() => _pick = slot(v)),
+          onEnd: () => setState(() => _pick = null),
+          child: BarRow(
+            values: win,
+            max: 100,
+            height: S.trendPlot,
+            selected: pick,
+            emphasis: n - 1,
+            gap: n <= 7 ? S.x3 : 3,
+            barRadius: n <= 7 ? R.rBarTop : R.rBarTopThin,
+            band: (kReadinessEasyBelow.toDouble(), kReadinessGoodFrom.toDouble()),
+            bandFill: C.recoveryBand,
+            bandEdge: C.recoveryBandEdge,
+            colorOf: (_, v) => readinessBand(v, l).color,
+          ),
+        )),
+        const SizedBox(height: S.x1),
+        ExcludeSemantics(
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(
+                n <= 7
+                    ? weekdayShortName(DateTime.parse(dayAt(0)).weekday, l)
+                    : '${n - 1 + behind} days ago',
+                style: F.tick.copyWith(color: p.ink3)),
+            Text(
+                behind <= 0
+                    ? (l?.readinessDetailToday ?? 'Today')
+                    : shortDay(dayAt(n - 1), l),
+                style: F.tick.copyWith(color: p.ink3)),
+          ]),
+        ),
+        const SizedBox(height: S.x2),
+        Wrap(spacing: S.x3, runSpacing: S.x1, children: [
+          for (final (label, color) in [
+            (
+              '${l?.homeReadinessGoodToGo ?? 'Good to go'} / '
+                  '${l?.homeReadinessSteady ?? 'Steady'}',
+              C.bandGood
+            ),
+            (l?.homeReadinessTakeItEasy ?? 'Take it easy', C.bandEasy),
+            (l?.homeReadinessRestToday ?? 'Rest today', C.bandRest),
+          ])
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                  width: S.x2,
+                  height: S.x2,
+                  decoration:
+                      BoxDecoration(color: color, shape: BoxShape.circle)),
+              const SizedBox(width: S.x1 + 1),
+              Flexible(
+                  child: Text(label, style: F.hint.copyWith(color: p.ink3))),
+            ]),
+        ]),
+        const SizedBox(height: S.x2),
+        Text(
+            'Shaded band: Steady (${kReadinessEasyBelow.round()}–'
+            '${(kReadinessGoodFrom - 1).round()}%). Drag across the bars to '
+            'read a day.',
+            style: F.hint.copyWith(color: p.ink3)),
+      ]),
+    );
   }
 
   /// The pipeline's own absence diagnostic, one row per input: did last night
@@ -605,102 +865,4 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
       ],
     );
   }
-
-  Widget _breakdown(BuildContext c, P p, ReadinessData d) {
-    final rows = d.breakdown;
-    // THE WEIGHT THAT WAS USED, not the catalog weight. The score is
-    // `wpsum / wsum` over the USABLE inputs only, so the raw .40/.30/.18/.12
-    // are what each input would have carried had everything been present — with
-    // skin temperature missing, HRV's 40% actually carried 45.5%.
-    final wsum = rows
-        .where((r) => r['used'] == true)
-        .fold<double>(0, (a, r) => a + ((r['weight'] as num?)?.toDouble() ?? 0));
-    return Surface(
-      pad: const EdgeInsets.symmetric(horizontal: S.x4),
-      child: Column(children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) Divider(color: p.line, height: 1),
-          _row(c, p, rows[i], wsum),
-        ],
-      ]),
-    );
-  }
-
-  Widget _row(BuildContext c, P p, Map<String, dynamic> r, double wsum) {
-    final l = AppLocalizations.of(c);
-    final key = r['label']?.toString() ?? '';
-    final raw = (r['weight'] as num?)?.toDouble();
-    final contribution = (r['weighted_contribution'] as num?);
-    final used = r['used'] == true;
-    final pastMdc = r['past_mdc'] == true;
-    // No weight, or an input that carried none, means no percentage — `?? 0`
-    // printed a confident "0% weight" for a number nobody reported.
-    final share = !used || raw == null || wsum <= 0 ? null : raw / wsum;
-
-    // The row is a question, so the answer comes first: yes inside the usual
-    // range (the smallest-worthwhile-change gate), no outside it, and which
-    // way it moved the score.
-    final parts = [
-      if (used && !pastMdc)
-        l?.readinessDetailWithinSpread ?? 'yes, within your usual range',
-      if (used && pastMdc)
-        l?.readinessDetailOutsideRange ?? 'no, outside your usual range',
-      if (used && pastMdc && contribution != null)
-        contribution >= 0
-            ? (l?.readinessDetailLiftingScore ?? 'lifting your score')
-            : (l?.readinessDetailLoweringScore ?? 'pulling your score down'),
-      if (share != null)
-        l?.readinessDetailWeightPercent((share * 100).round()) ??
-            '${(share * 100).round()}% weight',
-      if (!used) l?.readinessDetailNotAvailable ?? 'not available',
-      if (used && contribution == null)
-        l?.readinessDetailContributionNotReported ?? 'contribution not reported',
-      // The temperature input is a raw sensor deviation, not a calibrated
-      // temperature. It gets said, every time.
-      if (key == 'temp')
-        l?.readinessDetailRelativeUncalibrated ?? 'relative, uncalibrated',
-      // PE-1: the HRV ranked here was the wearable's own readings.
-      if (r['source'] == 'device_rmssd')
-        l?.readinessDetailFromDeviceReadings ??
-            "from your device's own readings",
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: S.x3),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_ask(key, l), style: F.body.copyWith(color: p.ink)),
-            Text(parts.join(' · '),
-                style: F.over.copyWith(color: p.ink3)),
-          ]),
-        ),
-        // No contribution number means no number — never a bare em-dash. The
-        // sub-line above says which case it is.
-        if (used && contribution != null) ...[
-          const SizedBox(width: S.x3),
-          Text(
-            '${contribution >= 0 ? '+' : '−'}'
-            '${contribution.abs().toStringAsFixed(1)}',
-            style: F.n17.copyWith(
-                color: p.on(contribution >= 0 ? C.green : C.orange)),
-          ),
-        ],
-        ],
-      ),
-    );
-  }
 }
-
-/// A breakdown row as the plain question it answers. An input the map does
-/// not cover keeps its name.
-String _ask(String key, AppLocalizations? l) => switch (key) {
-      'hrv' => l?.readinessDetailAskHrv ?? 'Is your HRV in its usual range?',
-      'rhr' => l?.readinessDetailAskRhr ??
-          'Is your resting heart rate in its usual range?',
-      'resp' => l?.readinessDetailAskResp ??
-          'Is your breathing rate in its usual range?',
-      'temp' => l?.readinessDetailAskTemp ??
-          'Is your skin temperature in its usual range?',
-      _ => driverLabel(key, l),
-    };

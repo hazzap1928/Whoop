@@ -871,9 +871,9 @@ String prettyDay(String? dayId, [AppLocalizations? l]) {
     return (label: l?.homeReadinessSteady ?? 'Steady', color: C.green, tier: 2);
   }
   if (v >= kReadinessRestBelow) {
-    return (label: l?.homeReadinessTakeItEasy ?? 'Take it easy', color: C.orange, tier: 1);
+    return (label: l?.homeReadinessTakeItEasy ?? 'Take it easy', color: C.bandEasy, tier: 1);
   }
-  return (label: l?.homeReadinessRestToday ?? 'Rest today', color: C.red, tier: 0);
+  return (label: l?.homeReadinessRestToday ?? 'Rest today', color: C.bandRest, tier: 0);
 }
 
 /// Glass-box driver keys are the pipeline's own short names.
