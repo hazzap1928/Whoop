@@ -133,6 +133,9 @@ void main() {
     expect(t.widget<WearableCells>(find.byType(WearableCells)).date, isNull);
     expect(_rhr(t), 58);
 
+    // The day switcher is folded behind Today's date.
+    await t.tap(find.byKey(TodayHeader.dateKey));
+    await _settle(t);
     await t.tap(find.bySemanticsLabel('Previous day'));
     await _settle(t);
     expect(t.widget<WearableCells>(find.byType(WearableCells)).date,

@@ -23,6 +23,7 @@ import '../../models/metric.dart';
 import '../../state/app_state.dart';
 import '../../state/clock_format.dart' show formatClockOf;
 import '../activity/catalogue.dart' show Activity, activityByName;
+import '../skeleton/guide_plot.dart' show GuideDecoration;
 import '../ui2.dart';
 import 'home_screen.dart'
     show
@@ -69,6 +70,10 @@ class TodayCopy {
   static const connecting = 'Listening for your band…';
   static const noStressReading = 'No reading last night';
   static const close = 'Close';
+  static const notMeasuredShort = 'Not measured';
+  static const notYet = 'Not yet';
+  static const notRecorded = 'Not recorded';
+  static const noEstimate = 'No estimate';
 
   static String inRange(int n, int of) => '$n of $of in range';
   static String yourUsual(String range) => 'Your usual: $range';
@@ -114,7 +119,7 @@ class VitalReading {
   /// usual range to judge it against.
   Side? get side => raw == null || band == null ? null : band!.side(raw!);
 
-  String get valueText => raw == null ? '—' : fmt(raw!);
+  String get valueText => raw == null ? TodayCopy.notMeasuredShort : fmt(raw!);
   String? get rangeText =>
       band == null ? null : '${fmt(band!.lo)}–${fmt(band!.hi)}';
 }
@@ -143,10 +148,15 @@ class TodayVitals {
 
   static const empty = TodayVitals();
 
-  /// [sleep] is the night's `getDaySleepV2` map (onset/wake), already read by
-  /// the caller; [rhr] is the gated resting rate Home already holds.
-  static Future<TodayVitals> load(LocalRepository repo,
-      Map<String, dynamic> today, Metric rhr, Map<String, dynamic>? sleep,
+  /// [sleep] is the night's `getDaySleepV2` map (onset/wake) and [heart] the
+  /// day's `getDayHeart` map (baselines), both already read by the caller in
+  /// its shared-decode scope; [rhr] is the gated resting rate Home holds.
+  static Future<TodayVitals> load(
+      LocalRepository repo,
+      Map<String, dynamic> today,
+      Metric rhr,
+      Map<String, dynamic>? sleep,
+      Map<String, dynamic>? heart,
       [AppLocalizations? l]) async {
     final own = heldOverNightOf(today) == null;
     final day = (today['status'] as Map?)?['today_day']?.toString();
@@ -159,7 +169,6 @@ class TodayVitals {
       }
     }
 
-    final heart = day == null ? null : await soft(() => repo.getDayHeart(day));
     final baselines = heart?['baselines'] is Map
         ? (heart!['baselines'] as Map).cast<String, dynamic>()
         : null;
@@ -536,8 +545,11 @@ class StressMonitorTile extends StatelessWidget {
       Row(children: [
         _Badge(
             color,
-            Text(value == null ? '—' : '${value.round()}',
-                style: F.n17.copyWith(color: color, fontWeight: FontWeight.w700)),
+            value == null
+                ? Icon(LucideIcons.brain, size: 16, color: color)
+                : Text('${value.round()}',
+                    style: F.n17.copyWith(
+                        color: color, fontWeight: FontWeight.w700)),
             width: 40),
         const SizedBox(width: S.x3 - 2),
         Expanded(
@@ -659,7 +671,10 @@ class _VitalRow extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: S.x3),
-          Text(r.valueText, style: F.n24.copyWith(color: p.ink)),
+          Text(r.valueText,
+              style: r.measured
+                  ? F.n24.copyWith(color: p.ink)
+                  : F.cap.copyWith(color: p.ink3)),
           if (r.measured) ...[
             const SizedBox(width: S.x1),
             Text(r.unit, style: F.cap.copyWith(color: p.ink2)),
@@ -743,11 +758,11 @@ class LiveHeartRateRow extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: S.x2),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(value == null ? '—' : '$value',
-              style: F.n24.copyWith(color: numColor)),
-          Text('bpm', style: F.over.copyWith(color: p.ink3)),
-        ]),
+        if (value != null)
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('$value', style: F.n24.copyWith(color: numColor)),
+            Text('bpm', style: F.over.copyWith(color: p.ink3)),
+          ]),
         const SizedBox(width: S.x2),
         Icon(live ? LucideIcons.radio : LucideIcons.refreshCw,
             size: 20, color: C.accent),
@@ -988,7 +1003,8 @@ class _Chip extends StatelessWidget {
 }
 
 /// A dashed rounded-rect outline, for the auto-detected card.
-class _DashedBorder extends CustomPainter {
+/// No data: guides leave it as it is.
+class _DashedBorder extends CustomPainter implements GuideDecoration {
   final Color color;
   const _DashedBorder(this.color);
 
@@ -1037,15 +1053,18 @@ class StepsCaloriesRow extends StatelessWidget {
     final l = AppLocalizations.of(c);
     final s = steps.value;
     final frac = s == null || stepGoal <= 0 ? null : (s / stepGoal).clamp(0.0, 1.0);
-    Widget tile(String label, String value, Widget under, VoidCallback? onTap) =>
+    Widget tile(String label, String? value, String absent, Widget under,
+            VoidCallback? onTap) =>
         Surface(
           onTap: onTap,
-          semanticLabel: '$label. $value',
+          semanticLabel: '$label. ${value ?? absent}',
           pad: const EdgeInsets.symmetric(horizontal: S.x4, vertical: S.x4 - 2),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: F.cap.copyWith(color: p.ink2)),
             const SizedBox(height: S.x1 + 2),
-            Text(value, style: F.n24.copyWith(color: p.ink)),
+            value == null
+                ? Text(absent, style: F.body.copyWith(color: p.ink3))
+                : Text(value, style: F.n24.copyWith(color: p.ink)),
             const SizedBox(height: S.x2),
             under,
           ]),
@@ -1055,13 +1074,12 @@ class StepsCaloriesRow extends StatelessWidget {
         Expanded(
           child: tile(
             l?.homeSteps ?? 'Steps',
-            s == null ? '—' : thousands(s),
+            s == null ? null : thousands(s),
+            TodayCopy.notRecorded,
+            // No count (or no goal): no progress line. "0% of 10,000" under a
+            // missing count would claim zero steps.
             frac == null
-                ? Text(
-                    s == null
-                        ? (l?.homeStepsNone ?? 'None')
-                        : TodayCopy.goalPct(0, thousands(stepGoal)),
-                    style: F.cap.copyWith(color: p.ink3))
+                ? const SizedBox.shrink()
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     ClipRRect(
                       borderRadius: R.rPill,
@@ -1089,7 +1107,8 @@ class StepsCaloriesRow extends StatelessWidget {
         Expanded(
           child: tile(
             TodayCopy.calories,
-            calories.value == null ? '—' : thousands(calories.value),
+            calories.value == null ? null : thousands(calories.value),
+            TodayCopy.noEstimate,
             Text(
                 caloriesTotal.value == null
                     ? TodayCopy.kcalSoFar
@@ -1120,7 +1139,8 @@ class BedtimeAlarmCard extends StatelessWidget {
   Widget build(BuildContext c) {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
-    final bed = bedtime.value == null ? '—' : clock(bedtime.value);
+    final bed =
+        bedtime.value == null ? TodayCopy.notYet : clock(bedtime.value);
     final alarmText = alarm == null
         ? (l?.alarmStateNotSet ?? 'Not set')
         : formatClockOf(alarm!);
@@ -1129,38 +1149,67 @@ class BedtimeAlarmCard extends StatelessWidget {
       semanticLabel: '${TodayCopy.recommendedBedtime} $bed. '
           '${l?.alarmNavTitle ?? 'Alarm'} $alarmText',
       pad: const EdgeInsets.symmetric(horizontal: S.x4 + 2, vertical: S.x4),
-      child: Row(children: [
-        Container(
+      child: Builder(builder: (c) {
+        final stacked = bigText(c);
+        final bedCol = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(TodayCopy.recommendedBedtime,
+                  style: F.cap.copyWith(color: p.ink2)),
+              const SizedBox(height: 2),
+              Text(bed,
+                  style: bedtime.value == null
+                      ? F.body.copyWith(color: p.ink3)
+                      : F.n24.copyWith(color: p.ink)),
+              if (need.value != null)
+                Text(TodayCopy.need(hm(need.value)),
+                    style: F.over.copyWith(color: p.ink3)),
+            ]);
+        final alarmCol = Column(
+            crossAxisAlignment:
+                stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+            children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(LucideIcons.alarmClock, size: 14, color: p.ink2),
+                const SizedBox(width: S.x1),
+                Flexible(
+                  child: Text(l?.alarmNavTitle ?? 'Alarm',
+                      style: F.cap.copyWith(color: p.ink2)),
+                ),
+              ]),
+              const SizedBox(height: 2),
+              Text(alarmText,
+                  style: alarm == null
+                      ? F.cap.copyWith(color: p.ink3)
+                      : F.n17.copyWith(color: p.ink)),
+            ]);
+        final icon = Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: p.wash(C.sleep)),
+          decoration:
+              BoxDecoration(shape: BoxShape.circle, color: p.wash(C.sleep)),
           child: const Icon(LucideIcons.moon, size: 20, color: C.sleep),
-        ),
-        const SizedBox(width: S.x3 + 2),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(TodayCopy.recommendedBedtime,
-                style: F.cap.copyWith(color: p.ink2)),
-            const SizedBox(height: 2),
-            Text(bed, style: F.n24.copyWith(color: p.ink)),
-            if (need.value != null)
-              Text(TodayCopy.need(hm(need.value)),
-                  style: F.over.copyWith(color: p.ink3)),
-          ]),
-        ),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.alarmClock, size: 14, color: p.ink2),
-            const SizedBox(width: S.x1),
-            Text(l?.alarmNavTitle ?? 'Alarm', style: F.cap.copyWith(color: p.ink2)),
-          ]),
-          const SizedBox(height: 2),
-          Text(alarmText,
-              style: alarm == null
-                  ? F.cap.copyWith(color: p.ink3)
-                  : F.n17.copyWith(color: p.ink)),
-        ]),
-      ]),
+        );
+        // At accessibility text sizes the alarm goes under the bedtime: side
+        // by side they no longer fit a phone's width.
+        if (stacked) {
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            icon,
+            const SizedBox(width: S.x3 + 2),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [bedCol, const SizedBox(height: S.x3), alarmCol]),
+            ),
+          ]);
+        }
+        return Row(children: [
+          icon,
+          const SizedBox(width: S.x3 + 2),
+          Expanded(child: bedCol),
+          alarmCol,
+        ]);
+      }),
     );
   }
 }

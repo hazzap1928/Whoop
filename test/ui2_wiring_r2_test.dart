@@ -23,7 +23,8 @@ import 'package:openstrap_edge/data/day_label.dart';
 import 'package:openstrap_edge/data/local_repository.dart';
 import 'package:openstrap_edge/data/local_repository_impl.dart';
 import 'package:openstrap_edge/models/metric.dart';
-import 'package:openstrap_edge/ui2/profile/profile.dart' show ProfileAvatar;
+import 'package:openstrap_edge/state/locale_controller.dart';
+import 'package:openstrap_edge/ui2/profile/profile.dart' show ProfileHomeView;
 import 'package:openstrap_edge/ui2/screens/screens.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
 import 'package:provider/provider.dart';
@@ -838,28 +839,40 @@ void main() {
   });
 
   // ── the coach is findable before it is set up ──
-  group('the coach chip on Today', () {
+  // EmmaFit moved the chip off Today into the Me tab's "Today" group.
+  group('the coach row on Me', () {
     Widget frame(bool configured) => MaterialApp(
         theme: buildTheme(Brightness.light),
         home: ChangeNotifierProvider<CoachConfig>.value(
           value: _Coach(configured),
-          child: const Scaffold(
-              body: HomeScreen(data: HomeData(dayId: '2026-05-20'), hour: 20)),
+          // The Language row reads the locale controller.
+          child: ChangeNotifierProvider<LocaleController>.value(
+            value: LocaleController.seed(null),
+            child: ProfileHomeView(
+                asTab: true, onCoachChat: () {}, onBriefing: () {}),
+          ),
         ));
 
-    testWidgets('no model: the chip invites setting the coach up', (t) async {
+    testWidgets('no model: the row invites setting the coach up', (t) async {
+      t.view.physicalSize = const Size(390 * 3, 1600 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
       await t.pumpWidget(frame(false));
-      expect(find.byIcon(LucideIcons.sparkles), findsOneWidget);
-      expect(find.text('Set up the coach'),
-          findsOneWidget);
-      // Profile is the avatar every tab carries, not a gear on Home.
-      expect(find.byType(ProfileAvatar), findsOneWidget);
+      expect(find.text('Set up the coach'), findsOneWidget);
+      // Today keeps the avatar into Me, not a gear.
+      await t.pumpWidget(MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const Scaffold(
+              body: HomeScreen(data: HomeData(dayId: '2026-05-20'), hour: 20))));
+      expect(find.byType(TodayHeader), findsOneWidget);
       expect(find.byIcon(LucideIcons.settings), findsNothing);
     });
 
-    testWidgets('a configured coach: the chip asks it', (t) async {
+    testWidgets('a configured coach: the row asks it', (t) async {
+      t.view.physicalSize = const Size(390 * 3, 1600 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
       await t.pumpWidget(frame(true));
-      expect(find.byIcon(LucideIcons.sparkles), findsOneWidget);
       expect(find.text('Ask the coach'), findsOneWidget);
     });
   });

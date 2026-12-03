@@ -250,7 +250,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final nav = find.text('Активность');
+          final nav = find.text('Тренировка');
           expect(nav, findsOneWidget);
           final paragraph = tester.renderObject<RenderParagraph>(nav);
           expect(paragraph.maxLines, isNull);

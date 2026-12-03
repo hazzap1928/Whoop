@@ -128,7 +128,7 @@ void main() { setUpAll(() async { sqfliteFfiInit(); databaseFactory = databaseFa
     testWidgets('wrong navigation (another tab) shows "You\'ve left the path"; "Back to the guide" returns to Today and step 1', (t) async {
       // why: spec off-path card. Switching tabs is the commonest way to leave; the tab bar is chrome, so the tap passes through.
       final app = await pumpLiveGuideApp(t); await _startFromHelp(t, app, 'heart-rate-zones'); final l = _l(t);
-      await t.tap(_label(l.tabHealth).last); await _reveal(t); expect(find.byType(HealthScreen), findsOneWidget);
+      await t.tap(_label(l.healthTabTrends).last); await _reveal(t); expect(find.byType(HealthScreen), findsOneWidget);
       expect(_run(app).state, isA<GuideOffPath>()); expect(find.byKey(GuideStepCard.offPathKey), findsOneWidget); expect(find.text(l.guideOffPathTitle), findsOneWidget);
       await t.tap(find.byKey(GuideStepCard.backToGuideKey)); await _reveal(t); expect(find.byType(HomeScreen), findsOneWidget);
       expect(_step(app), 0); expect(find.byKey(GuideStepCard.offPathKey), findsNothing); });
@@ -164,7 +164,7 @@ void main() { setUpAll(() async { sqfliteFfiInit(); databaseFactory = databaseFa
     testWidgets('start from Help selects the Activity tab; tapping the real "start a session" card opens the real picker and the run advances', (t) async {
       // why: a second guide, another tab, a pushed route that is not a detail screen.
       final app = await pumpLiveGuideApp(t); await _startFromHelp(t, app, 'start-workout'); final l = _l(t);
-      expect(find.byType(WorkoutScreen), findsOneWidget); expect(_step(app), 0); expect(_caption(t), _plain(l.guideStartStep1(l.tabActivity, l.workoutStartSessionLabel)));
+      expect(find.byType(WorkoutScreen), findsOneWidget); expect(_step(app), 0); expect(_caption(t), _plain(l.guideStartStep1(l.tabWorkout, l.workoutStartSessionLabel)));
       // The StartCard is edge to edge; growing its outline must not draw offscreen.
       final outline = t.getRect(liveGuideFocus); expect(outline.left, greaterThanOrEqualTo(0));
       expect(outline.right, lessThanOrEqualTo(390)); expect(outline.top, greaterThanOrEqualTo(0));

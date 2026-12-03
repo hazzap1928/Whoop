@@ -1988,7 +1988,8 @@ class HomeData {
   static Future<HomeData> load(LocalRepository repo, [AppLocalizations? l]) async {
     // getToday and the night's stage read decode the same stored day bundle:
     // read both in one scope, so the UI isolate decodes it once per reload.
-    final (today, stages, nightSleep) = await repo.sharingDayReads(() async {
+    final (today, stages, nightSleep, heart) =
+        await repo.sharingDayReads(() async {
       final t = await repo.getToday();
       final sl = t['sleep'];
       final settled = overnightMetric(
@@ -2008,7 +2009,15 @@ class HomeData {
           st = sleepStagesOf(nightMap);
         } catch (_) {}
       }
-      return (t, st, nightMap);
+      // The day bundle's baselines for the Health monitor, read in the same
+      // scope so the bundle is decoded once.
+      Map<String, dynamic>? heart;
+      if (day != null) {
+        try {
+          heart = await repo.getDayHeart(day);
+        } catch (_) {}
+      }
+      return (t, st, nightMap, heart);
     });
     final cd = await repo.getInsights();
     final profile = await repo.getProfile();
@@ -2061,7 +2070,7 @@ class HomeData {
     // rings down with it.
     var vitals = TodayVitals.empty;
     try {
-      vitals = await TodayVitals.load(repo, today, rhr, nightSleep, l);
+      vitals = await TodayVitals.load(repo, today, rhr, nightSleep, heart, l);
     } catch (_) {}
 
     return HomeData(

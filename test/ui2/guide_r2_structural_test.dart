@@ -245,7 +245,7 @@ void main() { setUpAll(() async { await loadFonts(); await skLoadAppFonts(); awa
         t.semantics.tap(targetProxy(0)); await settleLiveGuide(t, frames: 14); expect(run.currentStep?.id, 'delete-session');
         // A wrong turn, made through the announced tab, then the announced way back.
         _semanticsOwner(t)!.performAction(t.getSemantics(r2Tab(0)).id, SemanticsAction.tap); await settleLiveGuide(t, frames: 12);
-        expect(run.state, isA<GuideOffPath>()); final back = find.semantics.byLabel(r2Locale.guideTabProxy(r2Locale.tabActivity));
+        expect(run.state, isA<GuideOffPath>()); final back = find.semantics.byLabel(r2Locale.guideTabProxy(r2Locale.tabWorkout));
         expect(back, findsOneWidget, reason: 'the way back to the path is announced'); t.semantics.tap(back);
         await settleLiveGuide(t, frames: 14); for (var guard = 0; guard < 4 && run.state is! GuideFinished; guard++) {
           final i = (run.state as GuideAtStep).index; expect(targetProxy(i), findsOneWidget, reason: 'step ${i + 1} announces its target');

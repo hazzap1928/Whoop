@@ -18,6 +18,11 @@ import 'guide_copy.dart';
 import 'guide_labels.dart';
 
 final _card = GuideTarget.label(ScreenLabel.activityReviewTitle);
+
+/// What tells the run it is on Today without scrolling: the card sits under
+/// Workouts on the EmmaFit Today, below the fold, so the strain ring (always at
+/// the top) anchors the step instead.
+final _today = GuideTarget.label(ScreenLabel.homeRingStrain);
 final _notANap = GuideTarget.firstAnyLabel([ScreenLabel.napsNotANapLabel, ScreenLabel.activityNotAWorkout]);
 
 Guide get removeDetectedGuide => Guide(
@@ -30,7 +35,7 @@ Guide get removeDetectedGuide => Guide(
             id: 'open-detected',
             node: GuideNode.today,
             target: _card,
-            anchor: _card,
+            anchor: _today,
             // Below the fold on the EmmaFit Today (under Workouts).
             action: GuideAction.scrollThenTap,
             caption: GuideCopy.removeCaptionOpenDetected,

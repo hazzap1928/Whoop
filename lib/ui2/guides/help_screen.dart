@@ -56,8 +56,8 @@ class _HelpScreenState extends State<HelpScreen> {
   static String _topicName(AppLocalizations l, GuideTopic topic) => switch (topic) {
         GuideTopic.today => l.tabToday,
         GuideTopic.sleep => l.tabSleep,
-        GuideTopic.activity => l.tabActivity,
-        GuideTopic.health => l.tabHealth,
+        GuideTopic.activity => l.tabWorkout,
+        GuideTopic.health => l.healthTabTrends,
       };
 
   @override

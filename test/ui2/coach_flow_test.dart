@@ -26,7 +26,7 @@ import 'package:openstrap_edge/ui2/screens/home_screen.dart';
 import 'package:openstrap_edge/ui2/screens/journal_compose.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
 import '../support/bundled_fonts.dart';
-import '../support/guide_r2_scenes.dart' show r2OpenDb, r2Guide;
+import '../support/guide_r2_scenes.dart' show r2OpenDb, r2Guide, r2Tab;
 import '../support/live_guide_harness.dart';
 import '../support/skeleton_fixture.dart' show skLoadAppFonts;
 
@@ -178,6 +178,9 @@ void main() {
         coachConfig: config,
       );
       await Prefs.reload();
+      // The briefing door moved from Today to the Me tab (EmmaFit).
+      await t.tap(r2Tab(ShellDomain.me.index));
+      await settleLiveGuide(t);
       await _reveal(t, find.text('Briefing'));
       await t.tap(find.text('Briefing'));
       await settleLiveGuide(t);
@@ -218,7 +221,8 @@ void main() {
       );
       await Prefs.reload();
       final semantics = t.ensureSemantics();
-      await t.tap(find.byType(ProfileAvatar));
+      // Today's "E" avatar switches to the Me tab.
+      await t.tap(_press('Profile and settings').first);
       await settleLiveGuide(t);
       expect(find.byType(ProfileHome), findsOneWidget);
       // The coach is set up from Connected apps, which sits beside Help.
@@ -253,21 +257,11 @@ void main() {
       app.navigator.pop();
       await settleLiveGuide(t);
       expect(find.byType(ProfileHome), findsOneWidget);
-      app.navigator.pop();
-      await settleLiveGuide(t);
-      await _reveal(t, _press('Ask the coach'));
-      final chip = t.getRect(_press('Ask the coach'));
-      await _reveal(
-        t,
-        find.widgetWithText(TextButton, 'Looking for something?'),
-      );
-      final footer = t.getRect(
-        find.widgetWithText(TextButton, 'Looking for something?'),
-      );
-      final movedChip = t.getRect(_press('Ask the coach'));
-      expect(movedChip.bottom, lessThanOrEqualTo(footer.top));
-      expect(movedChip.size, chip.size);
-      await t.tap(_press('Ask the coach'));
+      // Profile is the Me tab, not a pushed route: nothing more to pop.
+      // The coach's door is a row in Me's "Today" group (EmmaFit), not a
+      // chip on Today; once set up it reads "Ask the coach".
+      await _reveal(t, _row('Ask the coach'));
+      await t.tap(_row('Ask the coach'));
       await settleLiveGuide(t);
       expect(find.byType(CoachScreen), findsOneWidget);
       expect(find.text('YOUR DATA, YOUR MODEL'), findsOneWidget);
@@ -354,10 +348,16 @@ void main() {
         coachConfig: config,
       );
       await Prefs.reload();
-      await _reveal(t, _press('Set up the coach'));
-      await t.tap(_press('Set up the coach'));
+      // The coach is set up from Me's "Today" group (EmmaFit), then back to
+      // Today for the guide.
+      await t.tap(r2Tab(ShellDomain.me.index));
+      await settleLiveGuide(t);
+      await _reveal(t, _row('Set up the coach'));
+      await t.tap(_row('Set up the coach'));
       await settleLiveGuide(t);
       await _setup(t, config);
+      await t.tap(r2Tab(ShellDomain.today.index));
+      await settleLiveGuide(t);
       expect(find.byType(HomeScreen), findsOneWidget);
       await app.runner.start(r2Guide('heart-rate-zones'), band: null);
       await settleLiveGuide(t, frames: 18);

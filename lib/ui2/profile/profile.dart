@@ -22,7 +22,7 @@ import '../guides/help_screen.dart' show HelpScreen;
 import '../screens/home_screen.dart' show deviceBatteryOf;
 import '../../ai/briefing.dart' show currentBriefingPeriod;
 import '../screens/ai_briefing.dart' show AiBriefingScreen;
-import '../screens/coach.dart' show CoachScreen, CoachSetup, coachReady;
+import '../screens/coach.dart' show CoachScreen, CoachSetup, coachReady, coachReadyNow;
 import '../screens/day_timeline.dart' show DayTimelineScreen;
 import '../../l10n/display_text.dart';
 import 'connected_apps.dart';
@@ -329,8 +329,9 @@ class _ProfileHomeState extends State<ProfileHome> {
         builder: (c, snap) => ProfileHomeView(
           stats: snap.data,
           asTab: widget.asTab,
+          // coachReadyNow: a tap handler must read, not watch.
           onCoachChat: () => _open(
-              c, coachReady(c) ? const CoachScreen() : const CoachSetup()),
+              c, coachReadyNow(c) ? const CoachScreen() : const CoachSetup()),
           onBriefing: () => _open(c,
               AiBriefingScreen(period: currentBriefingPeriod(DateTime.now()))),
           onBreakdown: () => _open(c, const DayTimelineScreen()),
