@@ -16607,7 +16607,7 @@
       }
     }
   },
-  "notifRecoveryReadySleptBody": "Recovery {score}, slept {hours}h {minutes}m.",
+  "notifRecoveryReadySleptBody": "Recovery {score} · you slept {hours}h {minutes}m.",
   "@notifRecoveryReadySleptBody": {
     "description": "OS notification body when the day's recovery score is ready, with last night's sleep time.",
     "placeholders": {
@@ -16622,7 +16622,7 @@
       }
     }
   },
-  "notifStepGoalBody": "You hit about {steps} steps — at or above your {goal} goal.",
+  "notifStepGoalBody": "About {steps} steps today, so your {goal} goal is done.",
   "@notifStepGoalBody": {
     "description": "OS notification body when the day's step estimate reaches the goal.",
     "placeholders": {
@@ -16634,7 +16634,7 @@
       }
     }
   },
-  "notifLowBatteryBody": "Your band is at {percent}%. Charge it soon.",
+  "notifLowBatteryBody": "Your band is at {percent}%. Pop it on charge soon.",
   "@notifLowBatteryBody": {
     "description": "OS notification body when the band's battery is low.",
     "placeholders": {
@@ -16652,7 +16652,7 @@
       }
     }
   },
-  "notifBatteryForecastBeforeWakeBody": "At {rate}%/h it runs out around {time} — before you wake. Charge it now to keep tonight's sleep.",
+  "notifBatteryForecastBeforeWakeBody": "At {rate}%/h it'll run out around {time}, before you wake. Charge it now so tonight's sleep is tracked.",
   "@notifBatteryForecastBeforeWakeBody": {
     "description": "OS notification body when the band is forecast to run flat before the user wakes. rate is the drain in percent per hour, already formatted; time is a clock time, already formatted.",
     "placeholders": {
@@ -16664,7 +16664,7 @@
       }
     }
   },
-  "notifBatteryForecastReserveBody": "At {rate}%/h it runs out around {time}, just after your usual wake time — about {left}% left when you get up. Charge it now to keep tonight's sleep.",
+  "notifBatteryForecastReserveBody": "At {rate}%/h it'll run out around {time}, just after you usually wake, with about {left}% left when you get up. Charge it now so tonight's sleep is tracked.",
   "@notifBatteryForecastReserveBody": {
     "description": "OS notification body when the band is forecast to wake with almost no charge left. rate is the drain in percent per hour, already formatted; time is a clock time, already formatted.",
     "placeholders": {
@@ -16679,7 +16679,7 @@
       }
     }
   },
-  "notifBatteryForecastAfterWakeBody": "At {rate}%/h it runs out around {time}, after your usual wake time.",
+  "notifBatteryForecastAfterWakeBody": "At {rate}%/h it'll run out around {time}, after you usually wake.",
   "@notifBatteryForecastAfterWakeBody": {
     "description": "OS notification body when the band's battery forecast lasts past the usual wake time. rate is the drain in percent per hour, already formatted; time is a clock time, already formatted.",
     "placeholders": {
@@ -16691,7 +16691,7 @@
       }
     }
   },
-  "notifWindDownBody": "Your bedtime is around {time}. Start slowing down.",
+  "notifWindDownBody": "Your bedtime's around {time}. Start slowing down.",
   "@notifWindDownBody": {
     "description": "OS notification body for the wind-down reminder. time is a clock time, already formatted.",
     "placeholders": {
@@ -16700,7 +16700,7 @@
       }
     }
   },
-  "notifWorkoutIdleBody": "Nothing above resting effort has been recorded for {minutes} minutes. If the session is over, finish it from the Workout tab.",
+  "notifWorkoutIdleBody": "Nothing above resting effort for {minutes} minutes. If you've finished, end it from the Workout tab.",
   "@notifWorkoutIdleBody": {
     "description": "OS notification body when a live workout has shown no effort for a while.",
     "placeholders": {
@@ -16709,7 +16709,7 @@
       }
     }
   },
-  "notifLookbackFlaggedBody": "This week flagged: {items}. Details live on Health.",
+  "notifLookbackFlaggedBody": "This week noted: {items}. See Health for details.",
   "@notifLookbackFlaggedBody": {
     "description": "Weekly lookback notification body listing the week's flags; {items} is a comma-separated list of the flag phrases below.",
     "placeholders": {
@@ -16745,7 +16745,7 @@
       }
     }
   },
-  "notifLookbackRhrHigherBody": "Resting heart rate ran about {bpm} bpm higher late in the week than early.",
+  "notifLookbackRhrHigherBody": "Your resting heart rate ran about {bpm} bpm higher late in the week than early.",
   "@notifLookbackRhrHigherBody": {
     "description": "Weekly lookback notification body: resting heart rate drifted up over the week.",
     "placeholders": {
@@ -16754,7 +16754,7 @@
       }
     }
   },
-  "notifLookbackRhrLowerBody": "Resting heart rate ran about {bpm} bpm lower late in the week than early.",
+  "notifLookbackRhrLowerBody": "Your resting heart rate ran about {bpm} bpm lower late in the week than early.",
   "@notifLookbackRhrLowerBody": {
     "description": "Weekly lookback notification body: resting heart rate drifted down over the week.",
     "placeholders": {
@@ -16763,7 +16763,7 @@
       }
     }
   },
-  "notifSyncStaleBody": "No new data for about {hours} hours. Open EmmaFit to reconnect — background sync may have stalled.",
+  "notifSyncStaleBody": "No new data for about {hours} hours. Open EmmaFit to reconnect; background sync may have paused.",
   "@notifSyncStaleBody": {
     "description": "OS notification body when the band has not synced for several hours.",
     "placeholders": {
@@ -18889,5 +18889,122 @@
   "settingsWorkoutMapRowSub": "Off shows only where the workout started",
   "@settingsWorkoutMapRowSub": {
     "description": "Subtitle under the Map on workouts settings row"
+  },
+  "notifFindingsCountTitle": "{count} things worth a look",
+  "@notifFindingsCountTitle": {
+    "description": "OS notification title when one night has several health findings (count is always 2 or more).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifRecoveryReadyTitle": "Your recovery is in",
+  "@notifRecoveryReadyTitle": {
+    "description": "OS notification title when the day's recovery score is ready."
+  },
+  "notifStepGoalTitle": "Well done, Emma 👏",
+  "@notifStepGoalTitle": {
+    "description": "OS notification title when the step goal is reached. Uses her name; keep the emoji."
+  },
+  "notifMorningBriefTitle": "Good morning, Emma ☀️",
+  "@notifMorningBriefTitle": {
+    "description": "OS notification title for the AI morning briefing. Uses her name; keep the emoji."
+  },
+  "notifMorningBriefBody": "Your briefing's ready: last night's sleep, recovery and what it means for today.",
+  "@notifMorningBriefBody": {
+    "description": "OS notification body for the AI morning briefing."
+  },
+  "notifJournalLogTitle": "Nearly bedtime. Log your day?",
+  "@notifJournalLogTitle": {
+    "description": "OS notification title for the bedtime journal prompt."
+  },
+  "notifJournalLogBody": "A minute of notes helps EmmaFit learn what really moves your recovery.",
+  "@notifJournalLogBody": {
+    "description": "OS notification body for the bedtime journal prompt."
+  },
+  "notifWindDownTitle": "Time to wind down 🌙",
+  "@notifWindDownTitle": {
+    "description": "OS notification title for the wind-down reminder. Keep the emoji."
+  },
+  "notifAlarmNightCheckBody": "Your band has no wake alarm for tonight. Tap to set one.",
+  "@notifAlarmNightCheckBody": {
+    "description": "OS notification body when no band alarm is set for tonight."
+  },
+  "notifAlarmFiredTitle": "Rise and shine ⏰",
+  "@notifAlarmFiredTitle": {
+    "description": "OS notification title when the band alarm went off. Keep the emoji."
+  },
+  "notifAlarmFiredBody": "Your band alarm just went off.",
+  "@notifAlarmFiredBody": {
+    "description": "OS notification body when the band alarm went off."
+  },
+  "notifAlarmLatchFailedTitle": "Your alarm may not go off",
+  "@notifAlarmLatchFailedTitle": {
+    "description": "OS notification title when the band did not confirm the alarm."
+  },
+  "notifAlarmLatchFailedBody": "The band didn't confirm it. Check your band.",
+  "@notifAlarmLatchFailedBody": {
+    "description": "OS notification body when the band did not confirm the alarm."
+  },
+  "notifMedTitle": "Medication reminder",
+  "@notifMedTitle": {
+    "description": "OS notification title for a medication slot. Never name the medicine."
+  },
+  "notifMedBody": "It's time for a dose.",
+  "@notifMedBody": {
+    "description": "OS notification body for a medication slot. No dose, count or medicine name."
+  },
+  "notifCheckInTitle": "How was today, Emma?",
+  "@notifCheckInTitle": {
+    "description": "OS notification title for the evening check-in. Uses her name."
+  },
+  "notifCheckInBody": "Mood, energy, stress. It only takes a minute.",
+  "@notifCheckInBody": {
+    "description": "OS notification body for the evening check-in."
+  },
+  "notifWaterTitle": "Water 💧",
+  "@notifWaterTitle": {
+    "description": "OS notification title for a water slot. Keep the emoji."
+  },
+  "notifWaterBody": "Had a glass? Tap to log it.",
+  "@notifWaterBody": {
+    "description": "OS notification body for a water slot. Only a nudge to log a drink; never implies hydration is measured."
+  },
+  "notifMoveTitle": "Time for a little walk?",
+  "@notifMoveTitle": {
+    "description": "OS notification title for the movement nudges."
+  },
+  "notifPostureBody": "You've been typing for over 90 minutes without a walk.",
+  "@notifPostureBody": {
+    "description": "OS notification body when she has been in a typing posture for 90+ minutes."
+  },
+  "notifWorkoutIdleTitle": "Still going?",
+  "@notifWorkoutIdleTitle": {
+    "description": "OS notification title when a live workout has gone quiet."
+  },
+  "notifPossibleWorkoutBody": "Spotted a possible workout. Tap to review it.",
+  "@notifPossibleWorkoutBody": {
+    "description": "OS notification body when a possible workout was detected."
+  },
+  "notifPossibleNapBody": "Spotted a possible nap. Tap to review it.",
+  "@notifPossibleNapBody": {
+    "description": "OS notification body when a possible nap was detected."
+  },
+  "notifLowBatteryTitle": "Band battery low 🔋",
+  "@notifLowBatteryTitle": {
+    "description": "OS notification title for low band battery. Keep the emoji."
+  },
+  "notifChargingTitle": "Your band is charging 🔌",
+  "@notifChargingTitle": {
+    "description": "OS notification title when the band starts charging. Keep the emoji."
+  },
+  "notifBatteryForecastTitle": "Charge your band before bed",
+  "@notifBatteryForecastTitle": {
+    "description": "OS notification title when the band will not last the night."
+  },
+  "notifSyncStaleTitle": "Your band hasn't synced for a while",
+  "@notifSyncStaleTitle": {
+    "description": "OS notification title when the band has not synced for many hours."
   }
 }

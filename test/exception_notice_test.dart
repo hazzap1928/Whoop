@@ -107,7 +107,7 @@ void main() {
       Finding(FindingKind.illness, '2024-01-30'),
       Finding(FindingKind.anomaly, '2024-01-30'),
     ]);
-    expect(n.title, '2 things to look at');
+    expect(n.title, '2 things worth a look');
     expect('• '.allMatches(n.body), hasLength(2));
     expect(n.body.split('\n'), hasLength(2));
 

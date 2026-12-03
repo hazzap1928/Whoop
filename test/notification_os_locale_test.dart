@@ -22,26 +22,27 @@ void main() {
       controller = LocaleController.seed('ru')..useForPresentation();
       const t = NotificationService.osText;
 
-      expect(await t('Your recovery is ready'), 'Оценка восстановления готова');
-      expect(await t('Low battery'), 'Низкий заряд');
-      expect(await t('Step goal reached'), 'Цель по шагам достигнута');
-      expect(await t('Alarm not confirmed'), 'Будильник не подтверждён');
+      expect(await t('Your recovery is in'), 'Восстановление готово');
+      expect(await t('Band battery low 🔋'), 'Браслет разряжается 🔋');
+      expect(await t('Well done, Emma 👏'), 'Отлично, Эмма 👏');
+      expect(await t('Your alarm may not go off'), 'Будильник может не сработать');
+      expect(await t('2 things worth a look'), 'Стоит взглянуть: 2');
 
       // Bodies exactly as the producers interpolate them.
-      expect(await t('Recovery 64, slept 7h 5m.'),
-          'Восстановление 64, сон 7 ч 5 мин.');
+      expect(await t('Recovery 64 · you slept 7h 5m.'),
+          'Восстановление 64 · вы спали 7 ч 5 мин.');
       expect(await t('Recovery 64.'), 'Восстановление 64.');
       expect(
-          await t('You hit about 10234 steps — at or above your 10000 goal.'),
-          'Вы прошли около 10234 шагов — не меньше цели в 10000.');
-      expect(await t('Your band is at 12%. Charge it soon.'),
-          'Заряд браслета 12%. Скоро зарядите его.');
+          await t('About 10234 steps today, so your 10000 goal is done.'),
+          'Сегодня около 10234 шагов — цель в 10000 выполнена.');
+      expect(await t('Your band is at 12%. Pop it on charge soon.'),
+          'Заряд браслета 12%. Поставьте его на зарядку в ближайшее время.');
     });
 
     test('english UI and unknown copy pass through unchanged', () async {
       controller = LocaleController.seed('en')..useForPresentation();
-      expect(await NotificationService.osText('Recovery 64, slept 7h 5m.'),
-          'Recovery 64, slept 7h 5m.');
+      expect(await NotificationService.osText('Recovery 64 · you slept 7h 5m.'),
+          'Recovery 64 · you slept 7h 5m.');
       controller!.dispose();
       controller = LocaleController.seed('ru')..useForPresentation();
       expect(await NotificationService.osText('Some unmapped reminder'),

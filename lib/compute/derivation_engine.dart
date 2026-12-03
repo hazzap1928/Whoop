@@ -7875,7 +7875,7 @@ class DerivationEngine {
             dedupeKey: '${day.date}:activity:${suggestion.id}',
             category: NotifCategory.reminders, priority: NotifPriority.normal,
             title: nap ? 'Did you nap?' : 'Did you work out?',
-            body: 'A possible ${nap ? 'nap' : 'workout'} is ready to review.',
+            body: 'Spotted a possible ${nap ? 'nap' : 'workout'}. Tap to review it.',
             date: day.date, route: activitySuggestionRoute(suggestion.id, suggestion.kind.name),
           ), allowPermissionPrompt: false);
         } catch (e) {

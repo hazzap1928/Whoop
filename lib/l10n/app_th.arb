@@ -16248,7 +16248,7 @@
       }
     }
   },
-  "notifRecoveryReadySleptBody": "การฟื้นตัว {score} นอน {hours} ชม. {minutes} นาที",
+  "notifRecoveryReadySleptBody": "การฟื้นตัว {score} · คุณนอนไป {hours} ชม. {minutes} นาที",
   "@notifRecoveryReadySleptBody": {
     "description": "OS notification body when the day's recovery score is ready, with last night's sleep time.",
     "placeholders": {
@@ -16263,7 +16263,7 @@
       }
     }
   },
-  "notifStepGoalBody": "คุณเดินประมาณ {steps} ก้าว ถึงหรือเกินเป้าหมาย {goal} ก้าวแล้ว",
+  "notifStepGoalBody": "วันนี้เดินประมาณ {steps} ก้าว ถึงเป้าหมาย {goal} ก้าวแล้ว",
   "@notifStepGoalBody": {
     "description": "OS notification body when the day's step estimate reaches the goal.",
     "placeholders": {
@@ -16275,7 +16275,7 @@
       }
     }
   },
-  "notifLowBatteryBody": "แบตเตอรี่สายรัดเหลือ {percent}% ควรชาร์จเร็ว ๆ นี้",
+  "notifLowBatteryBody": "แบตเตอรี่สายรัดเหลือ {percent}% เอาไปชาร์จเร็ว ๆ นี้นะ",
   "@notifLowBatteryBody": {
     "description": "OS notification body when the band's battery is low.",
     "placeholders": {
@@ -16293,7 +16293,7 @@
       }
     }
   },
-  "notifBatteryForecastBeforeWakeBody": "หากลด {rate}%/ชม. จะหมดประมาณ {time} ก่อนคุณตื่น ชาร์จตอนนี้เพื่อเก็บข้อมูลการนอนคืนนี้",
+  "notifBatteryForecastBeforeWakeBody": "หากลด {rate}%/ชม. จะหมดประมาณ {time} ก่อนคุณตื่น ชาร์จตอนนี้เพื่อให้บันทึกการนอนคืนนี้ได้",
   "@notifBatteryForecastBeforeWakeBody": {
     "description": "OS notification body when the band is forecast to run flat before the user wakes. rate is the drain in percent per hour, already formatted; time is a clock time, already formatted.",
     "placeholders": {
@@ -16305,7 +16305,7 @@
       }
     }
   },
-  "notifBatteryForecastReserveBody": "หากลด {rate}%/ชม. จะหมดประมาณ {time} หลังเวลาตื่นปกติเล็กน้อย ตอนลุกจะเหลือราว {left}% ชาร์จตอนนี้เพื่อเก็บข้อมูลการนอนคืนนี้",
+  "notifBatteryForecastReserveBody": "หากลด {rate}%/ชม. จะหมดประมาณ {time} หลังเวลาตื่นปกติเล็กน้อย ตอนลุกจะเหลือราว {left}% ชาร์จตอนนี้เพื่อให้บันทึกการนอนคืนนี้ได้",
   "@notifBatteryForecastReserveBody": {
     "description": "OS notification body when the band is forecast to wake with almost no charge left. rate is the drain in percent per hour, already formatted; time is a clock time, already formatted.",
     "placeholders": {
@@ -16341,7 +16341,7 @@
       }
     }
   },
-  "notifWorkoutIdleBody": "ไม่พบการออกแรงเกินระดับพักมา {minutes} นาที หากจบแล้ว ให้สิ้นสุดการออกกำลังกายจากแท็บออกกำลังกาย",
+  "notifWorkoutIdleBody": "ไม่มีการออกแรงเกินระดับพักมา {minutes} นาที หากเสร็จแล้ว ให้สิ้นสุดจากแท็บออกกำลังกาย",
   "@notifWorkoutIdleBody": {
     "description": "OS notification body when a live workout has shown no effort for a while.",
     "placeholders": {
@@ -17312,7 +17312,7 @@
   "welcomeNotUtf8": "{file}: ไม่ได้บันทึกเป็น UTF-8 ให้บันทึกเป็น \"CSV UTF-8\" แล้วนำเข้าอีกครั้ง",
   "welcomeCorruptTables": "อ่าน {tables} ไม่ได้ SQLite รายงานว่าไฟล์เสียหายในตารางเหล่านั้น ตารางอื่นทั้งหมดนำเข้าได้ตามปกติ",
   "welcomeRejectsMore": "{shown}; และอีก {count} รายการ",
-  "notifLookbackFlaggedBody": "สัปดาห์นี้มีการแจ้งเตือน: {items} ดูรายละเอียดได้ที่สุขภาพ",
+  "notifLookbackFlaggedBody": "สัปดาห์นี้มีบันทึก: {items} ดูรายละเอียดได้ที่สุขภาพ",
   "@notifLookbackFlaggedBody": {
     "description": "Weekly lookback notification body listing the week's flags; {items} is a comma-separated list of the flag phrases below.",
     "placeholders": {
@@ -17348,7 +17348,7 @@
       }
     }
   },
-  "notifLookbackRhrHigherBody": "ช่วงปลายสัปดาห์อัตราการเต้นของหัวใจขณะพักสูงกว่าช่วงต้นสัปดาห์ประมาณ {bpm} bpm",
+  "notifLookbackRhrHigherBody": "ช่วงปลายสัปดาห์ อัตราการเต้นหัวใจขณะพักของคุณสูงกว่าช่วงต้นสัปดาห์ประมาณ {bpm} bpm",
   "@notifLookbackRhrHigherBody": {
     "description": "Weekly lookback notification body: resting heart rate drifted up over the week.",
     "placeholders": {
@@ -17357,7 +17357,7 @@
       }
     }
   },
-  "notifLookbackRhrLowerBody": "ช่วงปลายสัปดาห์อัตราการเต้นของหัวใจขณะพักต่ำกว่าช่วงต้นสัปดาห์ประมาณ {bpm} bpm",
+  "notifLookbackRhrLowerBody": "ช่วงปลายสัปดาห์ อัตราการเต้นหัวใจขณะพักของคุณต่ำกว่าช่วงต้นสัปดาห์ประมาณ {bpm} bpm",
   "@notifLookbackRhrLowerBody": {
     "description": "Weekly lookback notification body: resting heart rate drifted down over the week.",
     "placeholders": {
@@ -17366,7 +17366,7 @@
       }
     }
   },
-  "notifSyncStaleBody": "ไม่มีข้อมูลใหม่มาประมาณ {hours} ชั่วโมงแล้ว เปิด EmmaFit เพื่อเชื่อมต่อใหม่ การซิงค์เบื้องหลังอาจหยุดทำงาน",
+  "notifSyncStaleBody": "ไม่มีข้อมูลใหม่มาประมาณ {hours} ชั่วโมงแล้ว เปิด EmmaFit เพื่อเชื่อมต่อใหม่ การซิงค์เบื้องหลังอาจหยุดชั่วคราว",
   "@notifSyncStaleBody": {
     "description": "OS notification body when the band has not synced for several hours.",
     "placeholders": {
@@ -17667,5 +17667,41 @@
   "activitySummaryUploadStrava": "อัปโหลดไปยัง Strava",
   "activitySummaryExportGpx": "ส่งออก GPX",
   "settingsWorkoutMapRowTitle": "แผนที่ในการออกกำลังกาย",
-  "settingsWorkoutMapRowSub": "เมื่อปิด จะแสดงเฉพาะจุดเริ่มต้นของการออกกำลังกาย"
+  "settingsWorkoutMapRowSub": "เมื่อปิด จะแสดงเฉพาะจุดเริ่มต้นของการออกกำลังกาย",
+  "notifFindingsCountTitle": "มี {count} เรื่องที่ควรดู",
+  "@notifFindingsCountTitle": {
+    "description": "OS notification title when one night has several health findings (count is always 2 or more).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifRecoveryReadyTitle": "ผลการฟื้นตัวมาแล้ว",
+  "notifStepGoalTitle": "เก่งมาก Emma 👏",
+  "notifMorningBriefTitle": "อรุณสวัสดิ์ Emma ☀️",
+  "notifMorningBriefBody": "สรุปของคุณพร้อมแล้ว: การนอนเมื่อคืน การฟื้นตัว และความหมายสำหรับวันนี้",
+  "notifJournalLogTitle": "ใกล้เวลานอนแล้ว บันทึกวันนี้ไหม?",
+  "notifJournalLogBody": "จดบันทึกสักนาทีช่วยให้ EmmaFit เรียนรู้ว่าอะไรส่งผลต่อการฟื้นตัวของคุณจริง ๆ",
+  "notifWindDownTitle": "ถึงเวลาผ่อนคลายแล้ว 🌙",
+  "notifAlarmNightCheckBody": "สายรัดยังไม่มีนาฬิกาปลุกสำหรับคืนนี้ แตะเพื่อตั้ง",
+  "notifAlarmFiredTitle": "ได้เวลาตื่นแล้ว ⏰",
+  "notifAlarmFiredBody": "นาฬิกาปลุกของสายรัดเพิ่งดัง",
+  "notifAlarmLatchFailedTitle": "นาฬิกาปลุกอาจไม่ดัง",
+  "notifAlarmLatchFailedBody": "สายรัดไม่ได้ยืนยัน ตรวจสอบสายรัดของคุณ",
+  "notifMedTitle": "เตือนกินยา",
+  "notifMedBody": "ถึงเวลาทานยาแล้ว",
+  "notifCheckInTitle": "วันนี้เป็นอย่างไรบ้าง Emma?",
+  "notifCheckInBody": "อารมณ์ พลังงาน ความเครียด ใช้เวลาแค่นาทีเดียว",
+  "notifWaterTitle": "น้ำ 💧",
+  "notifWaterBody": "ดื่มไปแก้วหนึ่งแล้ว? แตะเพื่อบันทึก",
+  "notifMoveTitle": "ลุกไปเดินสักหน่อยไหม?",
+  "notifPostureBody": "คุณพิมพ์มานานกว่า 90 นาทีโดยไม่ได้ลุกเดิน",
+  "notifWorkoutIdleTitle": "ยังออกกำลังกายอยู่ไหม?",
+  "notifPossibleWorkoutBody": "พบช่วงที่อาจเป็นการออกกำลังกาย แตะเพื่อตรวจสอบ",
+  "notifPossibleNapBody": "พบช่วงที่อาจเป็นการงีบ แตะเพื่อตรวจสอบ",
+  "notifLowBatteryTitle": "แบตเตอรี่สายรัดใกล้หมด 🔋",
+  "notifChargingTitle": "สายรัดกำลังชาร์จ 🔌",
+  "notifBatteryForecastTitle": "ชาร์จสายรัดก่อนนอน",
+  "notifSyncStaleTitle": "สายรัดไม่ได้ซิงค์มาสักพักแล้ว"
 }

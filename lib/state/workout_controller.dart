@@ -1194,8 +1194,8 @@ class WorkoutController {
   /// The idle nudge's body. localizedNotificationText parses this exact
   /// wording back to translate it, so the two change together.
   static String idleNudgeBody(int minutes) =>
-      'Nothing above resting effort has been recorded for $minutes minutes. '
-      'If the session is over, finish it from the Workout tab.';
+      'Nothing above resting effort for $minutes minutes. '
+      "If you've finished, end it from the Workout tab.";
 
   /// Ask about a session that has gone quiet — the [WorkoutIdleWatch] ask.
   ///
@@ -1216,7 +1216,7 @@ class WorkoutController {
           // NORMAL: the prompt sanction in classOf requires it, same as the
           // movement and detected-workout prompts.
           priority: NotifPriority.normal,
-          title: 'Still working out?',
+          title: 'Still going?',
           body: idleNudgeBody(w.idleWatch.nudgeAfter.inMinutes),
           date: todayLabel(),
           route: kRouteWorkoutIdle,

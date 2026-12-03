@@ -126,9 +126,9 @@ List<AiReminderSlot> aiReminderPlan(
     if (m != null) {
       out.add(AiReminderSlot(
         id: NotificationService.idMorningBrief,
-        title: 'Your morning briefing is ready',
-        body: 'Tap for last night\'s sleep, recovery and what it means for '
-            'today.',
+        title: 'Good morning, Emma ☀️',
+        body: "Your briefing's ready: last night's sleep, recovery and what "
+            'it means for today.',
         route: kRouteAiMorning,
         hour: m ~/ 60,
         minute: m % 60,
@@ -153,9 +153,9 @@ List<AiReminderSlot> aiReminderPlan(
     final m = prefs.resolvedJournalMin(bedtimeMinOfDay: bedtimeMinOfDay);
     out.add(AiReminderSlot(
       id: NotificationService.idJournalLog,
-      title: 'About your bedtime — log your day',
-      body: 'A minute of notes tonight teaches EmmaFit what actually moves '
-          'your recovery.',
+      title: 'Nearly bedtime. Log your day?',
+      body: 'A minute of notes helps EmmaFit learn what really moves your '
+          'recovery.',
       route: kRouteJournalCompose,
       hour: m ~/ 60,
       minute: m % 60,

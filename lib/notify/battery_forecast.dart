@@ -362,18 +362,18 @@ class BatteryForecaster {
     final pct = f.currentPct;
     final empty = f.predictedEmptyAt;
     if (rate == null || pct == null || empty == null) return '';
-    final head = 'At ${rate.toStringAsFixed(1)}%/h it runs out around '
+    final head = "At ${rate.toStringAsFixed(1)}%/h it'll run out around "
         '${formatClockOf(empty)}';
     if (empty.isBefore(wakeAt)) {
-      return '$head — before you wake. Charge it now to keep tonight\'s sleep.';
+      return "$head, before you wake. Charge it now so tonight's sleep is tracked.";
     }
     final atWake = f.predictedPctAtWake;
     if (atWake != null && atWake <= reservePct) {
-      return '$head, just after your usual wake time — about '
-          '${atWake.round()}% left when you get up. Charge it now to keep '
-          'tonight\'s sleep.';
+      return '$head, just after you usually wake, with about '
+          '${atWake.round()}% left when you get up. Charge it now so '
+          "tonight's sleep is tracked.";
     }
-    return '$head, after your usual wake time.';
+    return '$head, after you usually wake.';
   }
 
   /// Whole hours remaining at the current rate, for compact UI. Null when the

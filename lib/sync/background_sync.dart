@@ -573,7 +573,7 @@ Future<void> disconnectHeadless(
 /// change here is caught if the translation matcher stops recognising it.
 String staleSyncBody(int hours) =>
     'No new data for about $hours hours. Open EmmaFit to '
-    'reconnect — background sync may have stalled.';
+    'reconnect; background sync may have paused.';
 
 /// [allowPermissionPrompt] defaults to `false` because this function's
 /// PRIMARY callers (below, inside [runHeadlessSync]) run headless — see
@@ -610,7 +610,7 @@ Future<void> checkSyncStaleness({bool allowPermissionPrompt = false}) async {
         // morning. The 48-hour cooldown below is therefore only spent when the
         // event was actually presented.
         priority: NotifPriority.normal,
-        title: "Your band hasn't synced in a while",
+        title: "Your band hasn't synced for a while",
         body: staleSyncBody(hoursStale),
         date: now.toIso8601String().substring(0, 10),
         // Home: its day card carries the synced-through line and the sync

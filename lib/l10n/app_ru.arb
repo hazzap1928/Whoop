@@ -7933,7 +7933,7 @@
       }
     }
   },
-  "notifRecoveryReadySleptBody": "Восстановление {score}, сон {hours} ч {minutes} мин.",
+  "notifRecoveryReadySleptBody": "Восстановление {score} · вы спали {hours} ч {minutes} мин.",
   "@notifRecoveryReadySleptBody": {
     "placeholders": {
       "score": {
@@ -7947,7 +7947,7 @@
       }
     }
   },
-  "notifStepGoalBody": "Вы прошли около {steps} шагов — не меньше цели в {goal}.",
+  "notifStepGoalBody": "Сегодня около {steps} шагов — цель в {goal} выполнена.",
   "@notifStepGoalBody": {
     "placeholders": {
       "steps": {
@@ -7958,7 +7958,7 @@
       }
     }
   },
-  "notifLowBatteryBody": "Заряд браслета {percent}%. Скоро зарядите его.",
+  "notifLowBatteryBody": "Заряд браслета {percent}%. Поставьте его на зарядку в ближайшее время.",
   "@notifLowBatteryBody": {
     "placeholders": {
       "percent": {
@@ -7974,7 +7974,7 @@
       }
     }
   },
-  "notifBatteryForecastBeforeWakeBody": "При расходе {rate}%/ч заряд кончится около {time} — до того, как вы проснётесь. Зарядите браслет сейчас, чтобы сохранить сегодняшний сон.",
+  "notifBatteryForecastBeforeWakeBody": "При расходе {rate}%/ч заряд кончится около {time}, ещё до вашего пробуждения. Зарядите браслет сейчас, чтобы сегодняшний сон записался.",
   "@notifBatteryForecastBeforeWakeBody": {
     "placeholders": {
       "rate": {
@@ -7985,7 +7985,7 @@
       }
     }
   },
-  "notifBatteryForecastReserveBody": "При расходе {rate}%/ч заряд кончится около {time}, вскоре после вашего обычного подъёма — к пробуждению останется около {left}%. Зарядите браслет сейчас, чтобы сохранить сегодняшний сон.",
+  "notifBatteryForecastReserveBody": "При расходе {rate}%/ч заряд кончится около {time}, вскоре после вашего обычного подъёма, — к пробуждению останется около {left}%. Зарядите браслет сейчас, чтобы сегодняшний сон записался.",
   "@notifBatteryForecastReserveBody": {
     "placeholders": {
       "rate": {
@@ -7999,7 +7999,7 @@
       }
     }
   },
-  "notifBatteryForecastAfterWakeBody": "При расходе {rate}%/ч заряд кончится около {time}, после вашего обычного подъёма.",
+  "notifBatteryForecastAfterWakeBody": "При расходе {rate}%/ч заряд кончится около {time}, уже после вашего обычного подъёма.",
   "@notifBatteryForecastAfterWakeBody": {
     "placeholders": {
       "rate": {
@@ -8010,7 +8010,7 @@
       }
     }
   },
-  "notifWindDownBody": "Вы обычно ложитесь около {time}. Пора сбавлять темп.",
+  "notifWindDownBody": "Ваше время сна — около {time}. Пора сбавлять темп.",
   "@notifWindDownBody": {
     "placeholders": {
       "time": {
@@ -8018,7 +8018,7 @@
       }
     }
   },
-  "notifWorkoutIdleBody": "Уже {minutes} мин. не было нагрузки выше уровня покоя. Если тренировка закончилась, завершите её на вкладке «Тренировка».",
+  "notifWorkoutIdleBody": "Уже {minutes} мин. нет нагрузки выше уровня покоя. Если вы закончили, завершите тренировку на вкладке «Тренировка».",
   "@notifWorkoutIdleBody": {
     "placeholders": {
       "minutes": {
@@ -9176,7 +9176,7 @@
       }
     }
   },
-  "notifLookbackRhrHigherBody": "К концу недели пульс в покое был примерно на {bpm} уд/мин выше, чем в начале.",
+  "notifLookbackRhrHigherBody": "В конце недели ваш пульс покоя был примерно на {bpm} уд/мин выше, чем в начале.",
   "@notifLookbackRhrHigherBody": {
     "description": "Weekly lookback notification body: resting heart rate drifted up over the week.",
     "placeholders": {
@@ -9185,7 +9185,7 @@
       }
     }
   },
-  "notifLookbackRhrLowerBody": "К концу недели пульс в покое был примерно на {bpm} уд/мин ниже, чем в начале.",
+  "notifLookbackRhrLowerBody": "В конце недели ваш пульс покоя был примерно на {bpm} уд/мин ниже, чем в начале.",
   "@notifLookbackRhrLowerBody": {
     "description": "Weekly lookback notification body: resting heart rate drifted down over the week.",
     "placeholders": {
@@ -9194,7 +9194,7 @@
       }
     }
   },
-  "notifSyncStaleBody": "Новых данных нет примерно {hours} ч. Откройте EmmaFit, чтобы переподключиться, — фоновая синхронизация могла остановиться.",
+  "notifSyncStaleBody": "Новых данных нет примерно {hours} ч. Откройте EmmaFit, чтобы переподключиться; фоновая синхронизация могла приостановиться.",
   "@notifSyncStaleBody": {
     "description": "OS notification body when the band has not synced for several hours.",
     "placeholders": {
@@ -9489,5 +9489,40 @@
   "activitySummaryUploadStrava": "Загрузить в Strava",
   "activitySummaryExportGpx": "Экспорт GPX",
   "settingsWorkoutMapRowTitle": "Карта в тренировках",
-  "settingsWorkoutMapRowSub": "Если выключено, видно только место старта"
+  "settingsWorkoutMapRowSub": "Если выключено, видно только место старта",
+  "notifFindingsCountTitle": "Стоит взглянуть: {count}",
+  "@notifFindingsCountTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifRecoveryReadyTitle": "Восстановление готово",
+  "notifStepGoalTitle": "Отлично, Эмма 👏",
+  "notifMorningBriefTitle": "Доброе утро, Эмма ☀️",
+  "notifMorningBriefBody": "Ваша сводка готова: сон прошлой ночи, восстановление и что это значит для сегодняшнего дня.",
+  "notifJournalLogTitle": "Скоро спать. Запишете свой день?",
+  "notifJournalLogBody": "Минута заметок помогает EmmaFit понять, что на самом деле влияет на ваше восстановление.",
+  "notifWindDownTitle": "Пора расслабиться 🌙",
+  "notifAlarmNightCheckBody": "На браслете нет будильника на эту ночь. Нажмите, чтобы поставить.",
+  "notifAlarmFiredTitle": "Подъём ⏰",
+  "notifAlarmFiredBody": "Только что сработал будильник браслета.",
+  "notifAlarmLatchFailedTitle": "Будильник может не сработать",
+  "notifAlarmLatchFailedBody": "Браслет его не подтвердил. Проверьте браслет.",
+  "notifMedTitle": "Напоминание о лекарстве",
+  "notifMedBody": "Пора принять дозу.",
+  "notifCheckInTitle": "Как прошёл день, Эмма?",
+  "notifCheckInBody": "Настроение, энергия, стресс. Это займёт всего минуту.",
+  "notifWaterTitle": "Вода 💧",
+  "notifWaterBody": "Выпили стакан? Нажмите, чтобы записать.",
+  "notifMoveTitle": "Может, немного пройтись?",
+  "notifPostureBody": "Вы печатаете больше 90 минут без прогулки.",
+  "notifWorkoutIdleTitle": "Ещё тренируетесь?",
+  "notifPossibleWorkoutBody": "Похоже, была тренировка. Нажмите, чтобы проверить.",
+  "notifPossibleNapBody": "Похоже, был дневной сон. Нажмите, чтобы проверить.",
+  "notifLowBatteryTitle": "Браслет разряжается 🔋",
+  "notifChargingTitle": "Браслет заряжается 🔌",
+  "notifBatteryForecastTitle": "Зарядите браслет перед сном",
+  "notifSyncStaleTitle": "Браслет давно не синхронизировался"
 }

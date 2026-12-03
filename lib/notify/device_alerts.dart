@@ -356,7 +356,7 @@ class DeviceAlerts {
             // a re-announcement of the same one is not. Date-prefixed so
             // FiredKeyStore's retention sweep can reach it.
             kind: 'band_charging:${chargingTs ?? nowSec}',
-            title: 'Charging',
+            title: 'Your band is charging 🔌',
           )));
         if (dropped) {
           _chargeShownDay = shownBefore;
@@ -387,8 +387,8 @@ class DeviceAlerts {
             // identity for THIS drain.
             kind: 'band_low:${batteryPct.round()}:'
                 '${DateTime.now().microsecondsSinceEpoch}',
-            title: 'Low battery',
-            body: 'Your band is at ${batteryPct.round()}%. Charge it soon.',
+            title: 'Band battery low 🔋',
+            body: 'Your band is at ${batteryPct.round()}%. Pop it on charge soon.',
           )));
       if (dropped) {
         // The shared gate refused it — quiet hours, the device category off, no

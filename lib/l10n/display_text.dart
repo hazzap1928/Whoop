@@ -50,7 +50,7 @@ String localizedJournalTag(AppLocalizations? l, String tag) {
 String localizedNotificationText(AppLocalizations? l, String text) {
   if (l == null || l.localeName == 'en') return text;
   final slept =
-      RegExp(r'^Recovery (\d+), slept (\d+)h (\d+)m\.$').firstMatch(text);
+      RegExp(r'^Recovery (\d+) · you slept (\d+)h (\d+)m\.$').firstMatch(text);
   if (slept != null) {
     return l.notifRecoveryReadySleptBody(int.parse(slept[1]!),
         int.parse(slept[2]!), int.parse(slept[3]!));
@@ -59,13 +59,13 @@ String localizedNotificationText(AppLocalizations? l, String text) {
   if (recovery != null) {
     return l.notifRecoveryReadyBody(int.parse(recovery[1]!));
   }
-  final steps = RegExp(r'^You hit about (\d+) steps — at or above your (\d+) goal\.$')
+  final steps = RegExp(r'^About (\d+) steps today, so your (\d+) goal is done\.$')
       .firstMatch(text);
   if (steps != null) {
     return l.notifStepGoalBody(int.parse(steps[1]!), int.parse(steps[2]!));
   }
   final battery =
-      RegExp(r'^Your band is at (\d+)%\. Charge it soon\.$').firstMatch(text);
+      RegExp(r'^Your band is at (\d+)%\. Pop it on charge soon\.$').firstMatch(text);
   if (battery != null) {
     return l.notifLowBatteryBody(int.parse(battery[1]!));
   }
@@ -75,40 +75,40 @@ String localizedNotificationText(AppLocalizations? l, String text) {
   final rateFormat = NumberFormat('0.0', l.localeName);
   String rate(String s) => rateFormat.format(double.parse(s));
   final drainBefore = RegExp(
-    r"^At (\d+(?:\.\d+)?)%/h it runs out around (.+) — before you wake\. Charge it now to keep tonight's sleep\.$",
+    r"^At (\d+(?:\.\d+)?)%/h it'll run out around (.+), before you wake\. Charge it now so tonight's sleep is tracked\.$",
   ).firstMatch(text);
   if (drainBefore != null) {
     return l.notifBatteryForecastBeforeWakeBody(
         rate(drainBefore[1]!), drainBefore[2]!);
   }
   final drainReserve = RegExp(
-    r"^At (\d+(?:\.\d+)?)%/h it runs out around (.+), just after your usual wake time — about (\d+)% left when you get up\. Charge it now to keep tonight's sleep\.$",
+    r"^At (\d+(?:\.\d+)?)%/h it'll run out around (.+), just after you usually wake, with about (\d+)% left when you get up\. Charge it now so tonight's sleep is tracked\.$",
   ).firstMatch(text);
   if (drainReserve != null) {
     return l.notifBatteryForecastReserveBody(rate(drainReserve[1]!),
         drainReserve[2]!, int.parse(drainReserve[3]!));
   }
   final drainAfter = RegExp(
-    r'^At (\d+(?:\.\d+)?)%/h it runs out around (.+), after your usual wake time\.$',
+    r"^At (\d+(?:\.\d+)?)%/h it'll run out around (.+), after you usually wake\.$",
   ).firstMatch(text);
   if (drainAfter != null) {
     return l.notifBatteryForecastAfterWakeBody(
         rate(drainAfter[1]!), drainAfter[2]!);
   }
-  final windDown = RegExp(r'^Your bedtime is around (.+)\. Start slowing down\.$')
+  final windDown = RegExp(r"^Your bedtime's around (.+)\. Start slowing down\.$")
       .firstMatch(text);
   if (windDown != null) {
     return l.notifWindDownBody(windDown[1]!);
   }
   final idle = RegExp(
-    r'^Nothing above resting effort has been recorded for (\d+) minutes\. If the session is over, finish it from the Workout tab\.$',
+    r"^Nothing above resting effort for (\d+) minutes\. If you've finished, end it from the Workout tab\.$",
   ).firstMatch(text);
   if (idle != null) {
     return l.notifWorkoutIdleBody(int.parse(idle[1]!));
   }
   // NotificationCenter.weeklyLookbackFinding: a flag list, or an RHR drift.
   final flagged =
-      RegExp(r'^This week flagged: (.+)\. Details live on Health\.$')
+      RegExp(r'^This week noted: (.+)\. See Health for details\.$')
           .firstMatch(text);
   if (flagged != null) {
     String part(String p) {
@@ -126,7 +126,7 @@ String localizedNotificationText(AppLocalizations? l, String text) {
         flagged[1]!.split(', ').map(part).join(', '));
   }
   final drift = RegExp(
-    r'^Resting heart rate ran about (\d+) bpm (higher|lower) late in the week than early\.$',
+    r'^Your resting heart rate ran about (\d+) bpm (higher|lower) late in the week than early\.$',
   ).firstMatch(text);
   if (drift != null) {
     final bpm = int.parse(drift[1]!);
@@ -135,11 +135,51 @@ String localizedNotificationText(AppLocalizations? l, String text) {
         : l.notifLookbackRhrLowerBody(bpm);
   }
   final stale = RegExp(
-    r'^No new data for about (\d+) hours\. Open EmmaFit to reconnect — background sync may have stalled\.$',
+    r'^No new data for about (\d+) hours\. Open EmmaFit to reconnect; background sync may have paused\.$',
   ).firstMatch(text);
   if (stale != null) {
     return l.notifSyncStaleBody(int.parse(stale[1]!));
   }
+  final findings = RegExp(r'^(\d+) things worth a look$').firstMatch(text);
+  if (findings != null) {
+    return l.notifFindingsCountTitle(int.parse(findings[1]!));
+  }
+  // Fixed titles and bodies with their own keys, so the notification wording
+  // can change without touching the in-app strings that share the old text.
+  final fixed = switch (text) {
+    'Your recovery is in' => l.notifRecoveryReadyTitle,
+    'Well done, Emma 👏' => l.notifStepGoalTitle,
+    'Good morning, Emma ☀️' => l.notifMorningBriefTitle,
+    "Your briefing's ready: last night's sleep, recovery and what it means for today." =>
+      l.notifMorningBriefBody,
+    'Nearly bedtime. Log your day?' => l.notifJournalLogTitle,
+    'A minute of notes helps EmmaFit learn what really moves your recovery.' =>
+      l.notifJournalLogBody,
+    'Time to wind down 🌙' => l.notifWindDownTitle,
+    'Your band has no wake alarm for tonight. Tap to set one.' =>
+      l.notifAlarmNightCheckBody,
+    'Rise and shine ⏰' => l.notifAlarmFiredTitle,
+    'Your band alarm just went off.' => l.notifAlarmFiredBody,
+    'Your alarm may not go off' => l.notifAlarmLatchFailedTitle,
+    "The band didn't confirm it. Check your band." => l.notifAlarmLatchFailedBody,
+    'Medication reminder' => l.notifMedTitle,
+    "It's time for a dose." => l.notifMedBody,
+    'How was today, Emma?' => l.notifCheckInTitle,
+    'Mood, energy, stress. It only takes a minute.' => l.notifCheckInBody,
+    'Water 💧' => l.notifWaterTitle,
+    'Had a glass? Tap to log it.' => l.notifWaterBody,
+    'Time for a little walk?' => l.notifMoveTitle,
+    "You've been typing for over 90 minutes without a walk." => l.notifPostureBody,
+    'Still going?' => l.notifWorkoutIdleTitle,
+    'Spotted a possible workout. Tap to review it.' => l.notifPossibleWorkoutBody,
+    'Spotted a possible nap. Tap to review it.' => l.notifPossibleNapBody,
+    'Band battery low 🔋' => l.notifLowBatteryTitle,
+    'Your band is charging 🔌' => l.notifChargingTitle,
+    'Charge your band before bed' => l.notifBatteryForecastTitle,
+    "Your band hasn't synced for a while" => l.notifSyncStaleTitle,
+    _ => null,
+  };
+  if (fixed != null) return fixed;
   // The evening sweep notification's body is the finding line itself.
   final sweep = sweepText(l, text);
   if (sweep != text) return sweep;

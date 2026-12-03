@@ -2691,7 +2691,7 @@ class AppState extends ChangeNotifier {
               ?.toDouble();
           if (tstSec != null && tstSec > 0) {
             final m = (tstSec / 60).round();
-            slept = ', slept ${m ~/ 60}h ${m % 60}m';
+            slept = ' · you slept ${m ~/ 60}h ${m % 60}m';
           }
         }
       } catch (_) {
@@ -2711,7 +2711,7 @@ class AppState extends ChangeNotifier {
           dedupeKey: '$dayId:recovery_ready',
           category: NotifCategory.recovery,
           priority: NotifPriority.normal,
-          title: 'Your recovery is ready',
+          title: 'Your recovery is in',
           body: 'Recovery $score$slept.',
           date: dayId,
           // kRouteRecovery, NOT the bare /today: this event sat dead for
@@ -2882,8 +2882,8 @@ class AppState extends ChangeNotifier {
           // shade. It is a prompt now (route-keyed), muted via
           // stepGoalEnabled.
           priority: NotifPriority.normal,
-          title: 'Step goal reached',
-          body: 'You hit about $steps steps — at or above your $goal goal.',
+          title: 'Well done, Emma 👏',
+          body: 'About $steps steps today, so your $goal goal is done.',
           date: date,
           route: kRouteSteps,
         ),
@@ -2939,9 +2939,8 @@ class AppState extends ChangeNotifier {
           // NORMAL, not low: reminders-at-low is one of the dropped pairs,
           // and prompt class requires normal priority.
           priority: NotifPriority.normal,
-          title: 'Time to move',
-          body:
-              'You’ve been in a typing posture for over 90 minutes without walking.',
+          title: 'Time for a little walk?',
+          body: "You've been typing for over 90 minutes without a walk.",
           date: today,
           route: kRouteMovement,
         ),
@@ -2997,7 +2996,7 @@ class AppState extends ChangeNotifier {
       await NotificationService.instance.scheduleOnce(
         id: NotificationService.idStillness,
         category: NotifCategory.reminders,
-        title: 'Time to move',
+        title: 'Time for a little walk?',
         body: "You've been still for a couple of hours.",
         at: at,
         route: '/today',
@@ -4821,7 +4820,7 @@ class AppState extends ChangeNotifier {
         NotificationEvent(
           dedupeKey: '$day:battery_overnight',
           category: NotifCategory.device,
-          title: 'Charge your strap before bed',
+          title: 'Charge your band before bed',
           body: BatteryForecaster.describe(f, wakeAt: wakeAt),
           date: day,
           route: '/profile',
@@ -6381,8 +6380,8 @@ class AppState extends ChangeNotifier {
         dedupeKey: 'alarm_latch_failed:$epoch',
         category: NotifCategory.device,
         priority: NotifPriority.critical,
-        title: 'Alarm not confirmed',
-        body: 'The band did not confirm this alarm — check the strap.',
+        title: 'Your alarm may not go off',
+        body: "The band didn't confirm it. Check your band.",
         date: todayLabel(),
         route: kRouteAlarm,
         osId: NotificationService.idAlarmLatchFailed,
@@ -6597,8 +6596,8 @@ class AppState extends ChangeNotifier {
         dedupeKey: _alarm.firedNoticeKey,
         category: NotifCategory.reminders,
         priority: NotifPriority.critical,
-        title: 'Alarm',
-        body: 'Your strap alarm just fired.',
+        title: 'Rise and shine ⏰',
+        body: 'Your band alarm just went off.',
         date: todayLabel(),
         route: kRouteAlarm,
       ));

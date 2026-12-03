@@ -410,7 +410,7 @@ class NotificationCenter {
       id: NotificationService.idAlarmNightCheck,
       category: NotifCategory.reminders,
       title: 'No alarm set for tonight',
-      body: 'You have no wake alarm armed for tonight.',
+      body: 'Your band has no wake alarm for tonight. Tap to set one.',
       at: svc.nextDailyInstant(minuteOfDay ~/ 60, minuteOfDay % 60),
       route: kRouteAlarm,
     );
@@ -442,10 +442,10 @@ class NotificationCenter {
         // sensitive fact in the app. The checklist behind the tap says which —
         // one unlock away, which is where that belongs. It is also why the
         // body is not a dose or a count.
-        title: 'Medication',
+        title: 'Medication reminder',
         // Not an adherence score, not a streak, and nothing about a dose that
         // was missed: this is the reminder, not the report.
-        body: 'A dose is due.',
+        body: "It's time for a dose.",
         at: at,
         route: kRouteMeds,
       );
@@ -462,9 +462,9 @@ class NotificationCenter {
     await svc.scheduleOnce(
       id: NotificationService.idCheckIn,
       category: NotifCategory.reminders,
-      title: 'How was today?',
+      title: 'How was today, Emma?',
       // No guilt, no count, no reference to a day that was missed.
-      body: 'Mood, energy, stress — a minute of it.',
+      body: 'Mood, energy, stress. It only takes a minute.',
       at: at,
       route: kRouteJournalCompose,
     );
@@ -486,8 +486,8 @@ class NotificationCenter {
       await svc.scheduleDaily(
         id: NotificationService.idWaterBase + i,
         category: NotifCategory.reminders,
-        title: 'Water',
-        body: 'Tap to log a glass.',
+        title: 'Water 💧',
+        body: 'Had a glass? Tap to log it.',
         hour: slots[i] ~/ 60,
         minute: slots[i] % 60,
         route: kRouteWater,
@@ -511,7 +511,7 @@ class NotificationCenter {
     await svc.scheduleDaily(
       id: NotificationService.idWindDown,
       category: NotifCategory.reminders,
-      title: 'Wind down',
+      title: 'Time to wind down 🌙',
       body: windDownBody(bedtimeMinOfDay),
       hour: minuteOfDay ~/ 60,
       minute: minuteOfDay % 60,
@@ -528,7 +528,7 @@ class NotificationCenter {
   /// The wind-down copy. Names the LEARNED bedtime, not the slot plus the
   /// offset: quiet hours can pull the slot earlier.
   static String windDownBody(double bedtimeMinOfDay) =>
-      'Your bedtime is around ${_hhmm(bedtimeMinOfDay.round())}. '
+      "Your bedtime's around ${_hhmm(bedtimeMinOfDay.round())}. "
       'Start slowing down.';
 
   /// How long before the learned bedtime the wind-down lands.
@@ -620,7 +620,7 @@ class NotificationCenter {
     if (anomaly > 0) parts.add('unusual physiology ×$anomaly');
     if (temp > 0) parts.add('elevated skin temperature ×$temp');
     if (parts.isNotEmpty) {
-      return 'This week flagged: ${parts.join(', ')}. Details live on Health.';
+      return 'This week noted: ${parts.join(', ')}. See Health for details.';
     }
 
     // Resting-HR drift across the week: mean of the last three nights vs the
@@ -637,11 +637,11 @@ class NotificationCenter {
       final late = mean(rhrs.sublist(rhrs.length - 3));
       final delta = late - early;
       if (delta >= 3) {
-        return 'Resting heart rate ran about ${delta.round()} bpm higher '
+        return 'Your resting heart rate ran about ${delta.round()} bpm higher '
             'late in the week than early.';
       }
       if (delta <= -3) {
-        return 'Resting heart rate ran about ${(-delta).round()} bpm lower '
+        return 'Your resting heart rate ran about ${(-delta).round()} bpm lower '
             'late in the week than early.';
       }
     }

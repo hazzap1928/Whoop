@@ -271,7 +271,7 @@ class ExceptionNotice {
 
   String get title => findings.length == 1
       ? findings.first.title
-      : '${findings.length} things to look at';
+      : '${findings.length} things worth a look';
 
   String get body => findings.length == 1
       ? findings.first.detail
