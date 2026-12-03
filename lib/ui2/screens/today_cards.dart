@@ -37,6 +37,8 @@ import 'home_screen.dart'
         pointsOf,
         thousands;
 import 'detected_activities.dart' show DetectedActivitiesCard;
+import 'stress_screen.dart' show StressScreen;
+import 'wellness_screen.dart' show stressLevelLabel;
 import 'metric_detail.dart' show MetricDetail;
 import 'workout_screen.dart' show TodayWorkout;
 
@@ -78,6 +80,9 @@ class TodayCopy {
       'Blood oxygen and skin temperature depend on what the band can record.';
   static const noEstimate = 'No estimate';
 
+  static const skinNormal = 'Normal';
+  static const skinUsual = 'Compared with your usual nights';
+
   static String inRange(int n, int of) => '$n of $of in range';
   static String yourUsual(String range) => 'Your usual: $range';
   static String lastChecked(String time) => 'Last checked $time · $tapToUpdate';
@@ -113,8 +118,17 @@ class VitalReading {
   final UsualRange? band;
   final String Function(double) fmt;
 
+  /// When set, the reading is shown as these words instead of a number and
+  /// unit (skin temperature: the band's sensor has no calibrated degrees).
+  final String Function(double raw, UsualRange? band)? words;
+
+  /// Replaces the `Your usual: <range>` line when the range has no unit a
+  /// person can read.
+  final String? usualText;
+
   const VitalReading(this.key, this.label, this.icon, this.raw, this.unit,
-      this.band, this.fmt);
+      this.band, this.fmt,
+      {this.words, this.usualText});
 
   bool get measured => raw != null;
 
@@ -122,7 +136,9 @@ class VitalReading {
   /// usual range to judge it against.
   Side? get side => raw == null || band == null ? null : band!.side(raw!);
 
-  String get valueText => raw == null ? TodayCopy.notMeasuredShort : fmt(raw!);
+  String get valueText => raw == null
+      ? TodayCopy.notMeasuredShort
+      : (words != null ? words!(raw!, band) : fmt(raw!));
 
   /// [text] followed by the unit, with no space before a percent sign.
   String withUnit(String text) => unit == '%' ? '$text%' : '$text $unit';
@@ -141,6 +157,10 @@ class TodayVitals {
   final bool ownNight;
   final int? onsetTs, wakeTs;
   final Metric stress;
+
+  /// The pipeline's own level for last night's score: low / normal /
+  /// elevated / high. Null when there is no score.
+  final String? stressLevel;
   final UsualRange? stressBand;
 
   const TodayVitals({
@@ -149,6 +169,7 @@ class TodayVitals {
     this.onsetTs,
     this.wakeTs,
     this.stress = Metric.empty,
+    this.stressLevel,
     this.stressBand,
   });
 
@@ -204,6 +225,21 @@ class TodayVitals {
     String signed(double x) =>
         '${x >= 0 ? '+' : '−'}${displayFixed(x.abs(), 2)}';
 
+    // Skin temperature in words, judged only against the same usual range the
+    // dot uses: inside it is "Normal"; outside it, "Slightly above/below
+    // usual" within half a range-width of the edge, else "Above/Below usual".
+    String skinWords(double x, UsualRange? b) {
+      if (b == null) return TodayCopy.stillLearning;
+      final side = b.side(x);
+      if (side == Side.inside) return TodayCopy.skinNormal;
+      final half = (b.hi - b.lo) / 2;
+      final past = side == Side.above ? x - b.hi : b.lo - x;
+      final dir = side == Side.above ? 'above' : 'below';
+      return past <= half
+          ? 'Slightly $dir usual'
+          : '${dir[0].toUpperCase()}${dir.substring(1)} usual';
+    }
+
     final skinSeries = await series('skin_temp');
     final spo2Series = await series('spo2');
     final stressSeries = await series('stress');
@@ -227,7 +263,10 @@ class TodayVitals {
           'br/min',
           usualRangeFor('resp_rate', const [], baselines),
           one),
-      VitalReading(
+      // Blood oxygen arrives only from Apple Health. No stored point ever:
+      // the row is left out, so the sheet and the count never mention it.
+      if (spo2Series.isNotEmpty)
+        VitalReading(
           'spo2',
           l?.wearableRowSpo2 ?? 'Blood oxygen',
           LucideIcons.droplet,
@@ -244,7 +283,9 @@ class TodayVitals {
           own ? v(today['skin_temp']) : null,
           'SD',
           usualRangeFor('skin_temp', skinSeries, null),
-          signed),
+          signed,
+          words: skinWords,
+          usualText: TodayCopy.skinUsual),
     ];
 
     return TodayVitals(
@@ -253,6 +294,9 @@ class TodayVitals {
       onsetTs: (sleep?['onset_ts'] as num?)?.toInt(),
       wakeTs: (sleep?['wake_ts'] as num?)?.toInt(),
       stress: own ? metricOf(today['stress']) : Metric.empty,
+      stressLevel: own && today['stress'] is Map
+          ? (today['stress'] as Map)['level']?.toString()
+          : null,
       stressBand: usualRangeFor('stress', stressSeries, null),
     );
   }
@@ -522,30 +566,41 @@ class HealthMonitorTile extends StatelessWidget {
   }
 }
 
+/// The colour for the pipeline's stress level: low → stressLow, normal →
+/// stressMedium (mint), elevated and high → stressHigh. Null for no level.
+Color? stressLevelColor(String? level) => switch (level) {
+      'low' => C.stressLow,
+      'normal' => C.stressMedium,
+      'elevated' || 'high' => C.stressHigh,
+      _ => null,
+    };
+
+/// The level as a word ("Low", "Normal", "Elevated", "High"), sentence case.
+String? stressLevelWord(AppLocalizations? l, String? level) {
+  if (level == null || level.isEmpty) return null;
+  final w = stressLevelLabel(l, level) ?? level;
+  return w.isEmpty
+      ? null
+      : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}';
+}
+
+/// Last night's stress score (0–100) and the pipeline's level for it.
 class StressMonitorTile extends StatelessWidget {
   final Metric stress;
-  final UsualRange? band;
+  final String? level;
   final VoidCallback onTap;
   const StressMonitorTile(
-      {super.key, required this.stress, this.band, required this.onTap});
+      {super.key, required this.stress, this.level, required this.onTap});
 
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
     final value = stress.value?.toDouble();
-    final side = value == null || band == null ? null : band!.side(value);
-    final color = switch (side) {
-      Side.below => C.stressLow,
-      Side.inside => C.stressMedium,
-      Side.above => C.stressHigh,
-      null => p.ink3,
-    };
+    final color = (value == null ? null : stressLevelColor(level)) ?? p.ink3;
     final word = value == null
         ? TodayCopy.noStressReading
-        : side == null
-            ? TodayCopy.learningUsual
-            : usualWord(l, side);
+        : (stressLevelWord(l, level) ?? TodayCopy.lastNight);
     return _MonitorTile(
       TodayCopy.stressMonitor,
       Row(children: [
@@ -562,7 +617,7 @@ class StressMonitorTile extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(word,
                 style: F.cap.copyWith(
-                    color: side == null ? p.ink2 : color,
+                    color: value == null ? p.ink2 : color,
                     fontWeight: FontWeight.w700)),
             if (value != null)
               Text(TodayCopy.lastNight, style: F.over.copyWith(color: p.ink2)),
@@ -570,11 +625,16 @@ class StressMonitorTile extends StatelessWidget {
         ),
       ]),
       semantic: '${TodayCopy.stressMonitor}. '
-          '${value == null ? '' : '${value.round()}. '}$word',
+          '${value == null ? '' : 'Last night ${value.round()} out of 100. '}'
+          '$word',
       onTap: onTap,
     );
   }
 }
+
+/// Opens the Stress screen for [v].
+void openStressScreen(BuildContext c, TodayVitals v) =>
+    go(c, StressScreen(vitals: v));
 
 /// The Health monitor sheet: last night's five readings against her usual.
 ///
@@ -613,7 +673,7 @@ class _HealthSheet extends StatelessWidget {
         decoration: BoxDecoration(
           color: p.card,
           border: Border.all(color: p.track),
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: R.rXxl,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -627,7 +687,7 @@ class _HealthSheet extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: S.x3),
                 decoration: BoxDecoration(
                   color: C.sheetHandle,
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: R.rPill,
                 ),
               ),
             ),
@@ -639,7 +699,7 @@ class _HealthSheet extends StatelessWidget {
                     Semantics(
                       header: true,
                       child: Text(TodayCopy.healthMonitor,
-                          style: F.t2.copyWith(color: p.ink, fontSize: 20)),
+                          style: F.t2.copyWith(color: p.ink)),
                     ),
                     const SizedBox(height: 2),
                     Text(window ?? TodayCopy.lastNight,
@@ -671,7 +731,7 @@ class _HealthSheet extends StatelessWidget {
               for (final r in v.rows) _VitalRow(r),
             const SizedBox(height: S.x1 + 2),
             Text(TodayCopy.healthFootnote,
-                style: F.cap.copyWith(color: p.ink3, fontSize: 12)),
+                style: F.cap.copyWith(color: p.ink3)),
           ],
         ),
       ),
@@ -688,13 +748,15 @@ class _VitalRow extends StatelessWidget {
     final p = P.of(c);
     final side = r.side;
     final range = r.rangeText;
-    final usual = TodayCopy.yourUsual(
-        range == null ? TodayCopy.stillLearning : r.withUnit(range));
+    final usual = r.usualText ??
+        TodayCopy.yourUsual(
+            range == null ? TodayCopy.stillLearning : r.withUnit(range));
     final value = r.measured ? r.valueText : '—';
+    final asWords = r.measured && r.words != null;
     return Pressable(
       onTap: () => go(c, MetricDetail(r.key)),
       semanticLabel: '${r.label}. '
-          '${r.measured ? '${r.valueText} ${r.unit}' : TodayCopy.notMeasuredShort}. '
+          '${!r.measured ? TodayCopy.notMeasuredShort : asWords ? r.valueText : '${r.valueText} ${r.unit}'}. '
           '$usual',
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: S.x3 + 2),
@@ -709,16 +771,23 @@ class _VitalRow extends StatelessWidget {
                       .copyWith(color: p.ink, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(usual,
-                  style: F.cap.copyWith(color: p.ink2, fontSize: 12)),
+                  style: F.cap.copyWith(color: p.ink2)),
             ]),
           ),
           const SizedBox(width: S.x3),
-          Text.rich(
+          if (asWords)
+            Text(value,
+                style: F.body.copyWith(
+                    color: r.side == null || r.side == Side.inside
+                        ? p.ink
+                        : C.stressHigh,
+                    fontWeight: FontWeight.w700))
+          else
+            Text.rich(
             TextSpan(children: [
               TextSpan(
                   text: value,
-                  style: F.n24.copyWith(
-                      fontSize: 22, color: r.measured ? p.ink : p.ink3)),
+                  style: F.n24.copyWith(color: r.measured ? p.ink : p.ink3)),
               if (r.measured && r.unit.isNotEmpty)
                 TextSpan(
                     text: r.unit == '%' ? r.unit : ' ${r.unit}',

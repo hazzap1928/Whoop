@@ -353,7 +353,7 @@ Map<String, Widget> componentCases() => {
           HealthMonitorTile(_galleryVitals, onTap: () {}),
       'today_stress_monitor': StressMonitorTile(
           stress: const Metric(value: 41, confidence: .8),
-          band: const UsualRange(30, 55),
+          level: 'normal',
           onTap: () {}),
       'today_live_hr': LiveHeartRateRow(live: false, onTap: () {}),
       'today_workouts': TodayWorkoutsSection(

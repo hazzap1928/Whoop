@@ -2726,8 +2726,8 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
             Expanded(
               child: StressMonitorTile(
                   stress: d.vitals.stress,
-                  band: d.vitals.stressBand,
-                  onTap: () => go(c, const MetricDetail('stress'))),
+                  level: d.vitals.stressLevel,
+                  onTap: () => openStressScreen(c, d.vitals)),
             ),
           ]),
         ),

@@ -208,6 +208,9 @@ const _notComponents = {
   // onboarding routes
   'BootSplash', 'WelcomeScreen', 'WelcomeView', 'PairingScreen', 'PairingView',
   'ProfileSetupScreen', 'ProfileSetupView',
+  // EmmaFit Stress: a route that reads the stored stress series and today's
+  // heart data from the repository.
+  'StressScreen',
   // Connected apps: a settings screen that signs in to and reads each service.
   'ConnectedApps',
   // The summary's heat and altitude line: it reads the stored route and, with
