@@ -4204,5 +4204,13 @@
   "dataBackupDefaultFolderName": "EmmaFit-Backups",
   "dataImportingTitle": "Import läuft – App geöffnet lassen",
   "dataImportingBody": "Eine große Datei kann mehrere Minuten dauern. Bis zum Abschluss reagiert der Bildschirm möglicherweise nicht.",
-  "dataImportingDays": "Bisher gelesene Tage: {n}"
+  "dataImportingDays": "Bisher gelesene Tage: {n}",
+  "sleepDetailNotSleepConfirmTitle": "Als „kein Schlaf“ markieren?",
+  "sleepDetailNotSleepConfirmBody": "Erholung und Schlaf für diese Nacht werden gelöscht.",
+  "sleepDetailNotSleepConfirmUndo": "Du kannst das später rückgängig machen.",
+  "sleepDetailNotSleepConfirmAction": "Als kein Schlaf markieren",
+  "whyNoSleepRecovery": "Für diese Nacht wurde kein Schlaf aufgezeichnet, daher kann die Erholung nicht berechnet werden.",
+  "whyNoSleepRestingHr": "Für diese Nacht wurde kein Schlaf aufgezeichnet, und der Ruhepuls wird nur im Schlaf gemessen.",
+  "whyShortNightRestingHr": "Diese Nacht war kürzer als 3 Stunden – zu kurz, um daraus einen Ruhepuls abzulesen.",
+  "whyNoOvernightHrv": "Für diese Nacht gibt es keine nächtliche HRV, daher kann sie nicht bewertet werden."
 }

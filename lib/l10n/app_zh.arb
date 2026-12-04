@@ -4204,5 +4204,13 @@
   "dataBackupDefaultFolderName": "EmmaFit 备份",
   "dataImportingTitle": "正在导入，请保持应用打开",
   "dataImportingBody": "大文件可能需要几分钟。完成之前屏幕可能没有响应。",
-  "dataImportingDays": "已读取天数：{n}"
+  "dataImportingDays": "已读取天数：{n}",
+  "sleepDetailNotSleepConfirmTitle": "要标记为“不是睡眠”吗？",
+  "sleepDetailNotSleepConfirmBody": "这一晚的恢复度和睡眠数据将被清除。",
+  "sleepDetailNotSleepConfirmUndo": "之后可以撤销。",
+  "sleepDetailNotSleepConfirmAction": "标记为不是睡眠",
+  "whyNoSleepRecovery": "这一晚没有记录到睡眠，因此无法为恢复度评分。",
+  "whyNoSleepRestingHr": "这一晚没有记录到睡眠，而静息心率只在睡眠时测量。",
+  "whyShortNightRestingHr": "这一晚睡眠不足 3 小时，时间太短，无法读取静息心率。",
+  "whyNoOvernightHrv": "这一晚没有夜间 HRV，因此无法评分。"
 }

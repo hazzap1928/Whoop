@@ -19120,5 +19120,13 @@
         "type": "int"
       }
     }
-  }
+  },
+  "sleepDetailNotSleepConfirmTitle": "Mark this as not sleep?",
+  "sleepDetailNotSleepConfirmBody": "Recovery and sleep for this night will be cleared.",
+  "sleepDetailNotSleepConfirmUndo": "You can undo this later.",
+  "sleepDetailNotSleepConfirmAction": "Mark as not sleep",
+  "whyNoSleepRecovery": "No sleep was recorded for this night, so recovery can't be scored.",
+  "whyNoSleepRestingHr": "No sleep was recorded for this night, and resting heart rate is only measured while you sleep.",
+  "whyShortNightRestingHr": "This night was under 3 hours, which is too short to read a resting heart rate from.",
+  "whyNoOvernightHrv": "There is no overnight HRV for this night, so it can't be scored."
 }

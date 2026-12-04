@@ -17720,5 +17720,13 @@
   "dataBackupDefaultFolderName": "ข้อมูลสำรองของ EmmaFit",
   "dataImportingTitle": "กำลังนำเข้า — โปรดเปิดแอปค้างไว้",
   "dataImportingBody": "ไฟล์ขนาดใหญ่อาจใช้เวลาหลายนาที หน้าจออาจไม่ตอบสนองจนกว่าจะเสร็จ",
-  "dataImportingDays": "จำนวนวันที่อ่านแล้ว: {n}"
+  "dataImportingDays": "จำนวนวันที่อ่านแล้ว: {n}",
+  "sleepDetailNotSleepConfirmTitle": "ทำเครื่องหมายว่าไม่ใช่การนอนหรือไม่",
+  "sleepDetailNotSleepConfirmBody": "คะแนนการฟื้นตัวและการนอนของคืนนี้จะถูกล้าง",
+  "sleepDetailNotSleepConfirmUndo": "คุณสามารถย้อนกลับได้ภายหลัง",
+  "sleepDetailNotSleepConfirmAction": "ทำเครื่องหมายว่าไม่ใช่การนอน",
+  "whyNoSleepRecovery": "ไม่มีการบันทึกการนอนของคืนนี้ จึงให้คะแนนการฟื้นตัวไม่ได้",
+  "whyNoSleepRestingHr": "ไม่มีการบันทึกการนอนของคืนนี้ และอัตราการเต้นหัวใจขณะพักจะวัดเฉพาะตอนที่คุณหลับเท่านั้น",
+  "whyShortNightRestingHr": "คืนนี้นอนไม่ถึง 3 ชั่วโมง ซึ่งสั้นเกินไปที่จะอ่านค่าอัตราการเต้นหัวใจขณะพัก",
+  "whyNoOvernightHrv": "ไม่มีค่า HRV ช่วงกลางคืนของคืนนี้ จึงให้คะแนนไม่ได้"
 }

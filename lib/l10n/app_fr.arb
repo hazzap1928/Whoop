@@ -4204,5 +4204,13 @@
   "dataBackupDefaultFolderName": "sauvegardes EmmaFit",
   "dataImportingTitle": "Importation en cours : gardez l'app ouverte",
   "dataImportingBody": "Un gros fichier peut prendre plusieurs minutes. L'écran peut ne pas répondre avant la fin.",
-  "dataImportingDays": "Jours lus jusqu'ici : {n}"
+  "dataImportingDays": "Jours lus jusqu'ici : {n}",
+  "sleepDetailNotSleepConfirmTitle": "Marquer comme « pas du sommeil » ?",
+  "sleepDetailNotSleepConfirmBody": "La récupération et le sommeil de cette nuit seront effacés.",
+  "sleepDetailNotSleepConfirmUndo": "Vous pourrez annuler cela plus tard.",
+  "sleepDetailNotSleepConfirmAction": "Marquer comme pas du sommeil",
+  "whyNoSleepRecovery": "Aucun sommeil n'a été enregistré pour cette nuit, la récupération ne peut donc pas être évaluée.",
+  "whyNoSleepRestingHr": "Aucun sommeil n'a été enregistré pour cette nuit, et la fréquence cardiaque au repos n'est mesurée que pendant le sommeil.",
+  "whyShortNightRestingHr": "Cette nuit a duré moins de 3 heures, ce qui est trop court pour y lire une fréquence cardiaque au repos.",
+  "whyNoOvernightHrv": "Il n'y a pas de VFC nocturne pour cette nuit, elle ne peut donc pas être évaluée."
 }

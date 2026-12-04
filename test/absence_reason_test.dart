@@ -41,6 +41,31 @@ void main() {
           startsWith('refused:'));
     });
 
+    test('"there was no night" notes are said in plain words (S11)', () {
+      const plain =
+          "No sleep was recorded for this night, so recovery can't be scored.";
+      expect(
+          whyFromNote('no readiness inputs present — "—" (never imputed).'),
+          plain);
+      // The same note with the pipeline's refusal tail on the end.
+      expect(
+          whyFromNote('no readiness inputs present — "—" (never imputed). '
+              'Refused: temp: unsettled_skin_temp.'),
+          plain);
+      for (final raw in [
+        'no sleep was scored for this day — resting HR is only ever '
+            'measured over a sleep window, never over waking hours',
+        'short night: under 3 h of sleep does not reach the overnight low, '
+            'so resting HR is not read from it',
+        'no sleep-session RMSSD tonight, so there is no night to score',
+      ]) {
+        final why = whyFromNote(raw)!;
+        expect(why, isNot(raw));
+        expect(why, isNot(contains('RMSSD')));
+        expect(why, isNot(contains('—')));
+      }
+    });
+
     test('need_baseline keeps its "Need N more" wording, per unit', () {
       expect(whyFromNote('need_baseline:have=4,need=7'), 'Need 3 more nights');
       expect(whyFromNote('need_baseline:have=0,need=14', unit: 'days'),

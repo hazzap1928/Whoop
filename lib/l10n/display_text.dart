@@ -353,6 +353,14 @@ String localizedText(AppLocalizations? l, String text) {
     "Mood" => l.presentationMood,
     "MET value × your weight, refined by heart rate — or heart rate alone, for an activity that carries no MET." =>
       l.presentationMETValueYourWeightRefinedByHeartRateOr,
+    "No sleep was recorded for this night, so recovery can't be scored." =>
+      l.whyNoSleepRecovery,
+    "No sleep was recorded for this night, and resting heart rate is only measured while you sleep." =>
+      l.whyNoSleepRestingHr,
+    "This night was under 3 hours, which is too short to read a resting heart rate from." =>
+      l.whyShortNightRestingHr,
+    "There is no overnight HRV for this night, so it can't be scored." =>
+      l.whyNoOvernightHrv,
     "no readiness inputs present — \"—\" (never imputed)." =>
       l.presentationNoReadinessInputsPresentNeverImputed,
     "Baevsky Stress Index → 0–100; resting autonomic tension (PRV)." =>

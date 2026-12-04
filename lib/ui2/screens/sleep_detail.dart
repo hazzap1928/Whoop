@@ -1833,12 +1833,31 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
   Future<void> _clearWindow(String day) => _runOverride(
       day, () => context.read<AppState>().clearSleepOverride(day));
 
-  Future<void> _rejectWindow(String day) => _runOverride(
-        day,
-        () => context.read<AppState>().rejectSleep(day),
-        applied: (n) =>
-            n['sleep_source'] == 'rejected' && n['has_sleep'] != true,
-      );
+  /// Snag S11: one tap used to wipe the night. Asks first, and only promises
+  /// an undo when the undo button will really be there afterwards (it needs
+  /// the whole night's recordings still on the phone).
+  Future<void> _rejectWindow(String day) async {
+    final l = AppLocalizations.of(context);
+    final body = l?.sleepDetailNotSleepConfirmBody ??
+        'Recovery and sleep for this night will be cleared.';
+    final undo = l?.sleepDetailNotSleepConfirmUndo ??
+        'You can undo this later.';
+    final ok = await confirmRemove(
+      context,
+      title: l?.sleepDetailNotSleepConfirmTitle ?? 'Mark this as not sleep?',
+      body: _wholeNightKept ? '$body $undo' : body,
+      remove: l?.sleepDetailNotSleepConfirmAction ?? 'Mark as not sleep',
+      keep: l?.actionCancel ?? 'Cancel',
+      icon: LucideIcons.moon,
+    );
+    if (!ok || !mounted) return;
+    await _runOverride(
+      day,
+      () => context.read<AppState>().rejectSleep(day),
+      applied: (n) =>
+          n['sleep_source'] == 'rejected' && n['has_sleep'] != true,
+    );
+  }
 
   /// Two pickers, seeded from the window we already have — the user is
   /// correcting times, not entering a date. See [correctedSleepWindow].

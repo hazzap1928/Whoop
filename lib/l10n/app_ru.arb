@@ -9603,5 +9603,13 @@
         "type": "int"
       }
     }
-  }
+  },
+  "sleepDetailNotSleepConfirmTitle": "Отметить как «не сон»?",
+  "sleepDetailNotSleepConfirmBody": "Восстановление и сон за эту ночь будут удалены.",
+  "sleepDetailNotSleepConfirmUndo": "Это можно будет отменить позже.",
+  "sleepDetailNotSleepConfirmAction": "Отметить как не сон",
+  "whyNoSleepRecovery": "За эту ночь сон не записан, поэтому восстановление рассчитать нельзя.",
+  "whyNoSleepRestingHr": "За эту ночь сон не записан, а пульс в покое измеряется только во время сна.",
+  "whyShortNightRestingHr": "Эта ночь длилась меньше 3 часов — этого слишком мало, чтобы определить пульс в покое.",
+  "whyNoOvernightHrv": "За эту ночь нет ночной ВСР, поэтому оценить её нельзя."
 }

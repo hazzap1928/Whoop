@@ -4204,5 +4204,13 @@
   "dataBackupDefaultFolderName": "EmmaFit बैकअप",
   "dataImportingTitle": "इंपोर्ट हो रहा है — ऐप खुला रखें",
   "dataImportingBody": "बड़ी फ़ाइल में कई मिनट लग सकते हैं। पूरा होने तक स्क्रीन शायद प्रतिक्रिया न दे।",
-  "dataImportingDays": "अब तक पढ़े गए दिन: {n}"
+  "dataImportingDays": "अब तक पढ़े गए दिन: {n}",
+  "sleepDetailNotSleepConfirmTitle": "क्या इसे «नींद नहीं» के रूप में चिह्नित करें?",
+  "sleepDetailNotSleepConfirmBody": "इस रात की रिकवरी और नींद हटा दी जाएगी।",
+  "sleepDetailNotSleepConfirmUndo": "आप इसे बाद में पूर्ववत कर सकते हैं।",
+  "sleepDetailNotSleepConfirmAction": "नींद नहीं के रूप में चिह्नित करें",
+  "whyNoSleepRecovery": "इस रात की कोई नींद दर्ज नहीं हुई, इसलिए रिकवरी का स्कोर नहीं बन सकता।",
+  "whyNoSleepRestingHr": "इस रात की कोई नींद दर्ज नहीं हुई, और विश्राम हृदय गति केवल सोते समय मापी जाती है।",
+  "whyShortNightRestingHr": "यह रात 3 घंटे से कम की थी, जो विश्राम हृदय गति पढ़ने के लिए बहुत छोटी है।",
+  "whyNoOvernightHrv": "इस रात की कोई रात्रिकालीन HRV नहीं है, इसलिए इसका स्कोर नहीं बन सकता।"
 }

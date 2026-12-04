@@ -4204,5 +4204,13 @@
   "dataBackupDefaultFolderName": "copias de seguridad de EmmaFit",
   "dataImportingTitle": "Importando: mantén la app abierta",
   "dataImportingBody": "Un archivo grande puede tardar varios minutos. Puede que la pantalla no responda hasta que termine.",
-  "dataImportingDays": "Días leídos hasta ahora: {n}"
+  "dataImportingDays": "Días leídos hasta ahora: {n}",
+  "sleepDetailNotSleepConfirmTitle": "¿Marcar esto como «no es sueño»?",
+  "sleepDetailNotSleepConfirmBody": "Se borrarán la recuperación y el sueño de esta noche.",
+  "sleepDetailNotSleepConfirmUndo": "Puedes deshacerlo más tarde.",
+  "sleepDetailNotSleepConfirmAction": "Marcar como no es sueño",
+  "whyNoSleepRecovery": "No se registró sueño esta noche, así que no se puede puntuar la recuperación.",
+  "whyNoSleepRestingHr": "No se registró sueño esta noche, y la frecuencia cardíaca en reposo solo se mide mientras duermes.",
+  "whyShortNightRestingHr": "Esta noche duró menos de 3 horas, demasiado poco para leer una frecuencia cardíaca en reposo.",
+  "whyNoOvernightHrv": "No hay VFC nocturna de esta noche, así que no se puede puntuar."
 }

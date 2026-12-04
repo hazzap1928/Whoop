@@ -268,8 +268,31 @@ String? whyFromNote(String? note, {String unit = 'nights'}) {
   // The pipeline's own "we could not attribute this" marker. It exists so an
   // absence never has to borrow a plausible reason, so it renders as no reason.
   if (s == 'unknown_cause') return null;
-  return _machineNote.hasMatch(s) ? null : s;
+  if (_machineNote.hasMatch(s)) return null;
+  // Snag S11: the pipeline's "there was no night" notes are written for
+  // whoever maintains it, not for the person wearing the band. Matched by how
+  // they start, because the readiness one can carry a " Refused: …" tail.
+  for (final e in _plainWhy.entries) {
+    if (s.startsWith(e.key)) return e.value;
+  }
+  return s;
 }
+
+/// Engine prose → the same reason in plain words. Wording only: every entry
+/// says what its note says, with the internals taken out. The sentences are
+/// also keys in `l10n/display_text.dart`, so change both together.
+const _plainWhy = {
+  'no readiness inputs present':
+      "No sleep was recorded for this night, so recovery can't be scored.",
+  'no sleep was scored for this day':
+      'No sleep was recorded for this night, and resting heart rate is only '
+          'measured while you sleep.',
+  'short night: under 3 h of sleep':
+      'This night was under 3 hours, which is too short to read a resting '
+          'heart rate from.',
+  'no sleep-session RMSSD tonight':
+      "There is no overnight HRV for this night, so it can't be scored.",
+};
 
 /// Pull a per-metric flag map ({c, tier, label, beta}) out of a row's `flags`
 /// blob, which may be a JSON string or an already-decoded map.
