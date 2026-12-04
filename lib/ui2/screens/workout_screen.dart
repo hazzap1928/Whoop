@@ -56,8 +56,6 @@ import '../theme.dart';
 import '../../data/day_label.dart' show calendarDaysBetween, todayLabel;
 import 'log_workout.dart';
 import 'metric_detail.dart' show MetricDetail, detailLinkRow;
-import 'nutrition_screen.dart';
-import 'start_card.dart';
 
 /// The Workout tab (EmmaFit spec: Workout → Start workout). The pick screen,
 /// with this user's weight and lifting history behind the session it starts,
@@ -190,19 +188,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> with RevisionReload {
             Center(child: CircularProgressIndicator()),
           ];
         }
-        // THE LIST DROPS ITS SIDE PADDING and hands it to each child instead,
-        // so the hero card can be the one child that does not get it and runs
-        // edge to edge. Two earlier attempts had the CARD escape its parent —
-        // a negative margin (which Flutter asserts against) and an OverflowBox
-        // (which takes an unbounded height inside a scroll view and blanked
-        // this whole tab on device). Padding the siblings is ordinary layout
-        // and cannot do either.
+        // The list has no side padding of its own; each child is padded.
         final list = ListView(
           padding: const EdgeInsets.fromLTRB(0, S.x2, 0, S.x16),
           children: [
             for (final w in <Widget>[
               if (widget.pushed)
-                NavBar(loc?.workoutTabHistory ?? 'History')
+                // The page is named after the sub-tab it is showing.
+                NavBar(_tabs(loc)[tab])
               else
                 ScreenTitle(loc?.tabWorkout ?? 'Workout',
                     trailing: const ProfileAvatar(accent: C.domMove)),
@@ -212,12 +205,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> with RevisionReload {
               ...body,
               const HelpEntry(topic: GuideTopic.activity),
             ])
-              if (w is StartCard)
-                w
-              else
-                Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: S.x4),
-                    child: w),
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: S.x4),
+                  child: w),
           ],
         );
         return widget.pushed
@@ -242,16 +232,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> with RevisionReload {
     final p = P.of(c);
     final loc = AppLocalizations.of(c);
     return [
-      StartCard(
-        label: loc?.workoutStartSessionLabel ?? 'START A SESSION',
-        count: allActivities.length,
-        noun: loc?.workoutActivitiesNoun ?? 'activities',
-        asset: 'mascot_workout.png',
-        accent: C.purple,
-        deep: C.indigo,
-        onTap: () => _openPicker(c, d),
-      ),
-      const SizedBox(height: S.x3),
+      // EmmaFit: the purple "Start a session" banner with the OpenStrap mascot
+      // is not shown. Starting a workout is the Workout tab itself, and the
+      // Activities sub-tab lists every activity.
       Row(
         children: [
           for (var i = 0; i < 3; i++) ...[
@@ -267,27 +250,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> with RevisionReload {
           ],
         ],
       ),
-      // Steps and food, which used to be a Home tile and a tab of their own.
-      // Doors, not cards: the numbers live one tap down.
+      // A door, not a card: the numbers live one tap down. The Nutrition row
+      // that sat under it is an OpenStrap leftover EmmaFit does not show.
       Section(
-        loc?.activityStepsFoodTitle ?? 'Steps and food',
-        Column(children: [
-          detailLinkRow(
-              c,
-              LucideIcons.footprints,
-              loc?.homeSteps ?? 'Steps',
-              loc?.activityStepsSub ?? 'Today and every day before it',
-              () => Navigator.of(c).push(MaterialPageRoute<void>(
-                  builder: (_) => const MetricDetail('steps')))),
-          const SizedBox(height: S.x3),
-          detailLinkRow(
-              c,
-              LucideIcons.utensils,
-              loc?.nutritionTitle ?? 'Nutrition',
-              loc?.activityNutritionSub ?? 'Log food and see today\'s protein',
-              () => Navigator.of(c).push(MaterialPageRoute<void>(
-                  builder: (_) => const NutritionScreen(page: true)))),
-        ]),
+        loc?.homeSteps ?? 'Steps',
+        detailLinkRow(
+            c,
+            LucideIcons.footprints,
+            loc?.homeSteps ?? 'Steps',
+            loc?.activityStepsSub ?? 'Today and every day before it',
+            () => Navigator.of(c).push(MaterialPageRoute<void>(
+                builder: (_) => const MetricDetail('steps')))),
       ),
       Section(
         loc?.workoutThisWeek ?? 'This week',
