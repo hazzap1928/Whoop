@@ -19220,9 +19220,9 @@
   "@sleepScorePartConsistency": {
     "description": "Breakdown row: how closely sleep and wake times matched the night before."
   },
-  "sleepScorePartEfficiency": "Sleep efficiency",
+  "sleepScorePartEfficiency": "Efficiency score",
   "@sleepScorePartEfficiency": {
-    "description": "Breakdown row: share of time in bed spent asleep."
+    "description": "Breakdown row: a 0-100 score made from the share of time in bed spent asleep. Named so it is not mistaken for the Efficiency percentage on the same page."
   },
   "sleepScorePartStress": "Low sleep stress",
   "@sleepScorePartStress": {
@@ -19252,7 +19252,7 @@
   "@sleepScoreEstimateNote": {
     "description": "Footnote of the breakdown card while the score is an estimate."
   },
-  "sleepScoreAbout": "Our own 0–100 score: hours against your need (55%), efficiency (20%), consistency (15%) and sleep stress (10%).",
+  "sleepScoreAbout": "Our own 0–100 score: hours against your need (55%), efficiency score (20%), consistency (15%) and sleep stress (10%).",
   "@sleepScoreAbout": {
     "description": "Footnote of the breakdown card: how the score is made."
   },

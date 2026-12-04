@@ -498,11 +498,9 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
     final coach = _insights['sleep_coach'];
     final coachMap = coach is Map ? coach.cast<String, dynamic>() : null;
     final needSec = _nested(coachMap, 'need', 'need_sec');
-    final bedMin = _nested(coachMap, 'bedtime', 'bedtime_min_of_day');
     final wakeMin = _nested(coachMap, 'wake', 'wake_min_of_day');
     final napMin = _reading(coachMap?['nap_credit_min']);
     final strainMin = _reading(coachMap?['strain_bonus_min']);
-    final debtH = _nested(_insights, 'sleep_debt', 'debt_hours');
     // A WITHHELD rollup (algo-version change, unstamped, or over a week old)
     // arrives as `{'stale': reason}` with every key above missing. The
     // cold-start copy below would then tell a user with months of nights that
@@ -513,39 +511,9 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The one recommendation on this screen, and only when all three of
-        // its inputs are real: a measured debt worth acting on, a learned need,
-        // and a target bedtime to name. No debt, no card — the widget does not
-        // get an invented reason so that it can appear.
-        if (debtH != null && debtH >= .75 && needSec != null && bedMin != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: S.x5),
-            child: Recommendation(
-              l?.wellnessTurnInBy(formatMinuteOfDay(bedMin.round())) ??
-                  'Turn in by ${formatMinuteOfDay(bedMin.round())}',
-              l?.wellnessDebtBody(_hm(debtH * 60), _hm(needSec / 60)) ??
-                  'You are ${_hm(debtH * 60)} down against your own need, and '
-                      'tonight\'s is ${_hm(needSec / 60)}.',
-              l?.wellnessSeeWhatLastNightCost ?? 'See what last night cost you',
-              color: C.indigo,
-              // This plan only ever renders as the Sleep tab's footer, under
-              // last night. Pushing SleepDetail opened a second copy of the
-              // screen already underneath, so go back up to the night instead.
-              onTap: () {
-                final pos = Scrollable.maybeOf(c)?.position;
-                if (pos == null) return;
-                // Reduced motion hands back a zero duration, and a scroll
-                // animation asserts on one — jump instead.
-                final d = motion(c, Motion.slow);
-                if (d == Duration.zero) {
-                  pos.jumpTo(pos.minScrollExtent);
-                } else {
-                  unawaited(pos.animateTo(pos.minScrollExtent,
-                      duration: d, curve: Curves.easeOut));
-                }
-              },
-            ),
-          ),
+        // No "Turn in by" card, sleep debt row or target bedtime row here: the
+        // Tonight card directly above this plan on the Sleep tab already says
+        // the bedtime, the need and the debt, from the same rollup.
         Section(
           l?.wellnessWhatChargedAndDrained ?? 'What charged and drained you',
           // Two words and a full stop, before: "hrv", "rhr". No reading, no
@@ -590,15 +558,6 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
                         l?.wellnessTonightsNeed ?? 'Tonight\'s need',
                         _hm(needSec / 60),
                       ),
-                      // Null here means "we do not know", which is why it is a
-                      // missing row rather than "+0 min".
-                      if (debtH != null)
-                        MetricRow(
-                          LucideIcons.trendingDown,
-                          C.orange,
-                          l?.wellnessSleepDebt ?? 'Sleep debt',
-                          _hm(debtH * 60),
-                        ),
                       if (strainMin != null)
                         MetricRow(
                           LucideIcons.flame,
@@ -614,13 +573,6 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
                           l?.wellnessCreditedFromNaps ?? 'Credited from naps',
                           '${napMin.round()}',
                           unit: 'min',
-                        ),
-                      if (bedMin != null)
-                        MetricRow(
-                          LucideIcons.moon,
-                          C.indigo,
-                          l?.wellnessTargetBedtime ?? 'Target bedtime',
-                          formatMinuteOfDay(bedMin.round()),
                         ),
                       if (wakeMin != null)
                         MetricRow(

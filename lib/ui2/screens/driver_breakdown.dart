@@ -267,12 +267,17 @@ String? driverValueLine(BuildContext c, DriverFacts f) {
 ///   4. outside it, but still inside measurement noise,
 ///   5. outside it, with no honest noise estimate — which says nothing rather
 ///      than rounding a missing MDC up into a claim.
-List<String> driverQualifiers(BuildContext c, DriverFacts f) {
+///
+/// [detail] false leaves out the weight share and the noise rung: the row then
+/// only says what explains a missing number. The list shows those two behind
+/// its "What these numbers mean" tap, so the page reads simply.
+List<String> driverQualifiers(BuildContext c, DriverFacts f,
+    {bool detail = true}) {
   final l = AppLocalizations.of(c);
   final share = f.weightShare;
   final m = f.mdcMultiples;
   return [
-    if (share != null)
+    if (detail && share != null)
       l?.driverBreakdownWeightPct((share * 100).round()) ??
           '${(share * 100).round()}% weight',
     if (!f.used) l?.driverBreakdownNotAvailable ?? 'not available',
@@ -281,9 +286,9 @@ List<String> driverQualifiers(BuildContext c, DriverFacts f) {
     // A raw sensor deviation says so, every time it appears.
     if (!f.numeric)
       l?.driverBreakdownRelativeUncalibrated ?? 'relative, uncalibrated',
-    if (f.used && !f.beyondUsualSpread)
+    if (detail && f.used && !f.beyondUsualSpread)
       l?.driverBreakdownWithinUsualSpread ?? 'within your usual spread'
-    else if (f.used && m != null)
+    else if (detail && f.used && m != null)
       m.abs() >= 1
           ? (l?.driverBreakdownBiggerThanNoise ?? 'bigger than measurement noise')
           : (l?.driverBreakdownSmallerThanNoise ??
@@ -291,6 +296,14 @@ List<String> driverQualifiers(BuildContext c, DriverFacts f) {
                   'noise'),
   ];
 }
+
+/// The info row under the drivers list. UK English only for now, like
+/// `TodayCopy`.
+const driverDetailShow = 'What these numbers mean';
+const driverDetailHide = 'Hide what these numbers mean';
+const driverDetailWeightNote =
+    'Each row now shows how much that input counts towards your recovery '
+    '(its weight) and whether its change is big enough to be real.';
 
 /// The drivers list: what helped, what held you back, and what did neither.
 ///
@@ -310,6 +323,10 @@ class _DriverBreakdownState extends State<DriverBreakdown> {
   /// The one open row. This screen was already long before it grew a chart per
   /// input, so the histories are behind a tap and only one is out at a time.
   String? _open;
+
+  /// The weight shares, the noise rungs and the note explaining them: shown
+  /// only after the "What these numbers mean" tap.
+  bool _detail = false;
 
   @override
   void initState() {
@@ -334,6 +351,7 @@ class _DriverBreakdownState extends State<DriverBreakdown> {
       for (final f in items) {
         rows.add(_DriverTile(
           f,
+          detail: _detail,
           open: _open == f.key,
           onTap: !f.chartable
               ? null
@@ -358,21 +376,42 @@ class _DriverBreakdownState extends State<DriverBreakdown> {
       Surface(
         elevation: 0,
         color: p.card2,
-        child: Text(
-          l?.driverBreakdownFooter ??
-              'Each input is compared with your own history, beside the score rather than part of it. "Measurement noise" is how far a reading moves on its own.',
-          style: F.cap.copyWith(color: p.ink3, height: 1.5),
-        ),
+        onTap: () => setState(() => _detail = !_detail),
+        semanticLabel: _detail ? driverDetailHide : driverDetailShow,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(LucideIcons.info, size: 16, color: p.ink2),
+            const SizedBox(width: S.x2),
+            Expanded(
+              child: Text(driverDetailShow,
+                  style: F.cap.copyWith(color: p.ink2)),
+            ),
+            Icon(_detail ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                size: 16, color: p.ink3),
+          ]),
+          if (_detail) ...[
+            const SizedBox(height: S.x2),
+            Text(
+              '$driverDetailWeightNote '
+              '${l?.driverBreakdownFooter ?? 'Each input is compared with your own history, beside the score rather than part of it. "Measurement noise" is how far a reading moves on its own.'}',
+              style: F.cap.copyWith(color: p.ink3, height: 1.5),
+            ),
+          ],
+        ]),
       ),
     ]);
   }
 }
 
 class _DriverTile extends StatelessWidget {
-  const _DriverTile(this.f, {required this.open, this.onTap});
+  const _DriverTile(this.f,
+      {required this.open, required this.detail, this.onTap});
 
   final DriverFacts f;
   final bool open;
+
+  /// Show the weight share and the noise rung on the row.
+  final bool detail;
   final VoidCallback? onTap;
 
   @override
@@ -381,7 +420,7 @@ class _DriverTile extends StatelessWidget {
     final l = AppLocalizations.of(c);
     final contribution = f.used ? f.contribution : null;
     final value = driverValueLine(c, f);
-    final quals = driverQualifiers(c, f).join(' · ');
+    final quals = driverQualifiers(c, f, detail: detail).join(' · ');
     // The pipeline's own reason, never a written-here one. `need_baseline:
     // have=2,need=7` becomes "Need 5 more nights"; anything it cannot read
     // comes back null and the row simply says "not available" above.

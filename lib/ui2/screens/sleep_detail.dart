@@ -3187,7 +3187,7 @@ class SleepScoreBreakdown extends StatelessWidget {
           SleepScorePartKind.consistency =>
             l?.sleepScorePartConsistency ?? 'Sleep consistency',
           SleepScorePartKind.efficiency =>
-            l?.sleepScorePartEfficiency ?? 'Sleep efficiency',
+            l?.sleepScorePartEfficiency ?? 'Efficiency score',
           SleepScorePartKind.stress =>
             l?.sleepScorePartStress ?? 'Low sleep stress',
         };
@@ -3295,7 +3295,7 @@ class SleepScoreBreakdown extends StatelessWidget {
                       "EmmaFit learns your sleep need, so it can't reach 100 yet.")
               : (l?.sleepScoreAbout ??
                   'Our own 0–100 score: hours against your need (55%), '
-                      'efficiency (20%), consistency (15%) and sleep stress (10%).'),
+                      'efficiency score (20%), consistency (15%) and sleep stress (10%).'),
           style: F.hint.copyWith(color: p.ink3, height: 1.45),
         ),
       ]),

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openstrap_edge/ui2/screens/driver_breakdown.dart';
 
@@ -118,5 +119,26 @@ void main() {
     final f = driverFacts(breakdown: bd());
     expect(f.firstWhere((e) => e.key == 'hrv').beyondUsualSpread, isTrue);
     expect(f.firstWhere((e) => e.key == 'rhr').beyondUsualSpread, isFalse);
+  });
+
+  // The weight share and the noise rung are detail: off the rows until the
+  // "What these numbers mean" tap, so the page reads simply. What explains a
+  // missing number ("not available") stays on the row.
+  testWidgets('weight and noise text sit behind the info tap', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+            child: DriverBreakdown(driverFacts(breakdown: bd()))),
+      ),
+    ));
+    expect(find.textContaining('% weight'), findsNothing);
+    expect(find.textContaining('usual spread'), findsNothing);
+    expect(find.textContaining('not available'), findsOneWidget);
+
+    await t.tap(find.text(driverDetailShow));
+    await t.pumpAndSettle();
+    expect(find.textContaining('57% weight'), findsOneWidget);
+    expect(find.textContaining('within your usual spread'), findsWidgets);
+    expect(find.textContaining('Measurement noise'), findsOneWidget);
   });
 }

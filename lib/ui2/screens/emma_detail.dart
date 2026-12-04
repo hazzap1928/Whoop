@@ -54,8 +54,9 @@ class SleepCopy {
   static const lastNight = 'Last night';
   static const more = 'More about this night';
 
+  /// Under the wake-up count: the time awake in all, or what counts as one.
   static String wakeUpsHint(String? awake) =>
-      awake == null ? 'at least · 5 min or longer' : 'at least · $awake awake';
+      awake == null ? 'of 5 min or longer' : '$awake awake in total';
   static String inBed(String h) => '$h in bed';
   static String asleepReadout(String h) => '$h asleep';
   static String avg(String h) => 'Avg $h';

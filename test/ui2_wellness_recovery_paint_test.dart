@@ -322,21 +322,15 @@ void main() {
     _expectCardPainted(t);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
-  // The plan is the Sleep tab's footer, so its debt link used to push a whole
-  // second SleepDetail over the one already on screen — same night, plus the
-  // Tonight section the tab leaves out on purpose. It scrolls back up instead.
-  testWidgets('the debt link stays on the Sleep tab instead of pushing it again',
-      (t) async {
+  // The Tonight card above this plan on the Sleep tab says the bedtime, the
+  // need and the debt, so the plan no longer repeats them as a "Turn in by"
+  // card, a sleep debt row or a target bedtime row.
+  testWidgets('the sleep plan does not repeat the Tonight card', (t) async {
     await _openRecovery(t, dark: false, scale: 1.0, repo: _Repo());
-
-    final link = find.text('See what last night cost you');
-    expect(link, findsOneWidget);
-    await t.tap(link);
-    await _frames(t);
-
-    expect(find.byType(SleepDetail), findsNothing);
-    expect(find.text('See what last night cost you'), findsOneWidget);
-    expect(find.byType(BackButton), findsNothing);
+    expect(find.text('See what last night cost you'), findsNothing);
+    expect(find.text('Sleep debt'), findsNothing);
+    expect(find.text('Target bedtime'), findsNothing);
+    expect(find.text("Tonight's need"), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   // The sleep plan's durations were built as '1h 24m' by hand, so a Russian
@@ -349,11 +343,8 @@ void main() {
     await _openRecovery(t,
         dark: false, scale: 1.0, repo: _Repo(), locale: const Locale('ru'));
 
-    // need 28800 s, debt 1.4 h.
+    // need 28800 s.
     expect(find.text('8 ч 00 мин'), findsOneWidget);
-    expect(find.text('1 ч 24 мин'), findsOneWidget);
-    expect(find.textContaining('1 ч 24 мин'), findsNWidgets(2),
-        reason: 'the recommendation sentence names the debt too');
     expect(find.textContaining(RegExp(r'\d+h \d+m')), findsNothing);
   }, timeout: const Timeout(Duration(seconds: 60)));
 }
