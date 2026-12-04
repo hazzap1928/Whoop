@@ -331,6 +331,15 @@ class P {
         : BoxDecoration(border: Border.all(color: c), borderRadius: radius);
   }
 
+  /// [cardLine] round a circular card-coloured button (the back and stepper
+  /// arrows). Null in the light theme.
+  Decoration? get cardEdgeCircle {
+    final c = cardLine;
+    return c == null
+        ? null
+        : BoxDecoration(border: Border.all(color: c), shape: BoxShape.circle);
+  }
+
   /// The fill of a "your usual" band, segment or tick drawn on a card:
   /// [accent] at [alpha] (default: the [wash] strength). In the dark theme
   /// the alpha is raised until the fill is at least as far from [card] as

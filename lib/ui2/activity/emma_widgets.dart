@@ -114,6 +114,7 @@ class RoundBackButton extends StatelessWidget {
         width: S.tap,
         height: S.tap,
         decoration: BoxDecoration(color: p.card, shape: BoxShape.circle),
+        foregroundDecoration: p.cardEdgeCircle,
         child: Icon(LucideIcons.chevronLeft, size: 20, color: p.ink),
       ),
     );

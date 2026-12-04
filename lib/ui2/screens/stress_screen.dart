@@ -527,6 +527,7 @@ class _MessageCard extends StatelessWidget {
         gradient: C.heroGradient,
         borderRadius: R.rLg,
       ),
+      foregroundDecoration: p.cardEdge(),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

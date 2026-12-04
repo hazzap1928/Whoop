@@ -522,6 +522,7 @@ class TodayMessageCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: S.x4 + 2, vertical: S.x4),
         decoration: const BoxDecoration(
             gradient: C.heroGradient, borderRadius: R.rLg),
+        foregroundDecoration: P.of(c).cardEdge(),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),

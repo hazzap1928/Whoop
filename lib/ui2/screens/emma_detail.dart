@@ -405,6 +405,7 @@ class RoundArrow extends StatelessWidget {
         width: S.tap,
         height: S.tap,
         decoration: BoxDecoration(color: p.card, shape: BoxShape.circle),
+        foregroundDecoration: p.cardEdgeCircle,
         child: Icon(
             forward ? LucideIcons.chevronRight : LucideIcons.chevronLeft,
             size: 20,

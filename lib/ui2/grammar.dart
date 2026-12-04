@@ -3399,6 +3399,7 @@ class NavBar extends StatelessWidget {
                     height: S.tap,
                     decoration:
                         BoxDecoration(color: p.card, shape: BoxShape.circle),
+                    foregroundDecoration: p.cardEdgeCircle,
                     child: Icon(LucideIcons.chevronLeft, size: 20, color: p.ink),
                   )
                 : Icon(LucideIcons.chevronLeft, size: 24, color: p.ink),
