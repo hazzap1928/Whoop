@@ -1519,7 +1519,10 @@ List<PhysioDay> calendarDays(
         // rule moves the wake time but never the night's day (each day searches a
         // slice clipped at its own midnight and would otherwise see two different
         // tails — a night could be claimed by both days or by neither).
-        final ownerSec = offSec + (s.bandOffsetTrimSec ?? 0);
+        // The morning-wake rule is the same kind of move.
+        final ownerSec = offSec +
+            (s.bandOffsetTrimSec ?? 0) +
+            (s.morningWakeTrimSec ?? 0);
         // Auto/fallback: attribute only if the wake lands in this calendar day.
         // Manual/confirmed: trust the user — attribute to the day they set it on.
         final userSet = ov != null;

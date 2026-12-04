@@ -2005,7 +2005,14 @@ import 'vendor_sleep.dart';
 // (hazzap1928/analytics `emmafit` @ fbf99de, rsaMinCeilingHz). Nights whose
 // sleeping heart rate sits between 44 and 48 bpm can now carry a breathing
 // rate, and whatever reads it; every other night's output is the same.
-const int kAlgoVersion = 142;
+// 142 → 143 (analytics change, EmmaFit fork): a night ends at the first
+// sustained morning wake (hazzap1928/analytics `emmafit` @ 781e1d7,
+// morning_wake.dart). 30 minutes awake after 3 hours of sleep, with movement
+// and a raised heart rate, between 04:00 and 14:00, closes the night; still
+// stretches after it no longer re-open it. Nights without such a spell are
+// the same. The bump also retires the nights banked at 142, which the
+// keep-the-longer-night guard would otherwise hold over the shorter ones.
+const int kAlgoVersion = 143;
 /// The sibling SHAs this version was derived against, asserted against
 /// pubspec.yaml in test/db_serve_version_and_reads_test.dart.
 ///
@@ -2203,7 +2210,8 @@ const int kAlgoVersion = 142;
 // same.
 // REPIN @ fbf99de: EmmaFit fork (hazzap1928/analytics, branch `emmafit`),
 // b92686a plus the 48 -> 44 bpm breathing-rate floor, for v142.
-const String kAnalyticsPin = 'fbf99de38ec52718a47cae261abbc8c5c38fb8e5';
+// REPIN @ 781e1d7: same fork, plus the morning-wake rule, for v143.
+const String kAnalyticsPin = '781e1d78d09318329ab6a8fd26a4a8ec23bce323';
 // Repinned to analytics main's tip, which carries BOTH PR #72 (hrv_freq
 // Welch gap guard) and PR #73 (overreachingConjunction rhr quantum guard) —
 // the two independent kAlgoVersion bumps above (93 and 94). Verified both
@@ -7665,8 +7673,11 @@ class DerivationEngine {
         profile: profile,
         onsetSec: day.sleepOnsetSec,
         offsetSec: day.sleepOffsetSec,
+        // The morning-wake trim counts the same way: the still time it took
+        // off the night is not offered back as a nap.
         napExcludeEndSec: day.sleepOffsetSec +
-            ((day.sleepJson['band_offset_trim_sec'] as num?)?.toInt() ?? 0),
+            ((day.sleepJson['band_offset_trim_sec'] as num?)?.toInt() ?? 0) +
+            ((day.sleepJson['morning_wake_trim_sec'] as num?)?.toInt() ?? 0),
         // NOCTURNAL-ONLY. `scalars.rhr` is allowed to fall back to daytime HR
         // for the resting-HR card; feeding that into TRIMP charged a day
         // against an awake reference and published a strain the pure pipeline
@@ -8563,7 +8574,8 @@ class DerivationEngine {
   /// otherwise-identical candidate still refreshes.
   ///
   /// One bounded exception: a candidate whose end the band corroborated
-  /// (`band_offset_trim_sec` set), with the same onset (±60 s), whose UNTRIMMED
+  /// (`band_offset_trim_sec` set) or the morning-wake rule moved
+  /// (`morning_wake_trim_sec` set), with the same onset (±60 s), whose UNTRIMMED
   /// end covers the banked end, and whose TST loss does not exceed what was
   /// removed from the banked window (+60 s), replaces the banked night — that is
   /// a corrected wake time, not less substrate.
@@ -8576,8 +8588,16 @@ class DerivationEngine {
     if (p == null) return false;
     final n = _tstSec(next);
     if (n == null) return true;
-    int? trimOf(SleepSessionCandidate c) =>
-        (c.sleepJson['band_offset_trim_sec'] as num?)?.toInt();
+    // Either rule that moves a night's END earlier on evidence the wearer was
+    // awake: the band's own last SLEEP, or the morning-wake rule (v143). Only
+    // one applies to a given night in practice; summed, the pair still names
+    // the untrimmed end.
+    int? trimOf(SleepSessionCandidate c) {
+      final band = (c.sleepJson['band_offset_trim_sec'] as num?)?.toInt();
+      final morning = (c.sleepJson['morning_wake_trim_sec'] as num?)?.toInt();
+      if (band == null && morning == null) return null;
+      return (band ?? 0) + (morning ?? 0);
+    }
     final sameOnset = (next.sleepOnsetSec - prev.sleepOnsetSec).abs() <= 60;
     final nextTrim = trimOf(next);
     // A band END correction is not "less substrate" — but only for the part of

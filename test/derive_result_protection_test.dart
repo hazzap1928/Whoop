@@ -369,6 +369,7 @@ void main() {
       int onset = 1000,
       int offset = 2000,
       int? bandTrim,
+      int? morningTrim,
     }) =>
         SleepSessionCandidate(
           dayId: '2026-08-19',
@@ -377,6 +378,7 @@ void main() {
           sleepJson: {
             'tst_sec': ?tstSec,
             'band_offset_trim_sec': ?bandTrim,
+            'morning_wake_trim_sec': ?morningTrim,
           },
           hypnoStages: const [],
           sleepOnsetSec: onset,
@@ -459,6 +461,19 @@ void main() {
           night(26640, offset: 1700, bandTrim: 300)), isFalse);
       expect(DerivationEngine.isRicherSleep(night(27000),
           night(26639, offset: 1700, bandTrim: 300)), isTrue);
+    });
+    // The morning-wake rule (v143) moves a night's end the same way, and an
+    // early pass banks the night before the rule can see 30 minutes awake.
+    test('morning-wake cut replaces the longer night banked before it', () {
+      // 08:15-style bank: end 1900, no trim, tst 26000. Later pass: the rule
+      // cuts 2500 → 1700 (trim 800). 1900 lies inside (1700, 2560]; the loss
+      // of 150 is under the 200 removed + 60.
+      expect(DerivationEngine.isRicherSleep(night(26000, offset: 1900),
+          night(25850, offset: 1700, morningTrim: 800)), isFalse);
+    });
+    test('a morning-wake cut cannot excuse a loss beyond what it removed', () {
+      expect(DerivationEngine.isRicherSleep(night(26000, offset: 1900),
+          night(20000, offset: 1700, morningTrim: 800)), isTrue);
     });
     test('shorter WITHOUT trim still loses (pruning guard intact)', () {
       expect(DerivationEngine.isRicherSleep(night(27000), night(9000)), isTrue);

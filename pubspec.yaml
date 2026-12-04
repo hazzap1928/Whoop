@@ -551,7 +551,10 @@ dependencies:
       # EmmaFit fork, branch `emmafit` @ fbf99de: upstream b92686a plus ONE
       # change -- the minimum sleeping heart rate for publishing a breathing
       # rate is 44 bpm instead of 48. kAlgoVersion 142.
-      ref: fbf99de38ec52718a47cae261abbc8c5c38fb8e5
+      # Same branch @ 781e1d7: plus the morning-wake rule -- a night ends at
+      # the first sustained morning wake instead of being re-opened by later
+      # stillness. kAlgoVersion 143.
+      ref: 781e1d78d09318329ab6a8fd26a4a8ec23bce323
 
   # BLE — flutter_blue_plus is the maintained cross-platform GATT client.
   flutter_blue_plus: ^1.36.8
