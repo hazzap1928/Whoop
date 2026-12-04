@@ -4221,5 +4221,7 @@
   "whyRespSlowHeart": "昨晚你的心率太慢，无法从中可靠地读取呼吸，因此不显示数值。",
   "whyRespTooLittleSleep": "昨晚记录到的清晰睡眠太少，无法计算呼吸频率。",
   "whyRespNoRhythm": "昨晚未能识别出稳定的呼吸节律。",
-  "whyRespDisagreed": "整晚的呼吸读数彼此差异太大，无法给出一个可靠的数值。"
+  "whyRespDisagreed": "整晚的呼吸读数彼此差异太大，无法给出一个可靠的数值。",
+  "dayStepsComingSoon": "手环计步功能即将推出。",
+  "beatsNotScreenedNoData": " 昨晚未进行筛查：数据不足。"
 }

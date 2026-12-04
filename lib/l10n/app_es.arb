@@ -4221,5 +4221,7 @@
   "whyRespSlowHeart": "Anoche tu frecuencia cardíaca fue demasiado lenta para leer la respiración de forma fiable, así que no se muestra ningún valor.",
   "whyRespTooLittleSleep": "Anoche se registró muy poco sueño limpio para calcular la frecuencia respiratoria.",
   "whyRespNoRhythm": "Anoche no se pudo distinguir un ritmo respiratorio estable.",
-  "whyRespDisagreed": "Las lecturas de respiración de la noche variaron demasiado entre sí para dar un valor fiable."
+  "whyRespDisagreed": "Las lecturas de respiración de la noche variaron demasiado entre sí para dar un valor fiable.",
+  "dayStepsComingSoon": "El conteo de pasos desde tu banda llegará pronto.",
+  "beatsNotScreenedNoData": " Anoche no se cribó: no había datos suficientes."
 }

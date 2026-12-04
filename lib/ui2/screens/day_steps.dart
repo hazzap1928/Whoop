@@ -34,7 +34,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../data/day_label.dart';
 import '../../data/local_repository.dart';
-import '../../models/metric.dart' show whyFromNote;
+import '../../models/metric.dart' show kNotEnoughDataDay, whyFromNote;
 import '../activity/catalogue.dart' show activityByName;
 import '../profile/devices.dart' show bandLabelFor;
 import '../ui2.dart';
@@ -363,6 +363,7 @@ class _DayStepsDetailState extends State<DayStepsDetail> {
     final when = dayNavLabel(d.day) == 'Today'
         ? (l?.dayStepsToday ?? 'today')
         : (l?.dayStepsOnDay(prettyDay(d.day, l)) ?? 'on ${prettyDay(d.day, l)}');
+    final why = whyFromNote(d.note, unit: 'days');
     return StatusCard(
       chip
           ? (l?.dayStepsNoTimesTitle(when) ?? 'No times behind the count $when')
@@ -372,13 +373,20 @@ class _DayStepsDetailState extends State<DayStepsDetail> {
                 'The ${thousands(d.dayTotal)} steps $when came from the '
                     'strap’s own counter, which didn’t keep times for this day, '
                     'so they can’t go on a clock.')
-          : _withNoCounterHint(
-              c,
-              d,
-              whyFromNote(d.note, unit: 'days') ??
-                  (l?.dayStepsNothingCounted(when) ??
-                      'Nothing that can count steps recorded $when.'),
-            ),
+          // The engine's own reason for no count has no plain version (it
+          // would show as the generic "not enough data" line), and the true
+          // state is simpler: counting from the band is not built yet. Said
+          // alone: no no-counter hint, and no nudge towards another source.
+          : why == kNotEnoughDataDay
+              ? (l?.dayStepsComingSoon ??
+                  'Step counting from your band is coming soon.')
+              : _withNoCounterHint(
+                  c,
+                  d,
+                  why ??
+                      (l?.dayStepsNothingCounted(when) ??
+                          'Nothing that can count steps recorded $when.'),
+                ),
       icon: chip ? LucideIcons.watch : LucideIcons.footprints,
     );
   }

@@ -651,7 +651,8 @@ class _BeatsState extends State<Beats> {
             p,
             '${l?.beatsScreenedSummary(screened, win) ?? '$screened of the last $win days were screened'}'
             '${fired == 0 ? '' : (l?.beatsFiredSummary(fired) ?? '; the screen fired on $fired')}.'
-            '${note == null ? '' : (l?.beatsNotScreenedNote(note) ?? ' Last night was not screened: $note')}',
+            // The generic line already says "last night": not said twice.
+            '${note == null ? '' : note == kNotEnoughDataNight ? (l?.beatsNotScreenedNoData ?? ' Last night was not screened: there was not enough data.') : (l?.beatsNotScreenedNote(note) ?? ' Last night was not screened: $note')}',
           ),
         ]),
       ),

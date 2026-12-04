@@ -4221,5 +4221,7 @@
   "whyRespSlowHeart": "Votre fréquence cardiaque était trop lente la nuit dernière pour y lire la respiration de façon fiable, aucune valeur n'est donc affichée.",
   "whyRespTooLittleSleep": "Trop peu de sommeil net a été enregistré la nuit dernière pour calculer une fréquence respiratoire.",
   "whyRespNoRhythm": "Aucun rythme respiratoire régulier n'a pu être repéré la nuit dernière.",
-  "whyRespDisagreed": "Les mesures de respiration de la nuit différaient trop entre elles pour donner une valeur fiable."
+  "whyRespDisagreed": "Les mesures de respiration de la nuit différaient trop entre elles pour donner une valeur fiable.",
+  "dayStepsComingSoon": "Le comptage des pas depuis votre bracelet arrive bientôt.",
+  "beatsNotScreenedNoData": " La nuit dernière n'a pas été dépistée : il n'y avait pas assez de données."
 }

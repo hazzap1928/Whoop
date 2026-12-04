@@ -231,7 +231,9 @@ void main() {
     final text = _allText(t);
     // Snag S11: the abstention is still stated, in plain words, never as the
     // estimator's own text.
-    expect(text, contains('Last night was not screened: Not enough data'));
+    expect(
+        text,
+        contains('Last night was not screened: there was not enough data.'));
     expect(text, isNot(contains('artifact fraction')));
   });
 

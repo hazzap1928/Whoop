@@ -4221,5 +4221,7 @@
   "whyRespSlowHeart": "Dein Puls war letzte Nacht zu langsam, um die Atmung zuverlässig daraus abzulesen, daher wird kein Wert angezeigt.",
   "whyRespTooLittleSleep": "Letzte Nacht wurde zu wenig sauberer Schlaf aufgezeichnet, um eine Atemfrequenz zu bestimmen.",
   "whyRespNoRhythm": "Letzte Nacht ließ sich kein gleichmäßiger Atemrhythmus erkennen.",
-  "whyRespDisagreed": "Die Atemmessungen der Nacht wichen zu stark voneinander ab, um einen verlässlichen Wert zu ergeben."
+  "whyRespDisagreed": "Die Atemmessungen der Nacht wichen zu stark voneinander ab, um einen verlässlichen Wert zu ergeben.",
+  "dayStepsComingSoon": "Die Schrittzählung über dein Band kommt bald.",
+  "beatsNotScreenedNoData": " Letzte Nacht wurde nicht geprüft: Es gab nicht genug Daten."
 }

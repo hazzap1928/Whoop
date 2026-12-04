@@ -19137,5 +19137,7 @@
   "whyRespSlowHeart": "Your heart rate was too slow last night for breathing to be read reliably from it, so no rate is shown.",
   "whyRespTooLittleSleep": "Too little clean sleep was recorded last night to work out a breathing rate.",
   "whyRespNoRhythm": "No steady breathing rhythm could be picked out last night.",
-  "whyRespDisagreed": "The breathing readings through the night disagreed too much to give one reliable number."
+  "whyRespDisagreed": "The breathing readings through the night disagreed too much to give one reliable number.",
+  "dayStepsComingSoon": "Step counting from your band is coming soon.",
+  "beatsNotScreenedNoData": " Last night was not screened: there was not enough data."
 }
