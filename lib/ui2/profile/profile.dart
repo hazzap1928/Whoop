@@ -19,7 +19,8 @@ import '../../state/locale_controller.dart';
 import '../ui2.dart';
 import '../guides/guide_catalogue.dart' show bandGenerationOf;
 import '../guides/help_screen.dart' show HelpScreen;
-import '../screens/home_screen.dart' show envValue, lowBattery;
+import '../screens/home_screen.dart'
+    show envValue, lowBattery, overnightMetric;
 import '../../data/auto_backup.dart' show BackupCadence;
 import '../../data/local_repository.dart' show kDefaultStepGoal;
 import '../../health/health_export.dart' show HealthLinkState;
@@ -284,8 +285,10 @@ String formatBytes(int b) {
 // already owns the field:
 //   About you     → the AppState profile map, edited on [EditProfile]
 //                   (units, typo traps and the Health import live there).
-//   Heart rate    → `getZones()` — the 28-day resting median and the zone
-//                   ceiling — and [ZonesDetail], where the zones are set.
+//   Heart rate    → last night's resting rate, read exactly as Today's Health
+//                   monitor reads it (`getToday`, gated by [overnightMetric]),
+//                   and the zone ceiling from `getZones()`; [ZonesDetail] is
+//                   where the zones are set.
 //   Daily steps   → profile `step_goal`, the same 500–100,000 bound as the
 //                   steps screen's goal editor.
 //   Sleep need    → the sleep coach's COMPUTED need, read-only. (It is learned,
@@ -318,7 +321,7 @@ class ProfileCopy {
   static const notSet = 'Not set';
 
   static const restingHr = 'Resting heart rate';
-  static const restingHrSub = 'Learned from your sleep';
+  static const restingHrSub = "From last night's sleep";
   static const maxHr = 'Max heart rate';
   static const maxHrAuto = 'Sets your zones · auto from age';
   static const maxHrMeasured = 'Sets your zones · measured by your band';
@@ -378,9 +381,14 @@ class ProfileStats {
   /// "Not set", never a default.
   final Map<String, dynamic> body;
 
-  /// The 28-day median resting HR from sleep and the zone ceiling, as
-  /// `getZones()` serves them. Null is absent ("Not yet" / "Not set").
+  /// Last night's resting HR, the same reading Today's Health monitor shows
+  /// (Snag S10). It used to be `getZones()`'s 28-day median, which that call
+  /// leaves null unless BOTH zone anchors were measured, so on an unstamped
+  /// strap Me said "Not yet" for good beside Today's 45 bpm. Null is absent
+  /// ("Not yet").
   final int? restingHr;
+
+  /// The zone ceiling, as `getZones()` serves it. Null is "Not set".
   final int? maxHr;
 
   /// `tanaka` (age estimate) · `observed`/`karvonen` (measured) · `manual`.
@@ -509,11 +517,20 @@ class _ProfileHomeState extends State<ProfileHome> with RevisionReload {
     ZonesData? zones;
     int? stepGoal;
     int? needMin;
+    int? restingHr;
     try {
       bytes = await app.dataFileBytes();
     } catch (_) {}
     try {
       zones = await ZonesData.load(repo);
+    } catch (_) {}
+    try {
+      final today = await repo.getToday();
+      final daily = today['daily'];
+      restingHr =
+          overnightMetric(today, daily is Map ? daily['resting_hr'] : null)
+              .value
+              ?.round();
     } catch (_) {}
     try {
       stepGoal = ((await repo.getProfile())['step_goal'] as num?)?.toInt();
@@ -529,7 +546,7 @@ class _ProfileHomeState extends State<ProfileHome> with RevisionReload {
       sources: sources,
       storageBytes: bytes,
       body: body,
-      restingHr: zones?.restingHr,
+      restingHr: restingHr,
       maxHr: zones?.maxHr,
       maxHrSource: zones?.source,
       stepGoal: stepGoal,
@@ -557,6 +574,24 @@ class _ProfileHomeState extends State<ProfileHome> with RevisionReload {
     });
   }
 
+  /// Name, sources and the About-you values live on [AppState], which this
+  /// screen already watches. Reading them only inside [_load] froze them until
+  /// the next data revision or pushed screen, so a weight imported or a source
+  /// paired elsewhere stayed old here; take them from the watched state.
+  static ProfileStats? _withLive(ProfileStats? s, AppState app) => s == null
+      ? null
+      : ProfileStats(
+          name: app.user?['name'] as String?,
+          sources: liveSources(app).length,
+          storageBytes: s.storageBytes,
+          body: Map<String, dynamic>.from(app.user ?? const {}),
+          restingHr: s.restingHr,
+          maxHr: s.maxHr,
+          maxHrSource: s.maxHrSource,
+          stepGoal: s.stepGoal,
+          sleepNeedMin: s.sleepNeedMin,
+        );
+
   @override
   Widget build(BuildContext c) {
     final app = c.watch<AppState>();
@@ -564,7 +599,7 @@ class _ProfileHomeState extends State<ProfileHome> with RevisionReload {
     return FutureBuilder<ProfileStats>(
       future: _stats,
       builder: (c, snap) => ProfileHomeView(
-        stats: snap.data,
+        stats: _withLive(snap.data, app),
         live: ProfileLive.of(app),
         units: units,
         asTab: widget.asTab,

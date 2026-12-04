@@ -363,7 +363,7 @@ Map<String, Widget> componentCases() => {
         ProfileRow('Sex',
             sub: 'Used for calorie and heart-rate maths', value: 'Female'),
         ProfileRow('Resting heart rate',
-            sub: 'Learned from your sleep', value: '54 bpm', numeric: true),
+            sub: "From last night's sleep", value: '54 bpm', numeric: true),
         ProfileRow('Cycle tracking', toggled: true),
       ]),
       'profile_row': ProfileRow('Band battery',
