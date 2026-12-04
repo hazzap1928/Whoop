@@ -1141,6 +1141,7 @@ class _DetectedCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: S.x4, vertical: S.x4 - 2),
         decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+        foregroundDecoration: p.cardEdge(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(TodayCopy.autoDetected, style: F.over.copyWith(color: p.ink3)),
           const SizedBox(height: S.x1),

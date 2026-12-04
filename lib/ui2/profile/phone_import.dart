@@ -199,7 +199,7 @@ class _PhoneImportState extends State<PhoneImport> {
     final seed = _seed;
     final cmp = _compare;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(
           children: [

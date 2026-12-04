@@ -162,9 +162,9 @@ class _EcgHomeScreenState extends State<EcgHomeScreen> {
     final app = c.watch<AppState>();
     final canTake = app.engine.isConnected && app.engine.isMaverick;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       appBar: AppBar(
-        backgroundColor: p.bg,
+        backgroundColor: p.page,
         title: Text(l?.ecgHeartScreener ?? 'Heart Screener'),
       ),
       body: ListView(
@@ -402,7 +402,7 @@ class _EcgCaptureScreenState extends State<EcgCaptureScreen>
         await _close(c);
       },
       child: Scaffold(
-        backgroundColor: p.bg,
+        backgroundColor: p.page,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: S.x5),
@@ -853,8 +853,8 @@ class _EcgDetailScreenState extends State<EcgDetailScreen> {
       ),
     );
     return Scaffold(
-      backgroundColor: p.bg,
-      appBar: AppBar(backgroundColor: p.bg, title: Text(l?.ecgTitle ?? 'ECG')),
+      backgroundColor: p.page,
+      appBar: AppBar(backgroundColor: p.page, title: Text(l?.ecgTitle ?? 'ECG')),
       body: ListView(
         padding: pad,
         children: [

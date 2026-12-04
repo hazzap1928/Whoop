@@ -254,7 +254,7 @@ class PairingView extends StatelessWidget {
     final l = pairL10n(c);
     final label = localizedText(AppLocalizations.of(c), entry.label);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(S.x4, S.x6, S.x4, S.x8),
@@ -340,7 +340,7 @@ class PairingView extends StatelessWidget {
             c, bandStatusFor(connection: 'disconnected', blocker: blocker))
         : null;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(S.x4, S.x8, S.x4, S.x8),

@@ -141,7 +141,7 @@ class _DetectedActivitiesScreenState extends State<DetectedActivitiesScreen>
     final l = AppLocalizations.of(c);
     final items = _items;
     return Scaffold(
-      backgroundColor: P.of(c).bg,
+      backgroundColor: P.of(c).page,
       body: SafeArea(
         child: Column(
           children: [
@@ -489,7 +489,7 @@ class _NapProposalEditorState extends State<NapProposalEditor> {
     String label(DateTime d) =>
         '${material.formatMediumDate(d)} ${material.formatTimeOfDay(TimeOfDay.fromDateTime(d), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(c))}';
     return Scaffold(
-      backgroundColor: P.of(c).bg,
+      backgroundColor: P.of(c).page,
       body: SafeArea(
         child: ListView(
           padding: pad,

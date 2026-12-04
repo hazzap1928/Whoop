@@ -299,7 +299,7 @@ class _ConnectedAppsState extends State<ConnectedApps> {
     String t(String s) => uiText(c, s);
     final on = t('On'), off = t('Off');
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

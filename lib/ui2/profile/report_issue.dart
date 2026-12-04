@@ -151,7 +151,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
       ReportCategory.other: l.reportCategoryOther,
     };
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

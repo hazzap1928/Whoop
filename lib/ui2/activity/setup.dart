@@ -184,7 +184,7 @@ class _ActivitySetupState extends State<ActivitySetup> {
     final est = a.kcal(widget.weightKg, _estimateMin);
 
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(
           children: [

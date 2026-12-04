@@ -467,7 +467,7 @@ class _CoachScreenState extends State<CoachScreen> {
     final l = AppLocalizations.of(c);
     final cfg = c.watch<CoachConfig>();
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(
           children: [
@@ -1543,7 +1543,7 @@ class _CoachSetupState extends State<CoachSetup> with WidgetsBindingObserver {
               if (m.toLowerCase().contains(q)) m,
           ];
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(
           children: [

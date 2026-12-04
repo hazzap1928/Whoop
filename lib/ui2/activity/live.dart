@@ -670,7 +670,7 @@ class LiveShellState extends State<LiveShell> {
     final l = AppLocalizations.of(c);
     final a = widget.a;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

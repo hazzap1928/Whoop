@@ -699,6 +699,7 @@ class _TrendsScreenState extends State<TrendsScreen> with RevisionReload {
                 values: win,
                 color: m.color,
                 band: band == null ? null : (band.lo, band.hi),
+                bandFill: p.usual(m.color, alpha: .10),
                 cursor: idx,
                 ink: p.ink,
                 bg: p.bg,
@@ -744,6 +745,7 @@ class _TrendsScreenState extends State<TrendsScreen> with RevisionReload {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x4, S.x4 + 2, S.x4),
           decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+          foregroundDecoration: p.cardEdge(),
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: children),
@@ -918,10 +920,14 @@ class SparklinePainter extends CustomPainter implements GuidePlot {
   final int? cursor;
   final Color ink, bg;
 
+  /// The usual band's fill ([P.usual]).
+  final Color bandFill;
+
   SparklinePainter({
     required this.values,
     required this.color,
     required this.band,
+    required this.bandFill,
     required this.cursor,
     required this.ink,
     required this.bg,
@@ -947,9 +953,9 @@ class SparklinePainter extends CustomPainter implements GuidePlot {
     if (b != null) {
       final top = y(b.$2), bottom = y(b.$1);
       cv.drawRect(Rect.fromLTRB(0, top, s.width, bottom),
-          Paint()..color = color.withValues(alpha: .10));
+          Paint()..color = bandFill);
       final edge = Paint()
-        ..color = color.withValues(alpha: .25)
+        ..color = color.withValues(alpha: math.max(.25, bandFill.a + .15))
         ..strokeWidth = 1;
       cv.drawLine(Offset(0, top), Offset(s.width, top), edge);
       cv.drawLine(Offset(0, bottom), Offset(s.width, bottom), edge);
@@ -1011,6 +1017,7 @@ class SparklinePainter extends CustomPainter implements GuidePlot {
   bool shouldRepaint(covariant SparklinePainter o) =>
       o.values != values ||
       o.band != band ||
+      o.bandFill != bandFill ||
       o.cursor != cursor ||
       o.color != color;
 }

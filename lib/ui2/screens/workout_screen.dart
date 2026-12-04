@@ -222,7 +222,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with RevisionReload {
         );
         return widget.pushed
             ? Scaffold(
-                backgroundColor: P.of(c).bg, body: SafeArea(child: list))
+                backgroundColor: P.of(c).page, body: SafeArea(child: list))
             : list;
       },
     ),

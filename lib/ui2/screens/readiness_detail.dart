@@ -341,7 +341,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
     ];
 
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x3, S.x4 + 2, S.x8),

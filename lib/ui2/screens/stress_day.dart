@@ -168,7 +168,7 @@ class DayStressGauge extends StatelessWidget {
                       level == null ? '–' : _level(level),
                       textAlign: TextAlign.center,
                       style:
-                          F.n64.copyWith(color: fresh ? p.ink : p.ink3),
+                          F.n64.copyWith(color: fresh ? p.ink : p.ink2),
                     ),
                   ),
                 ],
@@ -238,7 +238,7 @@ class _GaugePainter extends CustomPainter implements GuideRing {
         a1 - a0,
         false,
         Paint()
-          ..color = colors[i].withValues(alpha: dim ? .45 : 1)
+          ..color = colors[i].withValues(alpha: dim ? .55 : 1)
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
           ..strokeCap = i == 1 ? StrokeCap.butt : StrokeCap.round,

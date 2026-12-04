@@ -577,7 +577,7 @@ class PairSensorView extends StatelessWidget {
     final l = AppLocalizations.of(c);
     final busy = busyRemoteId != null;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

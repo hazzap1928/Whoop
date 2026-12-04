@@ -15,7 +15,9 @@
 
 import 'dart:io';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openstrap_edge/ui2/theme.dart';
 
 import 'support/dart_source.dart';
 
@@ -131,6 +133,94 @@ void main() {
     });
   }
 
+  // The dark palette, value by value (../design/DESIGN_BRIEF.md, Design
+  // tokens). The surfaces were once 1.08–1.20:1 apart and the theme lost its
+  // structure on a dimmed phone; these pin the values and the separation.
+  group('dark palette', () {
+    const p = P(true);
+    String hex(Color c) =>
+        '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+
+    test('matches the brief', () {
+      expect(hex(C.bgTop), '#2E2329');
+      expect(hex(C.bgBottom), '#161115');
+      expect(p.pageGradient, C.bgGradient);
+      expect(p.page.a, 0);
+      expect(p.nav.a, 0);
+      expect(hex(p.card), '#2A2127');
+      expect(hex(p.card2), '#362C33');
+      expect(hex(p.track), '#4A4047');
+      expect(hex(p.line), '#41373E');
+      expect(hex(p.chipLine), '#5E5259');
+      expect(hex(p.cardLine!), '#44393F');
+      expect(hex(p.ink2), '#C7BDC2');
+      expect(hex(p.ink3), '#A69CA1');
+      expect(hex(C.heroFade), hex(p.card));
+      expect(hex(C.sheetHandle), hex(p.chipLine));
+      expect(hex(C.stageDeep), '#8577F0');
+      expect(hex(C.accentDeep), '#C2456F');
+      expect(hex(C.accentDeepLine), '#D4588A');
+      expect(C.zone5, C.accentDeepLine);
+      expect(C.bandRest, C.accentDeepLine);
+    });
+
+    test('each surface is told apart from the one under it', () {
+      // The card is the same lightness as the top of the page gradient
+      // (1.03:1), so there the edge is what separates it; at the bottom the
+      // fill does too.
+      expect(P.contrast(p.card, C.bgBottom), greaterThan(1.15));
+      expect(P.contrast(p.cardLine!, C.bgTop), greaterThan(1.3));
+      expect(P.contrast(p.cardLine!, C.bgBottom), greaterThan(1.6));
+      expect(P.contrast(p.cardLine!, p.card), greaterThan(1.35));
+      expect(P.contrast(p.card2, p.card), greaterThan(1.15));
+      expect(P.contrast(p.line, p.card), greaterThan(1.3));
+      expect(P.contrast(p.track, p.card), greaterThan(1.5));
+      expect(P.contrast(p.track, p.card2), greaterThan(1.3));
+      expect(P.contrast(p.chipLine, p.card), greaterThan(2.0));
+    });
+
+    test('tertiary text holds on the card, a raised tile and the hero', () {
+      expect(P.contrast(p.ink3, p.card), greaterThan(5.8));
+      expect(P.contrast(p.ink3, p.card2), greaterThan(5.0));
+      for (final from in [
+        C.bgTop,
+        C.heroFrom,
+        C.sleepHeroFrom,
+        C.recoveryHeroFrom,
+      ]) {
+        expect(P.contrast(p.ink3, from), greaterThan(5.0));
+      }
+    });
+
+    test('rose and deep sleep clear 4:1 as marks on a card', () {
+      expect(P.contrast(C.accentDeepLine, p.card), greaterThanOrEqualTo(4));
+      expect(P.contrast(C.stageDeep, p.card), greaterThanOrEqualTo(4));
+    });
+
+    test('a "your usual" band is never fainter than the track', () {
+      final floor = P.contrast(p.track, p.card);
+      double on(Color fill) =>
+          P.contrast(Color.alphaBlend(fill, p.card), p.card);
+      for (final fill in [C.sleepBand, C.recoveryBand, C.strainBand]) {
+        expect(on(fill), greaterThanOrEqualTo(floor), reason: hex(fill));
+      }
+      for (final accent in [p.ink3, ...C.all]) {
+        expect(on(p.usual(accent)), greaterThanOrEqualTo(floor),
+            reason: 'usual(${hex(accent)})');
+        expect(on(p.usual(accent, alpha: .10)), greaterThanOrEqualTo(floor),
+            reason: 'usual(${hex(accent)}, .10)');
+      }
+    });
+
+    test('the light theme has no card edge and keeps its band strengths', () {
+      const light = P(false);
+      expect(light.cardLine, isNull);
+      expect(light.cardEdge(), isNull);
+      expect(light.usual(C.sleep), light.wash(C.sleep));
+      expect(light.usual(C.sleep, alpha: .16), C.sleep.withValues(alpha: .16));
+    });
+  });
+
   test('every ui2 file is reachable from the barrel', () {
     final barrel = File('lib/ui2/ui2.dart').readAsStringSync();
     // The VOCABULARY is what the barrel publishes — the files directly in
@@ -197,6 +287,9 @@ const _notComponents = {
   'GhostLive', 'GhostPanel', 'GhostSummary', 'GhostSummaryCard',
   // shell and routing
   'AppShell', 'Domain', 'GalleryScreen',
+  // The full-screen page gradient behind every route: a backdrop, with
+  // nothing of its own to show in a gallery cell.
+  'PageBackground',
   // WHOOP MG ECG routes: the Heart Screener entry reads the database and
   // pushes; the capture screen owns a live BLE reading (a gallery case would
   // start one); the detail screen reads and deletes a reading and routes to

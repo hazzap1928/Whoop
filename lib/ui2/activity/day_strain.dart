@@ -504,7 +504,7 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
     // The header stays put above the scroll, as on every detail screen: it is
     // the page's chrome, and a guide scrolling to its target keeps it usable.
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -1249,6 +1249,7 @@ class _FigureTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(S.x4, S.x3 + 2, S.x4, S.x3 + 2),
         decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+        foregroundDecoration: p.cardEdge(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: F.cap.copyWith(color: p.ink2)),
           const SizedBox(height: S.x1 + 2),

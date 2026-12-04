@@ -118,7 +118,7 @@ class _AiBriefingScreenState extends State<AiBriefingScreen> {
     final cfg = c.watch<CoachConfig>();
     final b = _b;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(
           children: [

@@ -357,7 +357,7 @@ class _SignalPriorityScreenState extends State<SignalPriorityScreen> {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -1565,7 +1565,7 @@ class MyDevicesView extends StatelessWidget {
     // whose phone was measuring nothing that "the phone counts steps".
     final l = AppLocalizations.of(c);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -2598,7 +2598,7 @@ class DeviceDetailView extends StatelessWidget {
         localizedStatus?.isFault == true ? localizedStatus : null;
     final calibration = calibrationDisclosure(s, l);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           const Padding(

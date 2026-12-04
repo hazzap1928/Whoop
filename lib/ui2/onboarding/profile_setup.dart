@@ -181,7 +181,7 @@ class _ProfileSetupViewState extends State<ProfileSetupView> {
     final l = AppLocalizations.of(c);
     final sexes = _sexes(c);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(S.x4, S.x6, S.x4, S.x8),

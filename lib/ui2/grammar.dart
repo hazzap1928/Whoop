@@ -794,7 +794,8 @@ class ChartPanel extends StatelessWidget {
   }
 }
 
-/// The base card surface. Elevation, not outline.
+/// The base card surface. Elevation in the light theme; a 1 px edge
+/// ([P.cardEdge]) in the dark one, which has no shadows.
 class Surface extends StatelessWidget {
   final Widget child;
   final EdgeInsets pad;
@@ -829,6 +830,7 @@ class Surface extends StatelessWidget {
           borderRadius: R.rLg,
           boxShadow: p.el(elevation),
         ),
+        foregroundDecoration: p.cardEdge(),
         child: child,
       )),
     );
@@ -1237,7 +1239,7 @@ class _TrendCardState extends State<TrendCard> {
     final ink = p.on(w.color);
     Widget plot = Stack(fit: StackFit.expand, children: [
       if (band != null && axis != null)
-        BandLayer(band, axis, p.wash(w.color)),
+        BandLayer(band, axis, p.usual(w.color)),
       CustomPaint(
         size: Size.infinite,
         // No `dotInk` when there is no band: `dots` is off then, and the
@@ -3148,7 +3150,7 @@ class ChartFrame extends StatelessWidget {
                             child: BandLayer(
                               band!,
                               a,
-                              bandColor ?? p.wash(p.ink3),
+                              bandColor ?? p.usual(p.ink3),
                             ),
                           ),
                         Positioned.fill(child: child),
@@ -3236,7 +3238,7 @@ class ChartFrame extends StatelessWidget {
                             width: 14,
                             height: 9,
                             decoration: BoxDecoration(
-                              color: bandColor ?? p.wash(p.ink3),
+                              color: bandColor ?? p.usual(p.ink3),
                               borderRadius: R.rSm,
                               border: Border.all(color: p.line, width: .5),
                             ),

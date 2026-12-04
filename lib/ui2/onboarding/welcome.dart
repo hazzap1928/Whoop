@@ -743,7 +743,7 @@ class WelcomeView extends StatelessWidget {
     final l = AppLocalizations.of(c);
     final o = outcome;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(S.x4, S.x8, S.x4, S.x8),

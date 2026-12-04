@@ -829,7 +829,7 @@ class MoreSettingsView extends StatelessWidget {
     final on = l?.stateOn ?? 'On';
     final off = l?.stateOff ?? 'Off';
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -1292,7 +1292,7 @@ class NotificationSettingsView extends StatelessWidget {
     final off = l?.stateOff ?? 'Off';
     void set(NotificationPrefs next) => onChanged?.call(next);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -1924,7 +1924,7 @@ class _EditProfileViewState extends State<EditProfileView> {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -2132,7 +2132,7 @@ class _AutomationSettingsState extends State<AutomationSettings> {
     final android = defaultTargetPlatform == TargetPlatform.android;
     final token = _token;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

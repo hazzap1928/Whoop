@@ -107,6 +107,7 @@ class EmmaCard extends StatelessWidget {
             color: gradient == null ? p.card : null,
             gradient: gradient,
             borderRadius: radius),
+        foregroundDecoration: p.cardEdge(radius),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (title != null) ...[
             Row(
@@ -942,6 +943,7 @@ class LinkCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: S.x4 + 2, vertical: S.x3 + 2),
           decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+          foregroundDecoration: p.cardEdge(),
           child: Row(children: [
             Container(
               width: S.x10,

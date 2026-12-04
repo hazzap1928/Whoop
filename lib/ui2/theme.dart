@@ -41,17 +41,34 @@ class C {
   /// Text/icons on an [accent] fill.
   static const onAccent = Color(0xFF2A0F1A);
 
-  /// Rose — zone 5, emphasis.
+  /// Rose as a FILL behind text. Anything drawn on a card in rose (a bar, a
+  /// line, an icon, text) uses [accentDeepLine], which is the same hue lifted
+  /// until it holds 4.5:1 on the card.
   static const accentDeep = Color(0xFFC2456F);
+
+  /// Rose — zone 5, emphasis: bars, lines and text on a card.
+  static const accentDeepLine = Color(0xFFD4588A);
 
   /// Icons on hero cards.
   static const accentSoft = Color(0xFFFFD3DC);
 
   /// Avatar circle, selected chip background.
-  static const avatarFill = Color(0xFF2A1820);
+  static const avatarFill = Color(0xFF47303B);
   /// Sheet drag handle and the scrim behind a floating sheet (01-Today overlay).
-  static const sheetHandle = Color(0xFF3A3035);
+  static const sheetHandle = Color(0xFF5E5259);
   static const sheetScrim = Color(0xB8050406);
+
+  /// The page: a rose-tinted charcoal, lighter at the top of the screen and
+  /// falling to near-black at the bottom. Painted behind every route and
+  /// behind the tab bar ([PageBackground]); [P.bg] is its midpoint, for the
+  /// places that need one flat colour.
+  static const bgTop = Color(0xFF2E2329);
+  static const bgBottom = Color(0xFF161115);
+  static const bgGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [bgTop, bgBottom],
+  );
 
   /// Hero / message-card gradient: [heroFrom] → [heroTo] at 135°, or
   /// [heroFrom] → surface at 160°. Use [heroGradient].
@@ -85,13 +102,13 @@ class C {
   static const zone2 = Color(0xFFF9CBD8);
   static const zone3 = Color(0xFFF49AB2);
   static const zone4 = Color(0xFFE07A95);
-  static const zone5 = Color(0xFFC2456F);
+  static const zone5 = accentDeepLine;
   static const zones = <Color>[zone1, zone2, zone3, zone4, zone5];
 
   /// A heart-rate line segment outside the zone the user tapped (04-Workout
   /// summary), and the selected zone row's background.
-  static const zoneDim = Color(0xFF3A3236);
-  static const zoneRowSelected = Color(0xFF2A1E24);
+  static const zoneDim = Color(0xFF5E555B);
+  static const zoneRowSelected = Color(0xFF453139);
 
   /// Sleep stages (06-Sleep): the hues of the hypnogram lanes and the stage
   /// totals. [Hypnogram.cols] keeps each hue and solves its lightness onto
@@ -99,13 +116,13 @@ class C {
   static const stageAwake = Color(0xFFFFD3DC);
   static const stageRem = Color(0xFFB4A9FF);
   static const stageLight = Color(0xFF8EC5FF);
-  static const stageDeep = Color(0xFF6C5CE7);
+  static const stageDeep = Color(0xFF8577F0);
 
   /// Recovery bands (07-RecoveryDetail): Good to go / Steady in [recovery],
   /// Take it easy in amber, Rest today in rose.
   static const bandGood = recovery;
   static const bandEasy = stressHigh;
-  static const bandRest = accentDeep;
+  static const bandRest = accentDeepLine;
 
   /// The 7-night bars before last night's (06-Sleep), and the dark text on a
   /// selected mint toggle (07-RecoveryDetail).
@@ -113,13 +130,13 @@ class C {
   static const onRecovery = Color(0xFF0B2A1E);
 
   /// Night-stepper arrow with nowhere to go.
-  static const arrowDisabled = Color(0xFF5A5055);
+  static const arrowDisabled = Color(0xFF6A6065);
 
   /// Hero gradients at 160° fading into the card colour by 70%: lavender for
   /// Sleep, mint for Recovery.
   static const sleepHeroFrom = Color(0xFF2A2140);
   static const recoveryHeroFrom = Color(0xFF173229);
-  static const heroFade = Color(0xFF17131A);
+  static const heroFade = Color(0xFF2A2127);
   static const sleepHeroGradient = LinearGradient(
     begin: Alignment(-.34, -.94),
     end: Alignment(.34, .94),
@@ -140,16 +157,18 @@ class C {
 
   /// Hairline inside a hero card, and the alarm icon's well on it.
   static const heroLine = Color(0x26FFD3DC);
-  static const heroWell = Color(0x9917131A);
+  static const heroWell = Color(0x992A2127);
 
   /// The 7-night "your usual" band and its edges (lavender washes).
-  static const sleepBand = Color(0x1AB4A9FF);
-  static const sleepBandEdge = Color(0x40B4A9FF);
+  /// Every band fill here is at least as far from the card as [P.track] is
+  /// (1.57:1); the edges are a step above their fill.
+  static const sleepBand = Color(0x3DB4A9FF);
+  static const sleepBandEdge = Color(0x66B4A9FF);
 
   /// The recovery trend's Steady band and its edges, the driver strip's
   /// usual-range fill, and the band pill's wash (mint washes).
-  static const recoveryBand = Color(0x126FE3B4);
-  static const recoveryBandEdge = Color(0x336FE3B4);
+  static const recoveryBand = Color(0x336FE3B4);
+  static const recoveryBandEdge = Color(0x596FE3B4);
   static const recoveryUsual = Color(0x476FE3B4);
   static const recoveryPill = Color(0x246FE3B4);
 
@@ -163,8 +182,8 @@ class C {
     stops: [0, .7],
     colors: [heroFrom, heroFade],
   );
-  static const strainBand = Color(0x12F49AB2);
-  static const strainBandEdge = Color(0x33F49AB2);
+  static const strainBand = Color(0x3DF49AB2);
+  static const strainBandEdge = Color(0x66F49AB2);
   static const strainWorkout = Color(0x24F49AB2);
   static const strainAuto = Color(0x14F49AB2);
   static const strainAutoEdge = Color(0x59F49AB2);
@@ -185,7 +204,7 @@ class C {
   static const red = recording;
   static const teal = Color(0xFF14B8A6);
   static const yellow = Color(0xFFEAB308);
-  static const pink = accentDeep;
+  static const pink = accentDeepLine;
   static const indigo = sleep;
 
   /// Two light blues the ramps need and nothing else does: the light-sleep
@@ -262,7 +281,7 @@ class C {
   static const all = <Color>[
     green, greenD, blue, purple, orange, red, teal, yellow, pink, indigo,
     sky, blueSoft,
-    accent, accentDeep, accentSoft, recovery, sleep, stressLow, stressHigh,
+    accent, accentDeep, accentDeepLine, accentSoft, recovery, sleep, stressLow, stressHigh,
     recording, zone1, zone2, zone3, zone4, zone5,
     domHome, domSleep, domHealth, domFood, domMove, domMind,
   ];
@@ -281,34 +300,81 @@ class P {
   // surfaceRaised, divider, track. The app is locked to dark
   // (theme_controller.dart); the light values are kept for the tests and
   // the component gallery.
-  Color get bg => dark ? const Color(0xFF0B0A0C) : C.n50;
-  Color get card => dark ? const Color(0xFF17131A) : C.white;
-  Color get card2 => dark ? const Color(0xFF221C21) : C.n100;
-  Color get line => dark ? const Color(0xFF241E22) : C.n200;
-  Color get track => dark ? const Color(0xFF2A2328) : C.n200;
+  /// The page as ONE colour: the midpoint of [C.bgGradient] in the dark
+  /// theme. A screen does not paint this; it paints [page] and lets
+  /// [PageBackground] show through. Use [bg] where a flat colour is needed
+  /// (a knob punched out of a chart, a veil, a menu).
+  Color get bg => dark ? const Color(0xFF221A1F) : C.n50;
 
-  /// Bottom tab bar fill and its top hairline.
-  Color get nav => dark ? const Color(0xFF121014) : C.white;
+  /// What a Scaffold paints: nothing in the dark theme, so the page gradient
+  /// behind the route shows; the flat page colour in the light one.
+  Color get page => dark ? const Color(0x00000000) : bg;
+
+  /// The page gradient, or null in the light theme (which is flat).
+  Gradient? get pageGradient => dark ? C.bgGradient : null;
+
+  Color get card => dark ? const Color(0xFF2A2127) : C.white;
+  Color get card2 => dark ? const Color(0xFF362C33) : C.n100;
+  Color get line => dark ? const Color(0xFF41373E) : C.n200;
+  Color get track => dark ? const Color(0xFF4A4047) : C.n200;
+
+  /// The 1 px edge of a card against the page. Dark only: the light theme
+  /// separates cards with a shadow ([el]) and has no edge.
+  Color? get cardLine => dark ? const Color(0xFF44393F) : null;
+
+  /// [cardLine] as a foreground decoration, so adding it moves no layout.
+  /// Null in the light theme.
+  Decoration? cardEdge([BorderRadius radius = R.rLg]) {
+    final c = cardLine;
+    return c == null
+        ? null
+        : BoxDecoration(border: Border.all(color: c), borderRadius: radius);
+  }
+
+  /// The fill of a "your usual" band, segment or tick drawn on a card:
+  /// [accent] at [alpha] (default: the [wash] strength). In the dark theme
+  /// the alpha is raised until the fill is at least as far from [card] as
+  /// [track] is, so a band can never be fainter than an empty track.
+  Color usual(Color accent, {double? alpha}) {
+    final a = alpha ?? (dark ? .18 : .11);
+    if (!dark) return accent.withValues(alpha: a);
+    final key = Object.hash(accent.toARGB32(), a, #usual);
+    final hit = _cache[key];
+    if (hit != null) return hit;
+    final floor = contrast(track, card);
+    final solid = accent.withValues(alpha: 1);
+    var out = a;
+    while (out < .6 &&
+        contrast(Color.alphaBlend(solid.withValues(alpha: out), card), card) <
+            floor) {
+      out += .01;
+    }
+    return _cache[key] = solid.withValues(alpha: out);
+  }
+
+  /// Bottom tab bar fill and its top hairline. Clear in the dark theme: the
+  /// page gradient runs on behind the bar.
+  Color get nav => dark ? const Color(0x00000000) : C.white;
   Color get navLine => line;
 
   /// The selected tab's icon + label. Unselected tabs use [ink3].
   Color get navActive => dark ? C.accent : on(C.accent);
 
   /// Dashed border on auto-detected cards, outline of unselected chips.
-  Color get chipLine => dark ? const Color(0xFF3A3035) : C.n300;
+  Color get chipLine => dark ? const Color(0xFF5E5259) : C.n300;
 
   /// The colour an elevated surface casts. Black in the dark theme: a navy
   /// shadow is lighter than the dark page and reads as a glow, not a shadow.
   Color get shadow => dark ? const Color(0xFF000000) : C.n900;
 
   Color get ink => dark ? const Color(0xFFF5EFF1) : C.n900;
-  Color get ink2 => dark ? const Color(0xFFB9AEB3) : C.n600;
+  Color get ink2 => dark ? const Color(0xFFC7BDC2) : C.n600;
 
   /// The muted caption ink. Hand-solved to clear 4.5:1 on [card2], the darkest
   /// (light theme) / lightest (dark theme) surface it can sit on — so it is
   /// legible on every surface, not just the one it was eyeballed against.
   /// The values it replaces measured 4.34:1 and 3.21:1 respectively.
-  Color get ink3 => dark ? const Color(0xFF8E8388) : const Color(0xFF627188);
+  Color get ink3 => dark ? const Color(0xFFA69CA1) : const Color(0xFF627188);
 
   /// The ink that goes on top of a [fill]. In the dark theme it is the brief's
   /// `onAccent` (deep plum) and [fill] lightens the accent until it clears AA
@@ -771,8 +837,26 @@ class _Gated extends PageTransitionsBuilder {
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext c,
       Animation<double> animation, Animation<double> secondary, Widget child) {
-    if (!Motion.enabled(c)) return child;
-    return inner.buildTransitions(route, c, animation, secondary, child);
+    // Each route carries its own page background, so a Scaffold that paints
+    // nothing ([P.page]) never shows the route underneath mid-transition.
+    final page = PageBackground(child: child);
+    if (!Motion.enabled(c)) return page;
+    return inner.buildTransitions(route, c, animation, secondary, page);
+  }
+}
+
+/// The page background ([P.pageGradient]) behind [child], filling the screen.
+/// A plain pass-through in the light theme.
+class PageBackground extends StatelessWidget {
+  final Widget child;
+  const PageBackground({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext c) {
+    final g = P.of(c).pageGradient;
+    return g == null
+        ? child
+        : DecoratedBox(decoration: BoxDecoration(gradient: g), child: child);
   }
 }
 
@@ -804,7 +888,7 @@ ThemeData buildTheme(Brightness b) {
   final label = F.body.copyWith(fontWeight: FontWeight.w700);
   return ThemeData(
     brightness: b,
-    scaffoldBackgroundColor: p.bg,
+    scaffoldBackgroundColor: p.page,
     canvasColor: p.bg,
     colorScheme: scheme,
     dividerColor: p.line,
@@ -818,7 +902,7 @@ ThemeData buildTheme(Brightness b) {
       selectionColor: p.wash(C.accent),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       foregroundColor: p.ink,
       surfaceTintColor: const Color(0x00000000),
       elevation: 0,

@@ -2733,7 +2733,7 @@ class _FlowScreen extends StatelessWidget {
           ShareSheet(r)),
     ];
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -2828,7 +2828,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       _ => Theme.of(c).brightness,
     };
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

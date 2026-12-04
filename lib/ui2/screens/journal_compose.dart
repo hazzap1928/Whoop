@@ -295,7 +295,7 @@ class _JournalComposeState extends State<JournalCompose> {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(
           children: [

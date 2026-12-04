@@ -164,7 +164,7 @@ class _StartWorkoutScreenState extends State<StartWorkoutScreen> {
         ? (C.stressHigh, WorkoutCopy.bandNotConnected)
         : (p.ink3, WorkoutCopy.noBand);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x3, S.x4 + 2, S.x8),
@@ -432,6 +432,7 @@ class _StartWorkoutScreenState extends State<StartWorkoutScreen> {
           vertical: S.x3,
         ),
         decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+        foregroundDecoration: p.cardEdge(),
         child: Row(
           children: [
             Expanded(
@@ -490,6 +491,7 @@ class _StartWorkoutScreenState extends State<StartWorkoutScreen> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: S.x3 + 2, vertical: S.x3),
       decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+      foregroundDecoration: p.cardEdge(),
       child: Row(
         children: [
           Icon(icon, size: 18, color: p.ink2),

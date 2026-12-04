@@ -73,7 +73,7 @@ class BandGesturesView extends StatelessWidget {
     final noPhoneActions = !offered.any((a) => a.isNative);
 
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

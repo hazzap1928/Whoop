@@ -199,7 +199,7 @@ class _AppShellState extends State<AppShell> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        backgroundColor: p.bg,
+        backgroundColor: p.page,
         body: SafeArea(
           bottom: false,
           child: Column(

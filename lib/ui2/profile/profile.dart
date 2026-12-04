@@ -851,7 +851,7 @@ class ProfileHomeView extends StatelessWidget {
         : (ProfileCopy.on, C.recovery);
 
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(
           children: [
@@ -1283,6 +1283,8 @@ class ProfileGroup extends StatelessWidget {
               color: p.card,
               borderRadius: const BorderRadius.all(Radius.circular(18)),
             ),
+            foregroundDecoration: p.cardEdge(
+                const BorderRadius.all(Radius.circular(18))),
             child: Column(
               children: [
                 for (var i = 0; i < rows.length; i++) ...[

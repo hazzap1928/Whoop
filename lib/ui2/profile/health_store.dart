@@ -66,7 +66,7 @@ class _HealthStoreScreenState extends State<HealthStoreScreen>
     final p = P.of(c);
     final store = app.healthStoreName;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

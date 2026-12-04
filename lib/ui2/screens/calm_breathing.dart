@@ -565,7 +565,7 @@ class _CalmBreathingState extends State<CalmBreathing>
         _close();
       },
       child: Scaffold(
-        backgroundColor: p.bg,
+        backgroundColor: p.page,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: S.x5),

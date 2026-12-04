@@ -297,7 +297,7 @@ class _NutritionScreenState extends State<NutritionScreen> with RevisionReload {
     );
     if (!widget.page) return list;
     return Scaffold(
-      backgroundColor: P.of(c).bg,
+      backgroundColor: P.of(c).page,
       body: SafeArea(
         child: Column(children: [
           Padding(

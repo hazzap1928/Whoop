@@ -399,7 +399,7 @@ class _LogWorkoutState extends State<LogWorkout> {
     final retime = widget.sessionId != null;
     final title = widget.title ?? (l?.logWorkoutDefaultTitle ?? 'Log a past workout');
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

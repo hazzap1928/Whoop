@@ -297,7 +297,7 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
     // OverflowBox takes an unbounded height in a scroll view and blanks the
     // whole tab. Padding the siblings is ordinary layout and does neither.
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

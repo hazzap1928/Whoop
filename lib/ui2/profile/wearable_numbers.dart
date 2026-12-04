@@ -1015,7 +1015,7 @@ class WearableDayView extends StatelessWidget {
     final p = P.of(c);
     final l = _l(c);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

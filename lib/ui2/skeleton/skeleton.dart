@@ -251,7 +251,13 @@ ThemeData _themeAt(Element e) => (e.widget is Theme ? e.widget as Theme :
     e.findAncestorWidgetOfExactType<Theme>())?.data ?? ThemeData.fallback();
 
 /// The scaffold colour a component dims toward.
-Color scaffoldOf(Element e) => _themeAt(e).scaffoldBackgroundColor;
+Color scaffoldOf(Element e) {
+  final theme = _themeAt(e);
+  final c = theme.scaffoldBackgroundColor;
+  // The dark theme's scaffolds are clear over the page gradient: dim toward
+  // the page's flat colour instead.
+  return c.a == 0 ? P(theme.brightness == Brightness.dark).bg : c;
+}
 
 /// The colour the decorated boxes around [object] (a bar, a card, a button) paint beneath it,
 /// over [fallback], with the opacity of every Opacity above each box (a disabled button is drawn

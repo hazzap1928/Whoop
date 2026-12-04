@@ -1586,7 +1586,7 @@ class _ActivitySummaryState extends State<ActivitySummary> {
     final canPost = r.sessionId != null;
     final l = AppLocalizations.of(c);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(
           children: [

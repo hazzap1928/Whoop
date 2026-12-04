@@ -1425,7 +1425,7 @@ class _MetricDetailState extends State<MetricDetail> {
                   height: 150,
                   yAxis: axis,
                   band: band,
-                  bandColor: p.wash(spec.color),
+                  bandColor: p.usual(spec.color),
                   xMarks: marks,
                   // The mark's only screen-reader form, and the only thing that can
                   // say what it is. Deliberately flat: a version change is
@@ -2029,7 +2029,7 @@ Widget detailScaffold(BuildContext c, String title, List<Widget> body,
     {String sub = '', Widget? trailing}) {
   final p = P.of(c);
   return Scaffold(
-    backgroundColor: p.bg,
+    backgroundColor: p.page,
     body: SafeArea(
       child: Column(children: [
         Padding(

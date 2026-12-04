@@ -86,7 +86,7 @@ class _PairBandViewState extends State<PairBandView> {
     final l = pairL10n(c);
     final shown = filterByGroup(widget.entries, _group.value);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

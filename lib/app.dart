@@ -249,9 +249,9 @@ class _OpenStrapAppState extends State<OpenStrapApp> with WidgetsBindingObserver
         }
         return const Locale('en');
       },
-      builder: (context, child) => _SafeTopFloor(
+      builder: (context, child) => PageBackground(child: _SafeTopFloor(
           child: _ClockScope(
-              child: ThemeSwitchOverlay(key: themeSwitchKey, child: child!))),
+              child: ThemeSwitchOverlay(key: themeSwitchKey, child: child!)))),
       navigatorObservers: [TelemetryNavigatorObserver(), _guideRunner.routes],
       home: const _Gate(),
     )));
@@ -430,7 +430,7 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext c) {
     final p = P.of(c);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: Center(child: CircularProgressIndicator(color: p.on(C.green))),
     );
   }
@@ -448,7 +448,7 @@ class _InitFailed extends StatelessWidget {
     final p = P.of(c);
     final app = c.watch<AppState>();
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

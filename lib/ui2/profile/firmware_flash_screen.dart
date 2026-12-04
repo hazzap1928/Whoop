@@ -150,7 +150,7 @@ class _FirmwareFlashScreenState extends State<FirmwareFlashScreen> {
     // does not hear about those, the app state does.
     c.watch<AppState>();
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

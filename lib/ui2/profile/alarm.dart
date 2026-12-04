@@ -271,7 +271,7 @@ class AlarmScreenView extends StatelessWidget {
     final fired = firedAt;
     final anyDayEnabled = schedule.any((d) => d.enabled);
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

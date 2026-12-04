@@ -479,7 +479,7 @@ Widget _chart(BuildContext c, P p, DriverFacts f) {
     // The usual range is keyed under the chart by ChartFrame itself.
     empty: axis == null ? const NoData() : null,
     band: band == null ? null : UsualRange(band.$1, band.$2),
-    bandColor: p.wash(f.spec.color),
+    bandColor: p.usual(f.spec.color),
     child: axis == null
         ? const SizedBox.shrink()
         : CustomPaint(

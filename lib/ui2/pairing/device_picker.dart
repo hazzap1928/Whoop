@@ -637,7 +637,7 @@ class DevicePickerView extends StatelessWidget {
               if (pairFilterOf(e.entry.kind) == group) e,
           ];
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(

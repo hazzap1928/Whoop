@@ -715,7 +715,7 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
     ]);
     if (!widget.pushed) return list;
     return Scaffold(
-      backgroundColor: P.of(c).bg,
+      backgroundColor: P.of(c).page,
       body: SafeArea(bottom: false, child: list),
     );
   }

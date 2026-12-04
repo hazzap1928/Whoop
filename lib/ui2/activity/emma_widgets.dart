@@ -161,6 +161,7 @@ class WorkoutStatTile extends StatelessWidget {
             vertical: S.x3 + 2,
           ),
           decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+          foregroundDecoration: p.cardEdge(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -186,6 +187,7 @@ class WorkoutStatTile extends StatelessWidget {
           vertical: S.x3 + 2,
         ),
         decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+        foregroundDecoration: p.cardEdge(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -507,6 +509,7 @@ class _ZoneHrCardState extends State<ZoneHrCard> {
     return Container(
       padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x4, S.x4 + 2, S.x4),
       decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+      foregroundDecoration: p.cardEdge(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -706,6 +709,7 @@ class ZoneBarsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x4, S.x4 + 2, S.x3),
       decoration: BoxDecoration(color: p.card, borderRadius: R.rLg),
+      foregroundDecoration: p.cardEdge(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

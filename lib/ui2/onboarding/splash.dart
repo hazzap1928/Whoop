@@ -78,8 +78,8 @@ class _Cover extends StatelessWidget {
     // Material, not ColoredBox: the cover sits at MaterialApp.home, above every
     // route, so its own text has no Material ancestor to inherit from and debug
     // builds painted the missing-Material underline right across the wordmark.
-    return Material(
-      color: p.bg,
+    return PageBackground(child: Material(
+      color: p.page,
       child: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(LucideIcons.activity, size: 44, color: p.on(C.green)),
@@ -87,6 +87,6 @@ class _Cover extends StatelessWidget {
           Text('EmmaFit', style: F.t2.copyWith(color: p.ink)),
         ]),
       ),
-    );
+    ));
   }
 }
