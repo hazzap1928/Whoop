@@ -91,6 +91,9 @@ class TroubleConnectingCard extends StatelessWidget {
                   entry: k.entry, heading: false, link: false),
             ),
         ],
+        // EmmaFit: the OpenStrap Discord link is hidden with the other
+        // community links.
+        if (kShowCommunityLinks)
         _LinkRow(
           key: const ValueKey('trouble-link-discord'),
           icon: LucideIcons.messagesSquare,

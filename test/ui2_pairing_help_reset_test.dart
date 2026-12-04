@@ -49,6 +49,8 @@ Widget _scroll(Widget w) => Scaffold(
         padding: const EdgeInsets.all(16), child: w));
 
 void main() {
+  // EmmaFit hides the Discord link; these tests cover the link itself.
+  kShowCommunityLinks = true;
   group('(CR r1) the main-band scan takes only the band the user chose', () {
     // WHY: PairingScreen paired whichever WHOOP the scan heard first, so a
     // nearby WHOOP of the other generation, or not the one tapped, was saved.

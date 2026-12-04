@@ -9,7 +9,10 @@ import 'package:url_launcher/url_launcher.dart';
 /// EmmaFit hides the Me tab's OpenStrap community rows (GitHub, Reddit,
 /// Discord, Sponsor). The rows and their strings stay; flip this to bring
 /// them back.
-const kShowCommunityLinks = false;
+///
+/// Not const so the tests of the links themselves can switch them on. The
+/// app never writes it.
+bool kShowCommunityLinks = false;
 
 /// EmmaFit's own source (the AGPL fork of OpenStrap this build is made from).
 /// Settings > About > "Open source" opens it.

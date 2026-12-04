@@ -33,6 +33,8 @@ class _Host implements PairBandHost {
 Finder _row(BandEntry e) => find.byKey(ValueKey('band-row-${e.id}'));
 
 void main() {
+  // EmmaFit hides the Discord link; these tests cover the link itself.
+  kShowCommunityLinks = true;
   group('which devices the first run offers', () {
     test('only the WHOOP bands', () {
       final ids = [for (final e in firstRunBandEntries()) e.id];

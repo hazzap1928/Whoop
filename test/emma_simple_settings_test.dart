@@ -28,6 +28,7 @@ const _moved = [
 void main() {
   test('the simple layout is what ships', () {
     expect(kEmmaSimpleSettings, isTrue);
+    expect(kShowCommunityLinks, isFalse);
   });
 
   testWidgets('Settings hides the moved rows behind one Advanced row',
