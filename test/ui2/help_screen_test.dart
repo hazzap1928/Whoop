@@ -29,7 +29,7 @@ Widget _profileHost(Widget home, {AppState? app}) => MultiProvider( providers: [
           ChangeNotifierProvider(create: (_) => ThemeController.seed(AppThemeChoice.light, Brightness.light)),
           ChangeNotifierProvider(create: (_) => ClockFormatController.seed(ClockFormat.h24)), ], ], child: MaterialApp(
         theme: buildTheme(Brightness.light), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: home, ), );
-void main() { setUp(() => SharedPreferences.setMockInitialValues({}));
+void main() { kEmmaSimpleSettings = false; /* full layout; see emma_simple_settings_test */ setUp(() => SharedPreferences.setMockInitialValues({}));
   group('the Profile row', () { testWidgets('Help sits in More settings, after Connected apps and Language', (t) async {
       // why: the EmmaFit Profile (mock-up 05) moved every pre-existing door into one More settings group; Help must stay in it.
       skTallView(t, w: 390, h: 4000); await t.pumpWidget(_profileHost(const ProfileHomeView(stats: ProfileStats())));

@@ -222,6 +222,10 @@ const Map<String, String> _kLanguageNames = {
   'th': 'ไทย',
 };
 
+/// The language row, for Settings > Advanced (EmmaFit moves it there).
+String languageLabel(BuildContext c, String? code) => _languageLabel(c, code);
+Future<void> pickLanguage(BuildContext c) => _pickLanguage(c);
+
 String _languageLabel(BuildContext c, String? code) => code == null
     ? (AppLocalizations.of(c)?.languageSystemDefault ?? 'System default')
     : (_kLanguageNames[code] ?? code);
@@ -1075,6 +1079,10 @@ class ProfileHomeView extends StatelessWidget {
                     // THE ONLY DOOR TO THE COACH'S SETUP (via Connected apps): Home's
                     // sparkles button is gated on `coachReady`, so on a fresh install
                     // there is no other icon to find it behind.
+                    // EmmaFit: Connected apps, Briefing and the coach are
+                    // hidden until the coach is set up for Emma. Connected
+                    // apps stays reachable from Settings > Advanced.
+                    if (!kEmmaSimpleSettings) ...[
                     Builder(
                       builder: (c) => SetRow(
                         LucideIcons.plug,
@@ -1105,6 +1113,7 @@ class ProfileHomeView extends StatelessWidget {
                           onTap: onCoachChat,
                         ),
                       ),
+                    ],
                     if (onBreakdown != null)
                       SetRow(
                         LucideIcons.chartGantt,
@@ -1131,6 +1140,8 @@ class ProfileHomeView extends StatelessWidget {
                           : formatBytes(s!.storageBytes!),
                       chevron: false,
                     ),
+                    // EmmaFit: Language lives in Settings > Advanced.
+                    if (!kEmmaSimpleSettings)
                     Builder(
                       builder: (c) => SetRow(
                         LucideIcons.languages,
@@ -1158,6 +1169,10 @@ class ProfileHomeView extends StatelessWidget {
                           'Band, app, data, privacy and advanced',
                       onTap: onSettings,
                     ),
+                    // EmmaFit: the OpenStrap community rows (GitHub, Reddit,
+                    // Discord, Sponsor) are hidden, not deleted. The source
+                    // link lives in Settings > About as "Open source".
+                    if (kShowCommunityLinks) ...[
                     SetRow.brand(
                       brandGlyph('assets/icons/github.svg'),
                       C.n500,
@@ -1198,6 +1213,7 @@ class ProfileHomeView extends StatelessWidget {
                               'sponsoring keeps it going',
                       onTap: () => open3rdPartyLink(kSponsorUrl),
                     ),
+                    ],
                   ]),
                 ],
               ),

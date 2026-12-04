@@ -1596,8 +1596,7 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
     if (!app.isPaired) return null;
     final (at, _) = alarmArmOf(app);
     if (at == null || !at.isAfter(DateTime.now())) {
-      return (AppLocalizations.of(c)?.alarmStateNotSet ?? 'Not set',
-          SleepCopy.alarmNotSet);
+      return (SleepCopy.alarmNotSetInline, SleepCopy.alarmNotSet);
     }
     final l = AppLocalizations.of(c);
     final parts = <String>[weekdayShortName(at.weekday, l)];
@@ -1812,7 +1811,7 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
                         : vendor
                         ? (l?.sleepDetailStagedByRing ?? 'Staged by your device')
                         : (l?.sleepDetailWindowAuto ??
-                            'This window was staged from the signals'),
+                            'EmmaFit worked out these sleep times for you'),
                 style: F.body.copyWith(color: p.ink),
               ),
             ),

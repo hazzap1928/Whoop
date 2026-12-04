@@ -51,7 +51,11 @@ import 'profile.dart';
 typedef _Note = (String text, bool failed);
 
 class DataScreen extends StatefulWidget {
-  const DataScreen({super.key});
+  /// EmmaFit: true is the Settings > Advanced half of this screen ("From
+  /// your phone", Storage, Rebuild); false is everything else. The rows and
+  /// what they do are unchanged, only where they are drawn.
+  final bool advanced;
+  const DataScreen({super.key, this.advanced = false});
 
   @override
   State<DataScreen> createState() => _DataScreenState();
@@ -487,13 +491,17 @@ class _DataScreenState extends State<DataScreen> {
         l?.dataBackupDefaultFolderName ?? 'EmmaFit backups';
     final o = _outcome;
     final rebuilt = dbRebuiltCard(app.dbRebuild);
+    final main = !widget.advanced;
+    final adv = widget.advanced || !kEmmaSimpleSettings;
     return Scaffold(
       backgroundColor: p.page,
       body: SafeArea(
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: S.x4),
-            child: NavBar(l?.dataNavTitle ?? 'Your data'),
+            child: NavBar(widget.advanced
+                ? (l?.settingsDataToolsRowTitle ?? 'Storage and rebuild')
+                : (l?.dataNavTitle ?? 'Your data')),
           ),
           Expanded(
             child: ListView(
@@ -508,6 +516,7 @@ class _DataScreenState extends State<DataScreen> {
                 // `runImport` matches that shape explicitly, because routing
                 // on the suffix alone sent a SQLite file into the vendor-CSV
                 // importer.)
+                if (main) ...[
                 if (rebuilt != null) ...[
                   rebuilt,
                   const SizedBox(height: S.x5),
@@ -595,7 +604,9 @@ class _DataScreenState extends State<DataScreen> {
                       onTap: _busy ? null : () => _run(() => _backupNow(app))),
                 ]),
                 const SizedBox(height: S.x5),
+                ],
                 settingsGroup(c, l?.dataBringDataInGroup ?? 'Bring data in', [
+                  if (main)
                   SetRow(LucideIcons.upload, C.orange,
                       l?.dataImportFile ?? 'Import a file',
                       sub: l?.dataImportFileSub ??
@@ -604,6 +615,7 @@ class _DataScreenState extends State<DataScreen> {
                   // Progressive disclosure: two health-store reads, each with
                   // its own consent and its own ceiling, behind one row rather
                   // than two more rows on this screen.
+                  if (adv)
                   SetRow(LucideIcons.smartphone, C.blue,
                       l?.dataFromYourPhone ?? 'From your phone',
                       sub: l?.dataFromYourPhoneSub ??
@@ -631,6 +643,7 @@ class _DataScreenState extends State<DataScreen> {
                     ),
                   ),
                 ],
+                if (adv) ...[
                 const SizedBox(height: S.x5),
                 settingsGroup(c, l?.dataStorageGroup ?? 'Storage', [
                   SetRow(LucideIcons.archive, C.teal,
@@ -673,6 +686,7 @@ class _DataScreenState extends State<DataScreen> {
                           ? null
                           : () => _run(() => _reanalyze(app))),
                 ]),
+                ],
                 if (_busy) ...[
                   const SizedBox(height: S.x6),
                   Center(child: CircularProgressIndicator(color: p.on(C.blue))),

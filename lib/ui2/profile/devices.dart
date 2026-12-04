@@ -1182,7 +1182,8 @@ class MyDevices extends StatelessWidget {
       // months of data behind an onboarding screen), which makes this the only
       // way back to pairing. So push it.
       onPair: () => goto(c, const RePair()),
-      onAddSensor: () => addSensor(c),
+      // EmmaFit: one WHOOP 4.0 only, so "Add a device" is not offered.
+      onAddSensor: kEmmaSimpleSettings ? null : () => addSensor(c),
       onUnpair: () {
         final band = sources.where((s) => s.isBand).firstOrNull;
         _confirmForget(c, app, band?.displayName(c) ?? '');

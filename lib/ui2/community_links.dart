@@ -6,6 +6,25 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// EmmaFit hides the Me tab's OpenStrap community rows (GitHub, Reddit,
+/// Discord, Sponsor). The rows and their strings stay; flip this to bring
+/// them back.
+const kShowCommunityLinks = false;
+
+/// EmmaFit's own source (the AGPL fork of OpenStrap this build is made from).
+/// Settings > About > "Open source" opens it.
+const kEmmaSourceUrl = 'https://github.com/hazzap1928/Whoop';
+
+/// EmmaFit keeps Settings short: one iPhone, one WHOOP 4.0. True moves the
+/// rarely-needed and not-yet-used options behind Settings > Advanced (or
+/// hides them, where noted at the call site). Nothing is deleted and no
+/// stored setting changes; false draws every row where OpenStrap had it.
+///
+/// Not const so the tests of the moved features (language sheet, coach
+/// rows, HR broadcast row) can run against the full layout. The app never
+/// writes it.
+bool kEmmaSimpleSettings = true;
+
 const kGithubUrl = 'https://github.com/OpenStrap/edge';
 const kRedditUrl = 'https://www.reddit.com/r/OpenStrap/';
 const kDiscordUrl = 'https://discord.gg/dUXds5MWkd';

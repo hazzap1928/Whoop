@@ -3492,7 +3492,7 @@
   "deviceUseSheetConfirm": "Nutzen",
   "deviceUseSheetCancel": "Nicht jetzt",
   "settingsReportIssueRowTitle": "Problem melden",
-  "settingsReportIssueRowSub": "Sendet, was du auswählst, an die Entwickler; deine Daten werden verschlüsselt, die Angaben zur Meldung nicht",
+  "settingsReportIssueRowSub": "Erstellt eine Datei, die du teilen kannst",
   "reportNavTitle": "Problem melden",
   "reportCategoryGroup": "Worum es geht",
   "reportCategorySync": "Synchronisierung",
@@ -4425,5 +4425,12 @@
   "sleepStagesTapHint": "Tippe auf eine Phase, um zu sehen, wann sie war.",
   "sleepStagesRowLabel": "{stage}, {percent} der Nacht, {duration}",
   "sleepStagesHintShow": "Zeigt, wann sie in der Nacht war",
-  "sleepStagesHintBack": "Zeigt wieder die Dauer"
+  "sleepStagesHintBack": "Zeigt wieder die Dauer",
+  "settingsOpenSourceRowTitle": "Open Source",
+  "settingsOpenSourceRowSub": "EmmaFit basiert auf OpenStrap",
+  "settingsAdvancedRowSub": "Selten benötigte Optionen",
+  "settingsLoggingRemindersRowTitle": "Erinnerungen ans Eintragen",
+  "settingsLoggingRemindersRowSub": "Medikamente, täglicher Check-in und Wasser",
+  "settingsDataToolsRowTitle": "Speicher und Neuberechnung",
+  "settingsDataToolsRowSub": "Import vom Telefon, Rohdaten, Komprimieren und Neuauswertung"
 }

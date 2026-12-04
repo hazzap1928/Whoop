@@ -2887,7 +2887,7 @@
   "settingsCycleTrackingRowSubHealth": "स्वास्थ्य में साइकिल जोड़ता है। बंद करने पर यह छिप जाता है और पहले से लॉग किया गया सब कुछ बना रहता है",
   "profileSetupCycleSub": "अपना पीरियड स्वास्थ्य में लॉग करें। इसे आप बाद में बदल सकते हैं।",
   "settingsReportIssueRowTitle": "समस्या की रिपोर्ट करें",
-  "settingsReportIssueRowSub": "आप जो चुनें उसे मेंटेनर्स को भेजता है; आपका डेटा एन्क्रिप्ट होता है, रिपोर्ट का विवरण नहीं",
+  "settingsReportIssueRowSub": "एक फ़ाइल बनाता है जिसे आप साझा कर सकते हैं",
   "reportNavTitle": "समस्या की रिपोर्ट करें",
   "reportCategoryGroup": "यह किस बारे में है",
   "reportCategorySync": "सिंक",
@@ -4425,5 +4425,12 @@
   "sleepStagesTapHint": "यह देखने के लिए किसी चरण पर टैप करें कि वह कब हुआ।",
   "sleepStagesRowLabel": "{stage}, रात का {percent}, {duration}",
   "sleepStagesHintShow": "दिखाता है कि यह रात में कब हुआ",
-  "sleepStagesHintBack": "फिर से अवधि दिखाता है"
+  "sleepStagesHintBack": "फिर से अवधि दिखाता है",
+  "settingsOpenSourceRowTitle": "ओपन सोर्स",
+  "settingsOpenSourceRowSub": "EmmaFit, OpenStrap पर बना है",
+  "settingsAdvancedRowSub": "वे विकल्प जिनकी ज़रूरत कम पड़ती है",
+  "settingsLoggingRemindersRowTitle": "लॉग करने के रिमाइंडर",
+  "settingsLoggingRemindersRowSub": "दवा, दैनिक चेक-इन और पानी",
+  "settingsDataToolsRowTitle": "स्टोरेज और दोबारा गणना",
+  "settingsDataToolsRowSub": "फ़ोन से आयात, कच्ची रीडिंग, कॉम्पैक्ट करना और दोबारा विश्लेषण"
 }

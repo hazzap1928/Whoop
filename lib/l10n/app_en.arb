@@ -8975,7 +8975,7 @@
   "@sleepDetailStagedByRing": {
     "description": "Chip on a night whose window and stages came from the user's ring rather than our own detection."
   },
-  "sleepDetailWindowAuto": "This window was staged from the signals",
+  "sleepDetailWindowAuto": "EmmaFit worked out these sleep times for you",
   "@sleepDetailWindowAuto": {
     "description": "Label when the sleep window was auto-staged from the signals."
   },
@@ -16226,7 +16226,7 @@
   "@settingsReportIssueRowTitle": {
     "description": "Settings row that opens the issue report screen."
   },
-  "settingsReportIssueRowSub": "Sends what you choose to the maintainers; your data is encrypted, the report details are not",
+  "settingsReportIssueRowSub": "Makes a file you can share",
   "@settingsReportIssueRowSub": {
     "description": "Settings row subtitle for Report an issue."
   },
@@ -16282,7 +16282,7 @@
   "@reportContactLabel": {
     "description": "Issue report: optional contact field label."
   },
-  "reportContactHint": "Email or Discord, only if you want a reply",
+  "reportContactHint": "Email, only if you want a reply",
   "@reportContactHint": {
     "description": "Issue report: optional contact field hint. Only shared so the developer can reply."
   },
@@ -19453,5 +19453,33 @@
   "sleepStagesHintBack": "Shows the durations again",
   "@sleepStagesHintBack": {
     "description": "Screen-reader hint on the selected sleep-stage row."
+  },
+  "settingsOpenSourceRowTitle": "Open source",
+  "@settingsOpenSourceRowTitle": {
+    "description": "Settings > About row that opens the source code on GitHub."
+  },
+  "settingsOpenSourceRowSub": "EmmaFit is built on OpenStrap",
+  "@settingsOpenSourceRowSub": {
+    "description": "Subtitle of the Open source row. EmmaFit and OpenStrap are product names."
+  },
+  "settingsAdvancedRowSub": "Options you rarely need",
+  "@settingsAdvancedRowSub": {
+    "description": "Subtitle of the single Advanced row at the bottom of Settings."
+  },
+  "settingsLoggingRemindersRowTitle": "Logging reminders",
+  "@settingsLoggingRemindersRowTitle": {
+    "description": "Advanced row that opens the medication, check-in and water reminder switches."
+  },
+  "settingsLoggingRemindersRowSub": "Medication, daily check-in and water",
+  "@settingsLoggingRemindersRowSub": {
+    "description": "Subtitle of the Logging reminders row."
+  },
+  "settingsDataToolsRowTitle": "Storage and rebuild",
+  "@settingsDataToolsRowTitle": {
+    "description": "Advanced row that opens phone import, raw-reading retention, compacting and re-analysis."
+  },
+  "settingsDataToolsRowSub": "Phone import, raw readings, compacting and re-analysing",
+  "@settingsDataToolsRowSub": {
+    "description": "Subtitle of the Storage and rebuild row."
   }
 }

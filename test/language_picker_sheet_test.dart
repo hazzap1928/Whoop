@@ -12,6 +12,9 @@ import 'package:openstrap_edge/ui2/profile/profile.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
 
 void main() {
+  // These rows live behind Settings > Advanced in EmmaFit; this file tests
+  // the feature itself, on the full layout.
+  kEmmaSimpleSettings = false;
   testWidgets('language sheet scrolls on a short screen and selects the last language',
       (tester) async {
     SharedPreferences.setMockInitialValues({});

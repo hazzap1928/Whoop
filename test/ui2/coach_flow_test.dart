@@ -147,6 +147,9 @@ Future<void> _dispose(WidgetTester t, LiveGuideApp app) async {
 }
 
 void main() {
+  // These rows live behind Settings > Advanced in EmmaFit; this file tests
+  // the feature itself, on the full layout.
+  kEmmaSimpleSettings = false;
   setUpAll(() async {
     await loadFonts();
     await skLoadAppFonts();

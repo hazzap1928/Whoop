@@ -58,6 +58,9 @@ void _tallPhone(WidgetTester tester) {
 }
 
 void main() {
+  // These rows live behind Settings > Advanced in EmmaFit; this file tests
+  // the feature itself, on the full layout.
+  kEmmaSimpleSettings = false;
   group('BleEngine.setHrBroadcast', () {
     test('returns false when disconnected without writing', () async {
       final engine = BleEngine(onRecord: (_, _) async {}, onState: (_) {});

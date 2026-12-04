@@ -107,6 +107,9 @@ class _FakeRepo extends LocalRepository {
 }
 
 void main() {
+  // These rows live behind Settings > Advanced in EmmaFit; this file tests
+  // the feature itself, on the full layout.
+  kEmmaSimpleSettings = false;
   // ── the artifact behind four screens ──
   group('crossDayStaleReason', () {
     Map<String, dynamic> artifact({int? version, String? builtFor}) => {

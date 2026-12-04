@@ -7765,7 +7765,7 @@
   "deviceUseSheetConfirm": "Использовать",
   "deviceUseSheetCancel": "Не сейчас",
   "settingsReportIssueRowTitle": "Сообщить о проблеме",
-  "settingsReportIssueRowSub": "Отправляет выбранное вами разработчикам; ваши данные шифруются, сведения о сообщении — нет",
+  "settingsReportIssueRowSub": "Создаёт файл, которым можно поделиться",
   "reportNavTitle": "Сообщить о проблеме",
   "reportCategoryGroup": "О чём сообщение",
   "reportCategorySync": "Синхронизация",
@@ -9837,5 +9837,12 @@
     }
   },
   "sleepStagesHintShow": "Показывает, когда она была ночью",
-  "sleepStagesHintBack": "Снова показывает длительность"
+  "sleepStagesHintBack": "Снова показывает длительность",
+  "settingsOpenSourceRowTitle": "Открытый исходный код",
+  "settingsOpenSourceRowSub": "EmmaFit создан на основе OpenStrap",
+  "settingsAdvancedRowSub": "Редко нужные параметры",
+  "settingsLoggingRemindersRowTitle": "Напоминания о записях",
+  "settingsLoggingRemindersRowSub": "Лекарства, ежедневная отметка и вода",
+  "settingsDataToolsRowTitle": "Хранилище и пересчёт",
+  "settingsDataToolsRowSub": "Импорт с телефона, исходные данные, сжатие и повторный анализ"
 }

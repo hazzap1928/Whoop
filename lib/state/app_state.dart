@@ -1317,11 +1317,13 @@ class AppState extends ChangeNotifier {
   // carrying `consent_health_data = true` from before the rebuild kept
   // uploading its whole database with no way to stop it. Nothing here may be
   // enabled except by an explicit tap (health-data sharing). Anonymous
-  // diagnostics are the one exception: ON by default, announced once on Home,
+  // diagnostics were the one exception upstream (ON by default); EmmaFit
+  // defaults them OFF too, see _initCompanion. Announced once on Home,
   // off in Settings. `consentChosen` records only that the user has answered
   // at least once.
   static const String _kDeviceId = 'install_device_id';
   static const String _kTelemetryConsent = 'consent_telemetry';
+  static const String _kTelemetryOffOnce = 'emma_telemetry_off_v1';
   static const String _kHealthShareConsent = 'consent_health_data';
   static const String _kConsentChosen = 'consent_chosen';
   static const String _kCompanionUrl = 'companion_url';
@@ -1349,9 +1351,14 @@ class AppState extends ChangeNotifier {
         deviceId = const Uuid().v4();
         await prefs.setString(_kDeviceId, deviceId);
       }
-      // Diagnostics are ON unless the user switched them off; Home shows a
-      // one-time notice (TelemetryNotice). Health-data sharing stays default OFF.
-      telemetryConsent = prefs.getBool(_kTelemetryConsent) ?? true;
+      // EmmaFit: diagnostics are OFF unless switched on in Settings >
+      // Advanced. An install that was ON under the old default is switched
+      // off once (the marker below), after which the stored choice stands.
+      if (!(prefs.getBool(_kTelemetryOffOnce) ?? false)) {
+        await prefs.setBool(_kTelemetryConsent, false);
+        await prefs.setBool(_kTelemetryOffOnce, true);
+      }
+      telemetryConsent = prefs.getBool(_kTelemetryConsent) ?? false;
       healthShareConsent = prefs.getBool(_kHealthShareConsent) ?? false;
       consentChosen = prefs.getBool(_kConsentChosen) ?? false;
       CompanionClient.overrideUrl = prefs.getString(_kCompanionUrl);

@@ -39,6 +39,9 @@ class SleepCopy {
   static const tonight = 'Tonight';
   static const recommendedBedtime = 'recommended bedtime';
   static const bandAlarm = 'Band alarm';
+  /// Follows "Band alarm " mid-sentence, so lower case. The standalone
+  /// "Not set" label (Today's Alarm chip) is `alarmStateNotSet`.
+  static const alarmNotSetInline = 'not set';
   static const alarmNotSet = 'Tap to choose a wake-up time';
   static const buzzes = 'buzzes on your wrist';
   static const lastNights = 'Last 7 nights';

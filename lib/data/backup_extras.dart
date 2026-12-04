@@ -19,6 +19,8 @@ const Map<String, String> kPrefsNotBackedUp = {
   'consent_telemetry': 'consent is asked again on each install',
   'consent_health_data': 'consent is asked again on each install',
   'consent_chosen': 'the consent question is asked again as a whole',
+  'emma_telemetry_off_v1': 'one-time marker beside consent_telemetry; it '
+      'belongs to the install, like the consent it guards',
   'coach_api_key_present': 'the keychain payload does not travel; this marker '
       'would claim a key the new phone does not hold',
   'coach_chatgpt_present': 'the secure sign-in session does not travel; '

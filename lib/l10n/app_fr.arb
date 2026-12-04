@@ -2887,7 +2887,7 @@
   "settingsCycleTrackingRowSubHealth": "Ajoute Cycle à Santé. Désactivé le masque et conserve tout ce qui est déjà enregistré",
   "profileSetupCycleSub": "Enregistrez vos règles dans Santé. Vous pourrez changer cela plus tard.",
   "settingsReportIssueRowTitle": "Signaler un problème",
-  "settingsReportIssueRowSub": "Envoie ce que vous choisissez aux mainteneurs ; vos données sont chiffrées, les détails du signalement non",
+  "settingsReportIssueRowSub": "Crée un fichier que vous pouvez partager",
   "reportNavTitle": "Signaler un problème",
   "reportCategoryGroup": "Sujet",
   "reportCategorySync": "Synchronisation",
@@ -4425,5 +4425,12 @@
   "sleepStagesTapHint": "Touchez une phase pour voir quand elle a eu lieu.",
   "sleepStagesRowLabel": "{stage}, {percent} de la nuit, {duration}",
   "sleepStagesHintShow": "Montre quand elle a eu lieu pendant la nuit",
-  "sleepStagesHintBack": "Affiche de nouveau les durées"
+  "sleepStagesHintBack": "Affiche de nouveau les durées",
+  "settingsOpenSourceRowTitle": "Open source",
+  "settingsOpenSourceRowSub": "EmmaFit est basé sur OpenStrap",
+  "settingsAdvancedRowSub": "Options rarement nécessaires",
+  "settingsLoggingRemindersRowTitle": "Rappels de saisie",
+  "settingsLoggingRemindersRowSub": "Médicaments, bilan quotidien et eau",
+  "settingsDataToolsRowTitle": "Stockage et recalcul",
+  "settingsDataToolsRowSub": "Import du téléphone, mesures brutes, compactage et réanalyse"
 }

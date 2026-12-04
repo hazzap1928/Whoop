@@ -35,6 +35,7 @@ import '../../notify/notification_service.dart';
 import '../../platform/app_icon.dart';
 import '../../state/app_state.dart';
 import '../../state/clock_format.dart';
+import '../../state/locale_controller.dart';
 import '../../state/prefs.dart';
 import '../../state/units_controller.dart';
 import '../../telemetry/health_uploader.dart';
@@ -42,6 +43,7 @@ import '../../theme/theme_controller.dart';
 import '../ui2.dart';
 import 'alarm.dart';
 import 'band_notifications.dart';
+import 'connected_apps.dart';
 import 'data.dart';
 import 'gallery.dart';
 import 'gestures.dart';
@@ -70,7 +72,10 @@ void backToRoot(BuildContext c) =>
 const kDevTaps = 7;
 
 class MoreSettings extends StatefulWidget {
-  const MoreSettings({super.key});
+  /// EmmaFit: the Settings > Advanced screen. Same state and handlers as
+  /// Settings itself; the view draws only the rows moved out of it.
+  final bool advanced;
+  const MoreSettings({super.key, this.advanced = false});
 
   @override
   State<MoreSettings> createState() => _MoreSettingsState();
@@ -207,6 +212,16 @@ class _MoreSettingsState extends State<MoreSettings>
       // calibration) only where a band is paired; a wearable-only install
       // would open screens that can only say "the band is not connected".
       hasBand: app.isPaired,
+      advanced: widget.advanced,
+      onAdvanced: () => goto(c, const MoreSettings(advanced: true)),
+      language: widget.advanced
+          ? languageLabel(c, c.watch<LocaleController>().code)
+          : '',
+      onLanguage: () => pickLanguage(c),
+      onConnectedApps: () => goto(c, const ConnectedApps()),
+      onLoggingReminders: () =>
+          goto(c, const NotificationSettings(loggingOnly: true)),
+      onDataTools: () => goto(c, const DataScreen(advanced: true)),
       version: _version,
       devMode: _dev,
       onVersionTap: _tapVersion,
@@ -741,6 +756,18 @@ class MoreSettingsView extends StatelessWidget {
   /// double-tap, step calibration). Default true (gallery, tests).
   final bool hasBand;
 
+  /// EmmaFit ([kEmmaSimpleSettings]): false is Settings with the rarely
+  /// needed rows replaced by one "Advanced" row; true is the screen that row
+  /// opens, holding exactly those rows. Every row keeps its handler and its
+  /// stored value; only where it is drawn changes.
+  final bool advanced;
+  final String language;
+  final VoidCallback? onAdvanced,
+      onLanguage,
+      onConnectedApps,
+      onLoggingReminders,
+      onDataTools;
+
   final VoidCallback? onEditProfile,
       onAlarm,
       onNotifications,
@@ -802,6 +829,13 @@ class MoreSettingsView extends StatelessWidget {
     this.onEditProfile,
     this.onAlarm,
     this.hasBand = true,
+    this.advanced = false,
+    this.language = '',
+    this.onAdvanced,
+    this.onLanguage,
+    this.onConnectedApps,
+    this.onLoggingReminders,
+    this.onDataTools,
     this.onNotifications,
     this.onData,
     this.onAutomation,
@@ -828,6 +862,114 @@ class MoreSettingsView extends StatelessWidget {
     final l = AppLocalizations.of(c);
     final on = l?.stateOn ?? 'On';
     final off = l?.stateOff ?? 'Off';
+    // EmmaFit: the rows that live behind "Advanced" when
+    // [kEmmaSimpleSettings] is on. Built once, drawn in one place or the
+    // other.
+    final simple = kEmmaSimpleSettings;
+    final hrRow =
+                    SetRow(
+                      LucideIcons.radio,
+                      C.blue,
+                      l?.settingsHrBroadcastRowTitle ?? 'HR broadcast',
+                      sub: l?.settingsHrBroadcastRowSub ??
+                          'Broadcast live heart rate over standard Bluetooth to gym equipment and fitness apps',
+                      value: hrBroadcastBusy ? '…' : (hrBroadcast ? on : off),
+                      chevron: false,
+                      onTap: hrBroadcastBusy ? null : onToggleHrBroadcast,
+                    );
+    final hmmRow =
+                  SetRow(LucideIcons.moonStar, C.indigo,
+                      l?.settingsSleepHmmRowTitle ??
+                          'Experimental sleep staging (HMM)',
+                      sub: l?.settingsSleepHmmRowSub ??
+                          'Research algorithm, not a medical device. Off by '
+                              'default; applies from the next sync',
+                      value: sleepHmm ? on : off,
+                      chevron: false,
+                      onTap: onToggleSleepHmm);
+    final crashRow =
+                  SetRow(LucideIcons.bug, C.orange,
+                      l?.settingsCrashReportsRowTitle ?? 'Crash reports',
+                      sub: l?.settingsCrashReportsRowSub ??
+                          'Crash reports and usage counts, tied to a random install ID. No health data',
+                      value: telemetry ? on : off,
+                      onTap: onToggleTelemetry);
+    final barcodeRow =
+                  // The food log's one outbound call. Named by what it sends,
+                  // not by the feature it powers — a scan is the only thing
+                  // that triggers it and the barcode is the whole payload.
+                  SetRow(LucideIcons.scanBarcode, C.domFood,
+                      l?.settingsBarcodeLookupRowTitle ??
+                          'Look barcodes up online',
+                      sub: l?.settingsBarcodeLookupRowSub ??
+                          'Sends a scanned barcode to openfoodfacts.org. '
+                              'Nothing about you goes with it',
+                      value: barcodeLookup ? on : off,
+                      onTap: onToggleBarcodeLookup);
+    final taskerRow =
+                  SetRow(LucideIcons.workflow, C.indigo,
+                      l?.settingsTaskerShortcutsRowTitle ??
+                          'Tasker and Shortcuts',
+                      // The row states the asymmetry rather than leaving it to
+                      // the screen: someone on an iPhone should learn what they
+                      // are not getting before they tap into it.
+                      sub: l?.settingsTaskerShortcutsRowSub ??
+                          'Android only for events out. iOS can buzz the band '
+                              'but cannot be triggered by it',
+                      onTap: onAutomation);
+    if (simple && advanced) {
+      return Scaffold(
+        backgroundColor: p.page,
+        body: SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: S.x4),
+              child: NavBar(l?.settingsGroupAdvanced ?? 'Advanced'),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(S.x4, 0, S.x4, S.x10),
+                children: [
+                  if (hasBand && showHrBroadcast)
+                    settingsGroup(c, l?.settingsGroupTheBand ?? 'The band',
+                        [hrRow]),
+                  settingsGroup(c, l?.settingsGroupApp ?? 'App', [
+                    hmmRow,
+                    SetRow(LucideIcons.languages, C.blue,
+                        l?.profileLanguage ?? 'Language',
+                        sub: language, onTap: onLanguage),
+                    SetRow(LucideIcons.plug, C.purple,
+                        uiText(c, 'Connected apps'),
+                        sub: uiText(c,
+                            'AI coach, intervals.icu, weather, calendar, Hue'),
+                        onTap: onConnectedApps),
+                    SetRow(LucideIcons.notebookPen, C.purple,
+                        l?.settingsLoggingRemindersRowTitle ??
+                            'Logging reminders',
+                        sub: l?.settingsLoggingRemindersRowSub ??
+                            'Medication, daily check-in and water',
+                        onTap: onLoggingReminders),
+                    taskerRow,
+                  ]),
+                  settingsGroup(c, l?.settingsGroupData ?? 'Data', [
+                    SetRow(LucideIcons.database, C.green,
+                        l?.settingsDataToolsRowTitle ?? 'Storage and rebuild',
+                        sub: l?.settingsDataToolsRowSub ??
+                            'Phone import, raw readings, compacting and '
+                                're-analysing',
+                        onTap: onDataTools),
+                  ]),
+                  settingsGroup(c, l?.settingsGroupPrivacy ?? 'Privacy', [
+                    crashRow,
+                    barcodeRow,
+                  ]),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: p.page,
       body: SafeArea(
@@ -882,17 +1024,7 @@ class MoreSettingsView extends StatelessWidget {
                                   ?.settingsDoubleTapRowSub ??
                               'What a double-tap on the band does',
                           onTap: () => goto(c, const BandGestures()))),
-                  if (showHrBroadcast)
-                    SetRow(
-                      LucideIcons.radio,
-                      C.blue,
-                      l?.settingsHrBroadcastRowTitle ?? 'HR broadcast',
-                      sub: l?.settingsHrBroadcastRowSub ??
-                          'Broadcast live heart rate over standard Bluetooth to gym equipment and fitness apps',
-                      value: hrBroadcastBusy ? '…' : (hrBroadcast ? on : off),
-                      chevron: false,
-                      onTap: hrBroadcastBusy ? null : onToggleHrBroadcast,
-                    ),
+                  if (!simple && showHrBroadcast) hrRow,
                   ],
                   if (backgroundExempt != null)
                     SetRow(LucideIcons.batteryCharging, C.green,
@@ -927,15 +1059,7 @@ class MoreSettingsView extends StatelessWidget {
                           'What may interrupt you, quiet hours, and off '
                               'switches for all of them',
                       onTap: onNotifications),
-                  SetRow(LucideIcons.moonStar, C.indigo,
-                      l?.settingsSleepHmmRowTitle ??
-                          'Experimental sleep staging (HMM)',
-                      sub: l?.settingsSleepHmmRowSub ??
-                          'Research algorithm, not a medical device. Off by '
-                              'default; applies from the next sync',
-                      value: sleepHmm ? on : off,
-                      chevron: false,
-                      onTap: onToggleSleepHmm),
+                  if (!simple) hmmRow,
                   SetRow(LucideIcons.ruler, C.blue,
                       l?.settingsUnitsRowTitle ?? 'Units',
                       value: units, onTap: onCycleUnits),
@@ -1021,28 +1145,13 @@ class MoreSettingsView extends StatelessWidget {
                       onTap: () => goto(c, const StepCalibrationScreen())),
                 ]),
                 settingsGroup(c, l?.settingsGroupPrivacy ?? 'Privacy', [
-                  SetRow(LucideIcons.bug, C.orange,
-                      l?.settingsCrashReportsRowTitle ?? 'Crash reports',
-                      sub: l?.settingsCrashReportsRowSub ??
-                          'Crash reports and usage counts, tied to a random install ID. No health data',
-                      value: telemetry ? on : off,
-                      onTap: onToggleTelemetry),
+                  if (!simple) crashRow,
                   SetRow(LucideIcons.messageSquareWarning, C.orange,
                       l?.settingsReportIssueRowTitle ?? 'Report an issue',
                       sub: l?.settingsReportIssueRowSub ??
-                          'Sends what you choose to the maintainers, encrypted',
+                          'Makes a file you can share',
                       onTap: () => goto(c, const ReportIssueScreen())),
-                  // The food log's one outbound call. Named by what it sends,
-                  // not by the feature it powers — a scan is the only thing
-                  // that triggers it and the barcode is the whole payload.
-                  SetRow(LucideIcons.scanBarcode, C.domFood,
-                      l?.settingsBarcodeLookupRowTitle ??
-                          'Look barcodes up online',
-                      sub: l?.settingsBarcodeLookupRowSub ??
-                          'Sends a scanned barcode to openfoodfacts.org. '
-                              'Nothing about you goes with it',
-                      value: barcodeLookup ? on : off,
-                      onTap: onToggleBarcodeLookup),
+                  if (!simple) barcodeRow,
                   if (showHealthShare)
                     SetRow(LucideIcons.cloudUpload, C.red,
                         l?.settingsContributeHealthDataRowTitle ??
@@ -1069,18 +1178,9 @@ class MoreSettingsView extends StatelessWidget {
                         value: updateChecks ? on : off,
                         onTap: onToggleUpdateChecks),
                 ]),
-                settingsGroup(c, l?.settingsGroupAdvanced ?? 'Advanced', [
-                  SetRow(LucideIcons.workflow, C.indigo,
-                      l?.settingsTaskerShortcutsRowTitle ??
-                          'Tasker and Shortcuts',
-                      // The row states the asymmetry rather than leaving it to
-                      // the screen: someone on an iPhone should learn what they
-                      // are not getting before they tap into it.
-                      sub: l?.settingsTaskerShortcutsRowSub ??
-                          'Android only for events out. iOS can buzz the band '
-                              'but cannot be triggered by it',
-                      onTap: onAutomation),
-                ]),
+                if (!simple)
+                  settingsGroup(c, l?.settingsGroupAdvanced ?? 'Advanced',
+                      [taskerRow]),
                 // How a non-WHOOP wearable's numbers are drawn. Developer
                 // only while every wearable is (rule R6).
                 if (devMode) wearableSettingsGroup(c),
@@ -1101,6 +1201,13 @@ class MoreSettingsView extends StatelessWidget {
                           Uri.parse(
                               'https://openstrap.github.io/edge/notice.html'),
                           mode: LaunchMode.externalApplication)),
+                  // The one in-app link to the source code, now that the Me
+                  // tab's community rows are hidden.
+                  SetRow(LucideIcons.code, C.n500,
+                      l?.settingsOpenSourceRowTitle ?? 'Open source',
+                      sub: l?.settingsOpenSourceRowSub ??
+                          'EmmaFit is built on OpenStrap',
+                      onTap: () => open3rdPartyLink(kEmmaSourceUrl)),
                 ]),
                 if (devMode)
                   settingsGroup(c, l?.settingsGroupDeveloper ?? 'Developer', [
@@ -1115,6 +1222,20 @@ class MoreSettingsView extends StatelessWidget {
                         l?.settingsDeveloperModeRowTitle ?? 'Developer mode',
                         value: on, chevron: false, onTap: onToggleDev),
                   ]),
+                // EmmaFit: the one door to everything moved out of this
+                // screen. A row on its own, so no "Advanced" heading sits
+                // over a row called "Advanced".
+                if (simple) ...[
+                  const SizedBox(height: S.x6),
+                  Surface(
+                    pad: const EdgeInsets.symmetric(horizontal: S.x4),
+                    child: SetRow(LucideIcons.slidersHorizontal, C.indigo,
+                        l?.settingsGroupAdvanced ?? 'Advanced',
+                        sub: l?.settingsAdvancedRowSub ??
+                            'Options you rarely need',
+                        onTap: onAdvanced),
+                  ),
+                ],
                 const SizedBox(height: S.x6),
                 Surface(
                   pad: const EdgeInsets.symmetric(horizontal: S.x4),
@@ -1153,7 +1274,11 @@ class MoreSettingsView extends StatelessWidget {
 // does. See MT-14 in IDEAS.md.
 
 class NotificationSettings extends StatefulWidget {
-  const NotificationSettings({super.key});
+  /// EmmaFit: true shows only the logging reminders (medication, daily
+  /// check-in, water), reached from Settings > Advanced; false shows the
+  /// rest. See [kEmmaSimpleSettings].
+  final bool loggingOnly;
+  const NotificationSettings({super.key, this.loggingOnly = false});
 
   @override
   State<NotificationSettings> createState() => _NotificationSettingsState();
@@ -1257,6 +1382,7 @@ class _NotificationSettingsState extends State<NotificationSettings>
       loaded: p != null,
       granted: _granted,
       relaySupported: _relaySupported,
+      loggingOnly: widget.loggingOnly,
       onChanged: _apply,
       onRequestPermission: _requestPermission,
     );
@@ -1271,6 +1397,9 @@ class NotificationSettingsView extends StatelessWidget {
   /// showing a control that cannot work.
   final bool relaySupported;
 
+  /// See [NotificationSettings.loggingOnly].
+  final bool loggingOnly;
+
   final Future<void> Function(NotificationPrefs next)? onChanged;
   final VoidCallback? onRequestPermission;
 
@@ -1280,6 +1409,7 @@ class NotificationSettingsView extends StatelessWidget {
     this.loaded = true,
     this.granted = true,
     this.relaySupported = false,
+    this.loggingOnly = false,
     this.onChanged,
     this.onRequestPermission,
   });
@@ -1297,9 +1427,12 @@ class NotificationSettingsView extends StatelessWidget {
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: S.x4),
-            child: NavBar(l?.settingsNotificationsNavTitle ?? 'Notifications',
-                sub: l?.settingsNotificationsNavSub ??
-                    'WHAT MAY INTERRUPT YOU'),
+            child: loggingOnly
+                ? NavBar(l?.settingsLoggingRemindersRowTitle ??
+                    'Logging reminders')
+                : NavBar(l?.settingsNotificationsNavTitle ?? 'Notifications',
+                    sub: l?.settingsNotificationsNavSub ??
+                        'WHAT MAY INTERRUPT YOU'),
           ),
           Expanded(
             child: ListView(
@@ -1318,8 +1451,12 @@ class NotificationSettingsView extends StatelessWidget {
                 if (loaded) ...[
                   settingsGroup(
                       c,
-                      l?.settingsGroupManageNotifications ??
-                          'Manage notifications', [
+                      loggingOnly
+                          ? (l?.settingsLoggingRemindersRowTitle ??
+                              'Logging reminders')
+                          : (l?.settingsGroupManageNotifications ??
+                              'Manage notifications'), [
+                    if (!loggingOnly) ...[
                     SetRow(LucideIcons.heartPulse, C.red,
                         l?.settingsHealthExceptionsRowTitle ??
                             'Health exceptions',
@@ -1456,6 +1593,10 @@ class NotificationSettingsView extends StatelessWidget {
                         chevron: false,
                         onTap: () => set(prefs.copyWith(
                             stepGoalEnabled: !prefs.stepGoalEnabled))),
+                    ],
+                    // EmmaFit: the three logging reminders below are drawn
+                    // on the Advanced copy of this screen instead.
+                    if (!kEmmaSimpleSettings || loggingOnly) ...[
                     // The one prompt whose time is not a guess: it is the
                     // schedule already typed into the Medication tab. Only a
                     // dose still due is armed, and the notification names no
@@ -1507,7 +1648,9 @@ class NotificationSettingsView extends StatelessWidget {
                           onTap: () => set(prefs.copyWith(
                               waterIntervalMin:
                                   _nextEvery(prefs.waterIntervalMin)))),
+                    ],
                   ]),
+                  if (!loggingOnly) ...[
                   if (relaySupported)
                     settingsGroup(c, l?.settingsGroupTheStrap ?? 'The strap', [
                       // The other direction: not what this app sends you, but
@@ -1560,7 +1703,9 @@ class NotificationSettingsView extends StatelessWidget {
                             criticalOverridesQuiet:
                                 !prefs.criticalOverridesQuiet))),
                   ]),
+                  ],
                 ],
+                if (!loggingOnly) ...[
                 const SizedBox(height: S.x3),
                 StatusCard(
                   l?.settingsAlarmNotOnListTitle ??
@@ -1569,6 +1714,7 @@ class NotificationSettingsView extends StatelessWidget {
                       'Cancel it on the Alarm screen instead.',
                   icon: LucideIcons.alarmClock,
                 ),
+                ],
                 ],
               ),
             ),

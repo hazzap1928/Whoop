@@ -15864,7 +15864,7 @@
   "@settingsReportIssueRowTitle": {
     "description": "Settings row that opens the issue report screen."
   },
-  "settingsReportIssueRowSub": "ส่งสิ่งที่คุณเลือกให้ผู้ดูแล ข้อมูลของคุณจะเข้ารหัส แต่รายละเอียดรายงานไม่เข้ารหัส",
+  "settingsReportIssueRowSub": "สร้างไฟล์ที่คุณแชร์ได้",
   "@settingsReportIssueRowSub": {
     "description": "Settings row subtitle for Report an issue."
   },
@@ -17941,5 +17941,12 @@
   "sleepStagesTapHint": "แตะระยะการนอนเพื่อดูว่าเกิดขึ้นเมื่อใด",
   "sleepStagesRowLabel": "{stage}, {percent} ของคืน, {duration}",
   "sleepStagesHintShow": "แสดงว่าเกิดขึ้นเมื่อใดในคืนนั้น",
-  "sleepStagesHintBack": "แสดงระยะเวลาอีกครั้ง"
+  "sleepStagesHintBack": "แสดงระยะเวลาอีกครั้ง",
+  "settingsOpenSourceRowTitle": "โอเพนซอร์ส",
+  "settingsOpenSourceRowSub": "EmmaFit สร้างขึ้นบน OpenStrap",
+  "settingsAdvancedRowSub": "ตัวเลือกที่ไม่ค่อยได้ใช้",
+  "settingsLoggingRemindersRowTitle": "การเตือนให้บันทึก",
+  "settingsLoggingRemindersRowSub": "ยา เช็กอินประจำวัน และน้ำ",
+  "settingsDataToolsRowTitle": "พื้นที่จัดเก็บและคำนวณใหม่",
+  "settingsDataToolsRowSub": "นำเข้าจากโทรศัพท์ ค่าดิบ บีบอัด และวิเคราะห์ใหม่"
 }

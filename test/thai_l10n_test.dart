@@ -12,6 +12,9 @@ import 'package:openstrap_edge/ui2/profile/profile.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
 
 void main() {
+  // These rows live behind Settings > Advanced in EmmaFit; this file tests
+  // the feature itself, on the full layout.
+  kEmmaSimpleSettings = false;
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('Thai covers the English messages and preserves ICU arguments', () {
