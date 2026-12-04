@@ -4373,6 +4373,31 @@
   "dayStressChartHint": "Gedrückt halten, um einen Zeitpunkt abzulesen",
   "dayStressLegendAsleep": "Schlaf",
   "dayStressLegendActive": "Aktiv, nicht bewertet",
+  "dayStressAt": "Um {time}",
+  "@dayStressAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressAsleepAt": "Schlaf · {time}",
+  "@dayStressAsleepAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNotScoredAt": "Nicht bewertet · {time}",
+  "@dayStressNotScoredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressBandOff": "Band abgelegt",
   "dayStressTotalsTitle": "Zeit pro Stufe heute",
   "dayStressTotalsSub": "Nur im Wachzustand. Schlaf zählt nicht mit.",
   "dayStressTotalsSubUsual": "Im Wachzustand, verglichen mit deinem üblichen Stand zu dieser Tageszeit.",

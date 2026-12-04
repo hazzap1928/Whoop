@@ -29,6 +29,11 @@
 // A block with under 3 minutes of heart rate is a gap: no level, no time
 // counted. Sleep is scored from heart rate alone and shown on the chart, but
 // only waking time is counted in the Low / Medium / High totals.
+//
+// On the chart (snag H7) an active or cooling block still has a place on the
+// line: the heart-rate part of the same scale, drawn faded and never counted
+// ([DayStressBin.shown]). The line breaks only where the band was off, by the
+// engine's wear record; a short hole while it was on is bridged ([dayStressJoin]).
 
 import 'dart:math' as math;
 
@@ -85,6 +90,11 @@ const int kDayStressTypicalMinTrackedMin = 120;
 
 /// How far back the band nights are looked for.
 const int kDayStressLookbackDays = 28;
+
+/// The chart bridges a hole shorter than this while the band was on, and
+/// labels a band-off gap at least this long.
+const int kDayStressBridgeMaxSec = 1800;
+const int kDayStressBandOffLabelSec = 1800;
 
 enum DayStressLevel { low, medium, high }
 
@@ -160,6 +170,10 @@ class DayStressInput {
   /// Her usual daytime HRV, or null while the nudge is off.
   final double? usualDayHrv;
 
+  /// When the band was off the wrist, from the engine's wear record, or null
+  /// when the day has no wear record (then every hole breaks the line).
+  final List<DayStressSpan>? bandOff;
+
   const DayStressInput({
     required this.dayStart,
     required this.dayEnd,
@@ -172,6 +186,7 @@ class DayStressInput {
     this.asleep = const [],
     this.workouts = const [],
     this.usualDayHrv,
+    this.bandOff,
   });
 }
 
@@ -191,6 +206,10 @@ class DayStressBin {
   /// 0–3, or null when [active] or [cooling].
   final double? level;
 
+  /// The heart-rate part of the scale for a block that is not scored, so the
+  /// chart can still draw it (faded). Never counted anywhere.
+  final double? heartLevel;
+
   const DayStressBin({
     required this.t,
     required this.hr,
@@ -198,9 +217,14 @@ class DayStressBin {
     this.active = false,
     this.cooling = false,
     this.level,
+    this.heartLevel,
   });
 
   bool get scored => level != null;
+
+  /// Where the chart draws this block: its level, or for an active or
+  /// cooling block the heart-rate part alone.
+  double get shown => level ?? heartLevel ?? 0;
 }
 
 /// Waking minutes in each level, plus the minutes left out as active.
@@ -246,7 +270,11 @@ class DayStress {
   /// Blocks with heart rate, oldest first. A missing block is a gap.
   final List<DayStressBin> bins;
   final int dayStart, dayEnd;
-  const DayStress(this.bins, {required this.dayStart, required this.dayEnd});
+
+  /// When the band was off, or null when the day has no wear record.
+  final List<DayStressSpan>? bandOff;
+  const DayStress(this.bins,
+      {required this.dayStart, required this.dayEnd, this.bandOff});
 
   /// Waking totals, optionally only for blocks starting before [before].
   DayStressTotals totals({int? before}) {
@@ -334,7 +362,8 @@ DayStress dayStress(DayStressInput i) {
       if (e.value >= kDayStressMinHrMinutes) e.key,
   ]..sort();
   if (ts.isEmpty || i.maxHr <= i.restingHr) {
-    return DayStress(const [], dayStart: i.dayStart, dayEnd: i.dayEnd);
+    return DayStress(const [],
+        dayStart: i.dayStart, dayEnd: i.dayEnd, bandOff: i.bandOff);
   }
   final move = {for (final p in i.movement) p.t ~/ w * w: p.v};
   final hrv = {for (final p in i.hrv) p.t ~/ w * w: p};
@@ -380,8 +409,10 @@ DayStress dayStress(DayStressInput i) {
     final sl = asleep[t]!;
     final act = active.contains(t);
     final cool = !act && cooling.contains(t);
-    double? level;
-    if (!act && !cool) {
+    double? level, heart;
+    if (act || cool) {
+      heart = dayStressFromHeartRate(hrOf(t), i.restingHr, i.maxHr);
+    } else {
       var l = dayStressFromHeartRate(hrOf(t), i.restingHr, i.maxHr);
       final h = hrv[t];
       final usual = i.usualDayHrv;
@@ -397,10 +428,56 @@ DayStress dayStress(DayStressInput i) {
       active: act,
       cooling: cool,
       level: level,
+      heartLevel: heart,
     ));
   }
-  return DayStress(bins, dayStart: i.dayStart, dayEnd: i.dayEnd);
+  return DayStress(bins,
+      dayStart: i.dayStart, dayEnd: i.dayEnd, bandOff: i.bandOff);
 }
+
+/// How the chart joins one block to the next.
+enum DayStressJoin {
+  /// Both scored and side by side: the level's colour.
+  solid,
+
+  /// Either is active or cooling, or a short hole while the band was on:
+  /// drawn faded.
+  faded,
+
+  /// The band was off, the hole is long, or there is no wear record.
+  broken,
+}
+
+bool _overlaps(List<DayStressSpan> spans, int from, int to) {
+  for (final s in spans) {
+    if (s.from < to && s.to > from) return true;
+  }
+  return false;
+}
+
+/// How [d]'s block [i] joins block i + 1.
+DayStressJoin dayStressJoin(DayStress d, int i) {
+  final a = d.bins[i], b = d.bins[i + 1];
+  final hole = b.t - a.t - kDayStressBinSec;
+  if (hole <= 0) {
+    return a.scored && b.scored ? DayStressJoin.solid : DayStressJoin.faded;
+  }
+  final off = d.bandOff;
+  if (off == null ||
+      hole >= kDayStressBridgeMaxSec ||
+      _overlaps(off, a.t + kDayStressBinSec, b.t)) {
+    return DayStressJoin.broken;
+  }
+  return DayStressJoin.faded;
+}
+
+/// The band-off gaps long enough to label on [d]'s chart, held to its day.
+List<DayStressSpan> dayStressBandOffGaps(DayStress d) => [
+      for (final s in d.bandOff ?? const <DayStressSpan>[])
+        if (math.min(s.to, d.dayEnd) - math.max(s.from, d.dayStart) >=
+            kDayStressBandOffLabelSec)
+          (from: math.max(s.from, d.dayStart), to: math.min(s.to, d.dayEnd)),
+    ];
 
 /// "Usual by this time": the median waking minutes in each level across
 /// [earlier] days, each already cut at the same time of day. Null under

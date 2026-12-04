@@ -8,6 +8,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../l10n/decimal_text.dart' show displayFixed;
@@ -33,47 +35,104 @@ String _clock(int t) =>
 
 String _level(double v) => displayFixed(v, 1);
 
+// ═══════════════════ today, together ═══════════════════
+
+/// The gauge, the day chart and the totals, wired so that pressing and
+/// dragging along the chart moves the gauge to that moment (snag H7). On
+/// release the gauge goes back to the current reading.
+class DayStressToday extends StatefulWidget {
+  final DayStressView view;
+  const DayStressToday(this.view, {super.key});
+
+  @override
+  State<DayStressToday> createState() => _DayStressTodayState();
+}
+
+class _DayStressTodayState extends State<DayStressToday> {
+  DayStressBin? _scrub;
+
+  @override
+  Widget build(BuildContext c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DayStressGauge(widget.view, scrub: _scrub),
+          const SizedBox(height: S.x5),
+          DayStressChart(
+            widget.view,
+            onScrub: (b) {
+              if (b != _scrub) setState(() => _scrub = b);
+            },
+          ),
+          const SizedBox(height: S.x3),
+          DayStressTotalsCard(widget.view),
+        ],
+      );
+}
+
 // ═══════════════════ gauge ═══════════════════
 
-/// The hero: where she is now on 0–3.
+/// The hero: where she is now on 0–3, or, while [scrub] is set, at that
+/// moment of the day.
 class DayStressGauge extends StatelessWidget {
   final DayStressView view;
-  const DayStressGauge(this.view, {super.key});
+
+  /// The block being read off the chart, or null for the current reading.
+  final DayStressBin? scrub;
+  const DayStressGauge(this.view, {super.key, this.scrub});
 
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
     final now = view.now;
-    final level = now.level;
-    final fresh = now.kind == DayStressNowKind.reading;
+    final b = scrub;
+    final level = b?.shown ?? now.level;
+    final fresh = b == null ? now.kind == DayStressNowKind.reading : b.scored;
     final lv = level == null ? null : dayStressLevelOf(level);
-    final time = now.at == null ? '' : _clock(now.at!);
+    final time = b != null
+        ? _clock(b.t)
+        : now.at == null
+            ? ''
+            : _clock(now.at!);
 
     final String word, sub;
     final Color wordColor;
-    switch (now.kind) {
-      case DayStressNowKind.reading:
+    if (b != null) {
+      if (b.scored) {
         word = dayStressWord(l, lv!);
         wordColor = dayStressColor(lv);
-        sub = l?.dayStressNow(time) ?? 'Now · $time';
-      case DayStressNowKind.active:
+        sub = b.asleep
+            ? (l?.dayStressAsleepAt(time) ?? 'Asleep · $time')
+            : (l?.dayStressAt(time) ?? 'At $time');
+      } else {
         word = l?.dayStressActive ?? 'Active';
         wordColor = p.ink2;
-        sub = level == null
-            ? (l?.dayStressActiveNoReading ??
-                'Moving or winding down. No reading yet today.')
-            : (l?.dayStressActiveSub(_level(level), time) ??
-                'Moving or winding down. '
-                    'Last reading ${_level(level)} at $time.');
-      case DayStressNowKind.stale:
-        word = dayStressWord(l, lv!);
-        wordColor = p.ink2;
-        sub = l?.dayStressStale(time) ?? 'Last reading · $time';
-      case DayStressNowKind.none:
-        word = l?.dayStressNone ?? 'No reading yet today';
-        wordColor = p.ink2;
-        sub = '';
+        sub = l?.dayStressNotScoredAt(time) ?? 'Not scored · $time';
+      }
+    } else {
+      switch (now.kind) {
+        case DayStressNowKind.reading:
+          word = dayStressWord(l, lv!);
+          wordColor = dayStressColor(lv);
+          sub = l?.dayStressNow(time) ?? 'Now · $time';
+        case DayStressNowKind.active:
+          word = l?.dayStressActive ?? 'Active';
+          wordColor = p.ink2;
+          sub = level == null
+              ? (l?.dayStressActiveNoReading ??
+                  'Moving or winding down. No reading yet today.')
+              : (l?.dayStressActiveSub(_level(level), time) ??
+                  'Moving or winding down. '
+                      'Last reading ${_level(level)} at $time.');
+        case DayStressNowKind.stale:
+          word = dayStressWord(l, lv!);
+          wordColor = p.ink2;
+          sub = l?.dayStressStale(time) ?? 'Last reading · $time';
+        case DayStressNowKind.none:
+          word = l?.dayStressNone ?? 'No reading yet today';
+          wordColor = p.ink2;
+          sub = '';
+      }
     }
 
     return Semantics(
@@ -209,11 +268,19 @@ class _GaugePainter extends CustomPainter implements GuideRing {
 
 class DayStressChart extends StatefulWidget {
   final DayStressView view;
-  const DayStressChart(this.view, {super.key});
+
+  /// Called with the block under the finger while she presses and drags, and
+  /// with null when she lets go.
+  final ValueChanged<DayStressBin?>? onScrub;
+  const DayStressChart(this.view, {super.key, this.onScrub});
 
   @override
   State<DayStressChart> createState() => _DayStressChartState();
 }
+
+/// What a haptic tick marks: the reading's word changes as the finger moves.
+Object _tickKey(DayStressBin b) =>
+    b.scored ? dayStressLevelOf(b.level!) : #notScored;
 
 class _DayStressChartState extends State<DayStressChart> {
   int? _sel;
@@ -274,32 +341,44 @@ class _DayStressChartState extends State<DayStressChart> {
           ),
           const SizedBox(height: S.x3),
           if (bins.isEmpty)
-            const SizedBox(height: 130)
+            const SizedBox(height: _kChartHeight)
           else
             Scrubber(
               value: sel == null ? null : (bins[sel].t - t0) / (t1 - t0),
               onChanged: (f) {
                 final i = at(f);
-                if (i != _sel) setState(() => _sel = i);
+                if (i == _sel) return;
+                final was = _sel == null ? null : bins[_sel!];
+                // A light tick as the hold starts and whenever the reading
+                // crosses into another level (or into an active stretch).
+                if (was == null || _tickKey(was) != _tickKey(bins[i])) {
+                  HapticFeedback.selectionClick();
+                }
+                setState(() => _sel = i);
+                widget.onScrub?.call(bins[i]);
               },
               hold: true,
-              onEnd: () => setState(() => _sel = null),
+              onEnd: () {
+                setState(() => _sel = null);
+                widget.onScrub?.call(null);
+              },
               label: title,
               describe: (f) => describe(bins[at(f)]),
               child: ExcludeSemantics(
                 child: SizedBox(
-                  height: 130,
+                  height: _kChartHeight,
                   width: double.infinity,
                   child: CustomPaint(
                     painter: _DayStressPainter(
-                      bins: bins,
+                      day: day,
                       t0: t0,
                       t1: t1,
                       sel: sel,
                       grid: p.line,
-                      active: p.ink3.withValues(alpha: .14),
+                      faded: p.ink3,
                       guide: p.ink2,
                       dotFill: p.card,
+                      bandOff: l?.dayStressBandOff ?? 'Band off',
                     ),
                   ),
                 ),
@@ -326,8 +405,34 @@ class _DayStressChartState extends State<DayStressChart> {
             spacing: S.x4,
             runSpacing: S.x1,
             children: [
-              _Key(C.sleep.withValues(alpha: .35), asleepWord),
-              _Key(p.ink3.withValues(alpha: .35), activeWord),
+              _Key(
+                swatch: Container(
+                  width: 18,
+                  height: 12,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: C.sleep.withValues(alpha: _kSleepFill),
+                    borderRadius: R.rSm,
+                  ),
+                  child: const Icon(LucideIcons.moon, size: 9, color: C.sleep),
+                ),
+                text: asleepWord,
+              ),
+              _Key(
+                swatch: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.activity, size: 11, color: p.ink3),
+                    const SizedBox(width: 3),
+                    Container(
+                      width: 12,
+                      height: 2,
+                      color: p.ink3.withValues(alpha: _kFadedAlpha),
+                    ),
+                  ],
+                ),
+                text: activeWord,
+              ),
             ],
           ),
         ],
@@ -336,23 +441,24 @@ class _DayStressChartState extends State<DayStressChart> {
   }
 }
 
+const double _kChartHeight = 150;
+
+/// The lane above the plot that carries the moon and activity markers.
+const double _kMarkLane = 18;
+
+const double _kSleepFill = .16;
+const double _kFadedAlpha = .55;
+
 class _Key extends StatelessWidget {
-  final Color color;
+  final Widget swatch;
   final String text;
-  const _Key(this.color, this.text);
+  const _Key({required this.swatch, required this.text});
 
   @override
   Widget build(BuildContext c) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 14,
-            height: 10,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: R.rSm,
-            ),
-          ),
+          swatch,
           const SizedBox(width: 6),
           Flexible(
             child: Text(text, style: F.hint.copyWith(color: P.of(c).ink2)),
@@ -364,56 +470,101 @@ class _Key extends StatelessWidget {
 class _DayStressPainter extends CustomPainter implements GuidePlot {
   @override
   Color get guideLineColor => C.stressMedium;
-  final List<DayStressBin> bins;
+  final DayStress day;
   final int t0, t1;
   final int? sel;
-  final Color grid, active, guide, dotFill;
+  final Color grid, faded, guide, dotFill;
+  final String bandOff;
   _DayStressPainter({
-    required this.bins,
+    required this.day,
     required this.t0,
     required this.t1,
     required this.grid,
-    required this.active,
+    required this.faded,
     required this.guide,
     required this.dotFill,
+    required this.bandOff,
     this.sel,
   });
+
+  /// An icon in the marker lane, at the size of the [F.over] type step.
+  void _icon(Canvas canvas, IconData icon, Offset centre, Color color) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: F.over.copyWith(
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          fontFamilyFallback: const [],
+          height: 1,
+          letterSpacing: 0,
+          color: color,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     const w = kDayStressBinSec;
-    const top = 6.0;
+    final bins = day.bins;
+    const top = _kMarkLane + 4;
     double x(num t) => (t - t0) / (t1 - t0) * size.width;
     double y(double v) => size.height - v / 3 * (size.height - top);
 
-    // Sleep and active spells, as runs of adjacent blocks.
-    void shade(bool Function(DayStressBin) test, Color color) {
+    // Runs of adjacent blocks passing [test], as [from, to) in epoch seconds.
+    List<(int, int)> runs(bool Function(DayStressBin) test) {
+      final out = <(int, int)>[];
       int? from, to;
-      void flush() {
-        if (from != null) {
-          canvas.drawRect(
-            Rect.fromLTRB(x(from!), 0, math.min(x(to! + w), size.width),
-                size.height),
-            Paint()..color = color,
-          );
-        }
-        from = null;
-      }
-
       for (final b in bins) {
         if (test(b)) {
-          if (from != null && b.t - to! > w) flush();
+          if (from != null && b.t - to! > w) {
+            out.add((from, to + w));
+            from = null;
+          }
           from ??= b.t;
           to = b.t;
-        } else {
-          flush();
+        } else if (from != null) {
+          out.add((from, to! + w));
+          from = null;
         }
       }
-      flush();
+      if (from != null) out.add((from, to! + w));
+      return out;
     }
 
-    shade((b) => b.asleep, C.sleepBand);
-    shade((b) => !b.scored, active);
+    // Sleep: a shaded band the full height, a firmer edge along its top and
+    // a moon in the marker lane.
+    for (final (a, b) in runs((b) => b.asleep)) {
+      final l = x(a), r = math.min(x(b), size.width);
+      canvas.drawRect(Rect.fromLTRB(l, _kMarkLane, r, size.height),
+          Paint()..color = C.sleep.withValues(alpha: _kSleepFill));
+      canvas.drawRRect(
+        RRect.fromLTRBR(l, _kMarkLane, r, _kMarkLane + 2,
+            const Radius.circular(1)),
+        Paint()..color = C.sleep.withValues(alpha: .7),
+      );
+      if (r - l >= 16) {
+        _icon(canvas, LucideIcons.moon, Offset((l + r) / 2, _kMarkLane / 2),
+            C.sleep);
+      }
+    }
+
+    // Band off: a light label over a long gap.
+    for (final g in dayStressBandOffGaps(day)) {
+      final l = x(g.from), r = math.min(x(g.to), size.width);
+      final tp = TextPainter(
+        text: TextSpan(
+            text: bandOff, style: F.over.copyWith(color: faded)),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      if (tp.width + 4 > r - l) continue;
+      tp.paint(canvas,
+          Offset((l + r - tp.width) / 2, (top + size.height - tp.height) / 2));
+    }
 
     final g = Paint()
       ..color = grid
@@ -422,31 +573,57 @@ class _DayStressPainter extends CustomPainter implements GuidePlot {
       canvas.drawLine(Offset(0, y(v)), Offset(size.width, y(v)), g);
     }
 
-    // The line, each stretch in the colour of its level. A block is drawn at
-    // its middle; a gap or an unscored block breaks the line.
-    Offset pt(DayStressBin b) => Offset(x(b.t + w / 2), y(b.level!));
+    // Activity markers over active spells (not their cool-downs), skipping
+    // one that would crowd the last.
+    double? lastMark;
+    for (final (a, b) in runs((b) => b.active)) {
+      final mx = (x(a) + math.min(x(b), size.width)) / 2;
+      if (lastMark != null && mx - lastMark < 14) continue;
+      lastMark = mx;
+      _icon(canvas, LucideIcons.activity, Offset(mx, _kMarkLane / 2), faded);
+    }
+
+    // The line. A block is drawn at its middle. Scored neighbours join in the
+    // level's colour; an active or cooling block, or a short hole while the
+    // band was on, joins faded; the band being off breaks it.
+    Offset pt(DayStressBin b) => Offset(x(b.t + w / 2), y(b.shown));
+    final fade = Paint()
+      ..color = faded.withValues(alpha: _kFadedAlpha)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    var joinedPrev = false;
     for (var i = 0; i < bins.length; i++) {
       final b = bins[i];
-      if (!b.scored) continue;
-      final prev = i > 0 ? bins[i - 1] : null;
-      final next = i + 1 < bins.length ? bins[i + 1] : null;
-      final joinsPrev = prev != null && prev.scored && b.t - prev.t == w;
-      final joinsNext = next != null && next.scored && next.t - b.t == w;
-      if (joinsNext) {
-        final mid = (b.level! + next.level!) / 2;
-        canvas.drawLine(
-          pt(b),
-          pt(next),
-          Paint()
-            ..color = dayStressColor(dayStressLevelOf(mid))
-            ..strokeWidth = 2.2
-            ..strokeCap = StrokeCap.round,
-        );
-      } else if (!joinsPrev) {
-        // A lone block still shows.
-        canvas.drawCircle(pt(b), 1.6,
-            Paint()..color = dayStressColor(dayStressLevelOf(b.level!)));
+      final join = i + 1 < bins.length
+          ? dayStressJoin(day, i)
+          : DayStressJoin.broken;
+      switch (join) {
+        case DayStressJoin.solid:
+          final n = bins[i + 1];
+          final mid = (b.level! + n.level!) / 2;
+          canvas.drawLine(
+            pt(b),
+            pt(n),
+            Paint()
+              ..color = dayStressColor(dayStressLevelOf(mid))
+              ..strokeWidth = 2.2
+              ..strokeCap = StrokeCap.round,
+          );
+        case DayStressJoin.faded:
+          canvas.drawLine(pt(b), pt(bins[i + 1]), fade);
+        case DayStressJoin.broken:
+          if (!joinedPrev) {
+            // A lone block still shows.
+            canvas.drawCircle(
+                pt(b),
+                1.6,
+                b.scored
+                    ? (Paint()
+                      ..color = dayStressColor(dayStressLevelOf(b.level!)))
+                    : fade);
+          }
       }
+      joinedPrev = join != DayStressJoin.broken;
     }
 
     final s = sel;
@@ -454,30 +631,32 @@ class _DayStressPainter extends CustomPainter implements GuidePlot {
       final b = bins[s];
       final sx = x(b.t + w / 2);
       canvas.drawLine(
-        Offset(sx, 0),
+        Offset(sx, _kMarkLane),
         Offset(sx, size.height),
         Paint()
-          ..color = guide.withValues(alpha: .6)
+          ..color = guide.withValues(alpha: .7)
           ..strokeWidth = 1,
       );
-      final v = b.level;
-      if (v != null) {
-        canvas.drawCircle(Offset(sx, y(v)), 5, Paint()..color = dotFill);
-        canvas.drawCircle(
-          Offset(sx, y(v)),
-          5,
-          Paint()
-            ..color = dayStressColor(dayStressLevelOf(v))
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.5,
-        );
-      }
+      final v = b.shown;
+      canvas.drawCircle(Offset(sx, y(v)), 5, Paint()..color = dotFill);
+      canvas.drawCircle(
+        Offset(sx, y(v)),
+        5,
+        Paint()
+          ..color = b.scored ? dayStressColor(dayStressLevelOf(v)) : faded
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      );
     }
   }
 
   @override
   bool shouldRepaint(covariant _DayStressPainter o) =>
-      o.bins != bins || o.sel != sel || o.t1 != t1;
+      o.day != day ||
+      o.sel != sel ||
+      o.t1 != t1 ||
+      o.grid != grid ||
+      o.bandOff != bandOff;
 }
 
 // ═══════════════════ time in each level ═══════════════════

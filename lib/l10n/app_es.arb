@@ -4373,6 +4373,31 @@
   "dayStressChartHint": "Mantén pulsado para leer cualquier momento",
   "dayStressLegendAsleep": "Durmiendo",
   "dayStressLegendActive": "En actividad, sin puntuar",
+  "dayStressAt": "A las {time}",
+  "@dayStressAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressAsleepAt": "Durmiendo · {time}",
+  "@dayStressAsleepAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNotScoredAt": "Sin puntuar · {time}",
+  "@dayStressNotScoredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressBandOff": "Pulsera quitada",
   "dayStressTotalsTitle": "Tiempo en cada nivel hoy",
   "dayStressTotalsSub": "Solo mientras estás despierta. El sueño no cuenta.",
   "dayStressTotalsSubUsual": "Mientras estás despierta, frente a lo habitual a esta hora del día.",

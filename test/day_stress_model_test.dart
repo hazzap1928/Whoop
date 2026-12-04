@@ -1,5 +1,6 @@
 // The EmmaFit daytime stress level (snag H5c): every rule of the 0–3 scale.
 
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openstrap_edge/ui2/screens/stress_day.dart';
@@ -16,6 +17,7 @@ List<({int t, double v})> _hr(int fromMin, int toMin, double bpm) => [
 
 DayStress _run({
   required List<({int t, double v})> hr,
+  List<DayStressSpan>? bandOff,
   List<({int t, double v})> movement = const [],
   List<DayStressHrv> hrv = const [],
   List<DayStressSpan> asleep = const [],
@@ -35,6 +37,7 @@ DayStress _run({
       maxHr: _max,
       exerciseHr: _exercise,
       usualDayHrv: usualDayHrv,
+      bandOff: bandOff,
     ));
 
 void main() {
@@ -264,6 +267,89 @@ void main() {
     });
   });
 
+  group('the day line (H7)', () {
+    test('an active or cooling block is drawn from heart rate, not counted',
+        () {
+      final day = _run(hr: [
+        ..._hr(600, 630, 62.98),
+        ..._hr(630, 640, 110),
+        ..._hr(640, 700, 62.98),
+      ]);
+      final active = day.bins.firstWhere((b) => b.active);
+      expect(active.level, isNull);
+      expect(active.heartLevel, closeTo(dayStressFromHeartRate(110, 44, 190), 1e-9));
+      expect(active.shown, active.heartLevel);
+      final cooling = day.bins.firstWhere((b) => b.cooling);
+      expect(cooling.level, isNull);
+      expect(cooling.shown, closeTo(1.0, .01));
+      final scored = day.bins.firstWhere((b) => b.scored);
+      expect(scored.heartLevel, isNull);
+      expect(scored.shown, scored.level);
+      // The totals are exactly as before: active and cooling time apart.
+      expect(day.totals().activeMin, 20);
+    });
+
+    test('joins: solid between scored blocks, faded through active ones', () {
+      final day = _run(hr: [
+        ..._hr(600, 610, 62.98),
+        ..._hr(610, 615, 110),
+        ..._hr(615, 700, 62.98),
+      ], bandOff: const []);
+      final i = day.bins.indexWhere((b) => b.active);
+      expect(dayStressJoin(day, 0), DayStressJoin.solid);
+      expect(dayStressJoin(day, i - 1), DayStressJoin.faded);
+      expect(dayStressJoin(day, i), DayStressJoin.faded);
+    });
+
+    test('a short hole while the band was on is bridged, faded', () {
+      final day = _run(
+        hr: [..._hr(600, 620, 62.98), ..._hr(640, 660, 62.98)],
+        bandOff: const [],
+      );
+      expect(day.bins, hasLength(8));
+      expect(dayStressJoin(day, 3), DayStressJoin.faded);
+    });
+
+    test('the band being off breaks the line, and so does no wear record', () {
+      final hr = [..._hr(600, 620, 62.98), ..._hr(640, 660, 62.98)];
+      final off = _run(hr: hr, bandOff: [
+        (from: _day + 621 * 60, to: _day + 639 * 60),
+      ]);
+      expect(dayStressJoin(off, 3), DayStressJoin.broken);
+      final unknown = _run(hr: hr);
+      expect(dayStressJoin(unknown, 3), DayStressJoin.broken);
+    });
+
+    test('a hole of 30 minutes or more breaks even with the band on', () {
+      final day = _run(
+        hr: [..._hr(600, 620, 62.98), ..._hr(650, 670, 62.98)],
+        bandOff: const [],
+      );
+      expect(dayStressJoin(day, 3), DayStressJoin.broken);
+    });
+
+    test('band-off gaps of 30 minutes or more are labelled, held to the day',
+        () {
+      final day = _run(
+        hr: _hr(600, 700, 62.98),
+        bandOff: [
+          (from: _day - 3600, to: _day + 20 * 60),
+          (from: _day + 120 * 60, to: _day + 149 * 60),
+          (from: _day + 200 * 60, to: _day + 230 * 60),
+        ],
+        endMin: 780,
+      );
+      expect(dayStressBandOffGaps(day), [
+        (from: _day + 200 * 60, to: _day + 230 * 60),
+      ]);
+      final first = _run(
+        hr: _hr(600, 700, 62.98),
+        bandOff: [(from: _day - 3600, to: _day + 40 * 60)],
+      );
+      expect(dayStressBandOffGaps(first), [(from: _day, to: _day + 40 * 60)]);
+    });
+  });
+
   group('on screen', () {
     setUpAll(() async {
       TestWidgetsFlutterBinding.ensureInitialized();
@@ -339,6 +425,61 @@ void main() {
       expect(find.textContaining('Last reading 1.0'), findsOneWidget);
       expect(find.text('Still learning your usual'), findsNothing);
       expect(find.textContaining(RegExp('^usual ')), findsNWidgets(3));
+    });
+
+    testWidgets('pressing along the chart moves the gauge, letting go '
+        'brings it back', (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final day = _run(
+        hr: [
+          ..._hr(0, 420, 46),
+          ..._hr(420, 600, 52),
+          ..._hr(600, 640, 110),
+          ..._hr(640, 780, 67.36),
+        ],
+        asleep: [(from: _day - 3600, to: _day + 420 * 60)],
+        bandOff: const [],
+        endMin: 780,
+      );
+      final view = DayStressView(
+        day: day,
+        now: day.nowAt(_day + 780 * 60),
+        totals: day.totals(),
+        restingHr: _resting,
+        bandNights: 14,
+      );
+      await tester.pumpWidget(frame(DayStressToday(view)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Now · '), findsOneWidget);
+      expect(find.text('1.5'), findsOneWidget);
+
+      // Hold near the start of the chart (asleep), then drag into the
+      // morning (52 bpm, Low) and on into the active spell.
+      final chart = find.byType(Scrubber);
+      final box = tester.getRect(chart);
+      final g = await tester.startGesture(
+          Offset(box.left + box.width * .2, box.center.dy));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      expect(find.textContaining('Asleep · '), findsOneWidget);
+      expect(find.textContaining('Now · '), findsNothing);
+
+      await g.moveTo(Offset(box.left + box.width * .65, box.center.dy));
+      await tester.pump();
+      expect(find.textContaining(RegExp(r'^At ')), findsOneWidget);
+      expect(find.text('0.0'), findsOneWidget); // 52 bpm, Low
+
+      await g.moveTo(Offset(box.left + box.width * (615 / 780), box.center.dy));
+      await tester.pump();
+      expect(find.textContaining('Not scored · '), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
+
+      await g.up();
+      await tester.pump();
+      expect(find.textContaining('Now · '), findsOneWidget);
+      expect(find.text('1.5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

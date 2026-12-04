@@ -4373,6 +4373,31 @@
   "dayStressChartHint": "किसी भी पल को पढ़ने के लिए दबाकर रखें",
   "dayStressLegendAsleep": "नींद",
   "dayStressLegendActive": "सक्रिय, स्कोर नहीं",
+  "dayStressAt": "{time} पर",
+  "@dayStressAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressAsleepAt": "नींद · {time}",
+  "@dayStressAsleepAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNotScoredAt": "स्कोर नहीं · {time}",
+  "@dayStressNotScoredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressBandOff": "बैंड उतरा हुआ",
   "dayStressTotalsTitle": "आज हर स्तर में बिताया समय",
   "dayStressTotalsSub": "केवल जागते समय। नींद नहीं गिनी जाती।",
   "dayStressTotalsSubUsual": "जागते समय, दिन के इस समय तक आपके सामान्य की तुलना में।",

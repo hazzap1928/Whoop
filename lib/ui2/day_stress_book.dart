@@ -104,7 +104,8 @@ class DayStressBook {
     }
 
     Future<DayStress?> build(String label, Map<String, dynamic> tl,
-        Map<String, dynamic>? heart, int dayEnd) async {
+        Map<String, dynamic>? heart, int dayEnd,
+        {List<DayStressSpan>? bandOff}) async {
       final start = localDayStartSec(label);
       if (start == null) return null;
       final asleep = <DayStressSpan>[
@@ -141,11 +142,13 @@ class DayStressBook {
         maxHr: maxHr,
         exerciseHr: exerciseHr,
         usualDayHrv: usualDayHrv,
+        bandOff: bandOff,
       ));
     }
 
     todayHeart ??= await repo.getDayHeart(today);
-    final day = await build(today, timeline, todayHeart, nowSec);
+    final day = await build(today, timeline, todayHeart, nowSec,
+        bandOff: _bandOff(await repo.getDayWear(today)));
     if (day == null) return null;
 
     // The same hours of her earlier band days, on today's scale.
@@ -170,6 +173,21 @@ class DayStressBook {
       restingHr: resting,
       bandNights: nights.length,
     );
+  }
+
+  /// The off segments of a day's wear record, or null when it has none (an
+  /// absent record is "never looked", not "never off").
+  static List<DayStressSpan>? _bandOff(Map<String, dynamic> wear) {
+    final segs = wear['segments'];
+    if (segs is! List) return null;
+    return [
+      for (final e in segs)
+        if (e is Map &&
+            e['on'] == false &&
+            e['start'] is num &&
+            e['end'] is num)
+          (from: (e['start'] as num).toInt(), to: (e['end'] as num).toInt()),
+    ];
   }
 
   static List<({int t, double v})> _points(Object? list) => [

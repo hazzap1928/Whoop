@@ -441,8 +441,40 @@ Map<String, Widget> componentCases() => {
           bandNights: 2,
           learning: true,
         );
+        return DayStressToday(view);
+      }),
+      // The same parts on their own, the gauge as it reads while a finger
+      // holds the chart on the 10:00 walk (snag H7).
+      'emma_day_stress_parts': Builder(builder: (_) {
+        const day0 = 1796342400;
+        List<({int t, double v})> hr(int from, int to, double bpm) => [
+              for (var m = from; m < to; m++) (t: day0 + m * 60, v: bpm),
+            ];
+        final day = dayStress(DayStressInput(
+          dayStart: day0,
+          dayEnd: day0 + 780 * 60,
+          hr: [
+            ...hr(0, 420, 47),
+            ...hr(420, 540, 56),
+            ...hr(600, 640, 112),
+            ...hr(640, 780, 61),
+          ],
+          asleep: const [(from: day0 - 3600, to: day0 + 420 * 60)],
+          bandOff: const [(from: day0 + 540 * 60, to: day0 + 600 * 60)],
+          restingHr: 44,
+          maxHr: 190,
+          exerciseHr: 95,
+        ));
+        final view = DayStressView(
+          day: day,
+          now: day.nowAt(day0 + 780 * 60),
+          totals: day.totals(),
+          restingHr: 44,
+          bandNights: 14,
+        );
         return Column(children: [
-          DayStressGauge(view),
+          DayStressGauge(view,
+              scrub: day.bins.firstWhere((b) => b.active)),
           const SizedBox(height: S.x4),
           DayStressChart(view),
           const SizedBox(height: S.x3),

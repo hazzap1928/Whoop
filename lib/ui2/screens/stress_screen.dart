@@ -233,11 +233,7 @@ class _StressScreenState extends State<StressScreen> {
     final l = AppLocalizations.of(c);
     return detailScaffold(c, StressCopy.title, [
       if (day != null) ...[
-        DayStressGauge(day),
-        const SizedBox(height: S.x5),
-        DayStressChart(day),
-        const SizedBox(height: S.x3),
-        DayStressTotalsCard(day),
+        DayStressToday(day),
         const SizedBox(height: S.x6),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: S.x4),

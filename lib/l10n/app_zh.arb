@@ -4373,6 +4373,31 @@
   "dayStressChartHint": "长按可查看任意时刻",
   "dayStressLegendAsleep": "睡眠",
   "dayStressLegendActive": "活动中，不计分",
+  "dayStressAt": "{time}",
+  "@dayStressAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressAsleepAt": "睡眠 · {time}",
+  "@dayStressAsleepAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNotScoredAt": "不计分 · {time}",
+  "@dayStressNotScoredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressBandOff": "手环未佩戴",
   "dayStressTotalsTitle": "今天各级别的时长",
   "dayStressTotalsSub": "仅计清醒时间，不含睡眠。",
   "dayStressTotalsSubUsual": "清醒时间，与你平常到这个时刻的情况相比。",

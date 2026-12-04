@@ -4373,6 +4373,31 @@
   "dayStressChartHint": "Maintenez appuyé pour lire un moment",
   "dayStressLegendAsleep": "Sommeil",
   "dayStressLegendActive": "En activité, non noté",
+  "dayStressAt": "À {time}",
+  "@dayStressAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressAsleepAt": "Sommeil · {time}",
+  "@dayStressAsleepAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNotScoredAt": "Non noté · {time}",
+  "@dayStressNotScoredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressBandOff": "Bracelet retiré",
   "dayStressTotalsTitle": "Temps dans chaque niveau aujourd'hui",
   "dayStressTotalsSub": "Uniquement à l'état d'éveil. Le sommeil n'est pas compté.",
   "dayStressTotalsSubUsual": "À l'état d'éveil, par rapport à votre habitude à cette heure de la journée.",

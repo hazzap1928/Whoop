@@ -17889,6 +17889,31 @@
   "dayStressChartHint": "กดค้างเพื่อดูค่าในช่วงเวลาใดก็ได้",
   "dayStressLegendAsleep": "หลับ",
   "dayStressLegendActive": "เคลื่อนไหว ไม่ให้คะแนน",
+  "dayStressAt": "เวลา {time}",
+  "@dayStressAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressAsleepAt": "หลับ · {time}",
+  "@dayStressAsleepAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNotScoredAt": "ไม่ให้คะแนน · {time}",
+  "@dayStressNotScoredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressBandOff": "ถอดสายรัดอยู่",
   "dayStressTotalsTitle": "เวลาในแต่ละระดับวันนี้",
   "dayStressTotalsSub": "เฉพาะตอนตื่น ไม่นับเวลานอน",
   "dayStressTotalsSubUsual": "ตอนตื่น เทียบกับปกติของคุณ ณ เวลานี้ของวัน",

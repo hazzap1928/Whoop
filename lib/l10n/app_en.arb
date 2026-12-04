@@ -19362,6 +19362,35 @@
   "dayStressChartHint": "Press and hold to read any moment",
   "dayStressLegendAsleep": "Asleep",
   "dayStressLegendActive": "Active, not scored",
+  "dayStressAt": "At {time}",
+  "@dayStressAt": {
+    "description": "Under the stress gauge while scrubbing the day chart: the moment being read, e.g. 'At 14:09'.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressAsleepAt": "Asleep · {time}",
+  "@dayStressAsleepAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNotScoredAt": "Not scored · {time}",
+  "@dayStressNotScoredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressBandOff": "Band off",
+  "@dayStressBandOff": {
+    "description": "Light label on the stress day chart over a long gap where the band was off the wrist."
+  },
   "dayStressTotalsTitle": "Time in each level today",
   "dayStressTotalsSub": "While awake. Sleep isn't counted.",
   "dayStressTotalsSubUsual": "While awake, against your usual by this time of day.",
