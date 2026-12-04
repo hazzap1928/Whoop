@@ -218,9 +218,20 @@ class _StressScreenState extends State<StressScreen> {
         ),
         if (d.hrToday.isNotEmpty || d.hrvToday.isNotEmpty) ...[
           const SizedBox(height: S.x6),
-          Text(StressCopy.today, style: F.head.copyWith(color: p.ink)),
-          const SizedBox(height: S.x1),
-          Text(StressCopy.todaySub, style: F.cap.copyWith(color: p.ink2)),
+          // Inset by the cards' own padding, so the heading starts where the
+          // card titles below it start instead of on the cards' outer edge.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: S.x4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(StressCopy.today, style: F.head.copyWith(color: p.ink)),
+                const SizedBox(height: S.x1),
+                Text(StressCopy.todaySub,
+                    style: F.cap.copyWith(color: p.ink2)),
+              ],
+            ),
+          ),
           const SizedBox(height: S.x3),
           if (d.hrToday.isNotEmpty)
             _DayCard(
