@@ -19385,5 +19385,44 @@
   "dayStressNote": "EmmaFit estimate, not a medical measure. Today's level compares your heart rate, and your heart rate variability when you are still, with your usual resting levels. Exercise is left out. Last night is read from your heartbeat while you slept.",
   "@dayStressNote": {
     "description": "Footnote of the Stress screen when the daytime level is shown."
+  },
+  "sleepStagesDuration": "Duration",
+  "@sleepStagesDuration": {
+    "description": "Label before the total of the four sleep-stage rows on the Sleep tab."
+  },
+  "sleepStagesUsualRange": "Your usual range",
+  "@sleepStagesUsualRange": {
+    "description": "Key for the shaded band on the sleep-stage bars: the middle half of her recent nights."
+  },
+  "sleepStagesEstimatedNote": "Stages are estimates from your heart rhythm and movement.",
+  "@sleepStagesEstimatedNote": {
+    "description": "Note under the sleep-stage rows when EmmaFit staged the night itself."
+  },
+  "sleepStagesTapHint": "Tap a stage to see when it happened.",
+  "@sleepStagesTapHint": {
+    "description": "Note under the sleep-stage rows: tapping a row shows that stage on a timeline."
+  },
+  "sleepStagesRowLabel": "{stage}, {percent} of the night, {duration}",
+  "@sleepStagesRowLabel": {
+    "description": "Screen-reader label for one sleep-stage row.",
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepStagesHintShow": "Shows when it happened in the night",
+  "@sleepStagesHintShow": {
+    "description": "Screen-reader hint on a sleep-stage row that is not selected."
+  },
+  "sleepStagesHintBack": "Shows the durations again",
+  "@sleepStagesHintBack": {
+    "description": "Screen-reader hint on the selected sleep-stage row."
   }
 }

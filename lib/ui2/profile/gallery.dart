@@ -463,6 +463,17 @@ Map<String, Widget> componentCases() => {
       'emma_round_arrow': const RoundArrow(forward: true, label: 'Next night'),
       'emma_stage_row': const StageTotalRow(
           'Deep', '1h 09m–1h 34m', C.stageDeep, .32),
+      'emma_sleep_stage_rows': SleepStageRows(
+          rows: const [
+            StageRowData(SleepStage.awake, 'Awake', 26, C.stageAwake),
+            StageRowData(SleepStage.light, 'Light', 223, C.stageLight,
+                usual: (lo: 200, hi: 250)),
+            StageRowData(SleepStage.deep, 'Deep', 132, C.stageDeep,
+                usual: (lo: 70, hi: 110)),
+            StageRowData(SleepStage.rem, 'REM', 180, C.stageRem,
+                usual: (lo: 110, hi: 150)),
+          ],
+          onSelect: (_) {}),
       'emma_dot_line': const DotLine(
           C.recovery, 'Efficiency and deep sleep within your usual range'),
       'emma_range_toggle': RangeToggle(

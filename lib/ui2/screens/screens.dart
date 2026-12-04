@@ -25,6 +25,7 @@ export 'month_grid.dart';
 export 'readiness_detail.dart';
 export 'rough_night.dart';
 export 'sleep_detail.dart';
+export 'sleep_stage_rows.dart';
 export 'sync_strip.dart';
 export 'today_cards.dart';
 export 'trends_tab.dart';

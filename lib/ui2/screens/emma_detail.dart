@@ -27,9 +27,6 @@ class SleepCopy {
   static const stagesThroughTheNight = 'Sleep stages through the night';
   static const dragHypnogram =
       'Drag along the chart to see your stage at any moment';
-  static const stagesEstimated =
-      'Stages are estimated from your heart rhythm and movement, so each '
-      'shows a likely range. Awake is a single figure.';
   static const quality = 'Sleep quality';
   static const efficiency = 'Efficiency';
   static const asleepInBed = 'asleep while in bed';

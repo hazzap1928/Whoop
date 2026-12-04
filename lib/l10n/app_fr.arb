@@ -4393,5 +4393,12 @@
     }
   },
   "dayStressNightHeading": "La nuit dernière",
-  "dayStressNote": "Estimation EmmaFit, pas une mesure médicale. Le niveau du jour compare votre fréquence cardiaque et, quand vous êtes immobile, la variabilité de votre fréquence cardiaque à vos niveaux de repos habituels. L'exercice est laissé de côté. La nuit dernière est lue à partir de vos battements pendant votre sommeil."
+  "dayStressNote": "Estimation EmmaFit, pas une mesure médicale. Le niveau du jour compare votre fréquence cardiaque et, quand vous êtes immobile, la variabilité de votre fréquence cardiaque à vos niveaux de repos habituels. L'exercice est laissé de côté. La nuit dernière est lue à partir de vos battements pendant votre sommeil.",
+  "sleepStagesDuration": "Durée",
+  "sleepStagesUsualRange": "Votre plage habituelle",
+  "sleepStagesEstimatedNote": "Les phases sont des estimations à partir de votre rythme cardiaque et de vos mouvements.",
+  "sleepStagesTapHint": "Touchez une phase pour voir quand elle a eu lieu.",
+  "sleepStagesRowLabel": "{stage}, {percent} de la nuit, {duration}",
+  "sleepStagesHintShow": "Montre quand elle a eu lieu pendant la nuit",
+  "sleepStagesHintBack": "Affiche de nouveau les durées"
 }

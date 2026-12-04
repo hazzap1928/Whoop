@@ -819,7 +819,11 @@ class Hypnogram extends CustomPainter implements GuidePlot {
   /// goes through the same solver every label does.
   final P p;
 
-  Hypnogram(this.stages, this.p, {this.t = 1});
+  /// A stage picked in the stage rows (snag H3): drawn in its colour, the
+  /// others faded toward the card. Null draws every lane in its colour.
+  final SleepStage? focus;
+
+  Hypnogram(this.stages, this.p, {this.t = 1, this.focus});
 
   static const pigment = <SleepStage, Color>{
     SleepStage.awake: C.stageAwake,
@@ -952,7 +956,10 @@ class Hypnogram extends CustomPainter implements GuidePlot {
           Rect.fromLTWH(x0, y, max(x1 - x0 - .8, 2), h),
           const Radius.circular(2),
         ),
-        Paint()..color = ink[st]!,
+        Paint()
+          ..color = focus == null || focus == st
+              ? ink[st]!
+              : Color.lerp(ink[st]!, p.card, .78)!,
       );
       // The riser to the next level. Faint on purpose: it carries continuity,
       // and the lanes already carry the stage.
@@ -967,7 +974,10 @@ class Hypnogram extends CustomPainter implements GuidePlot {
 
   @override
   bool shouldRepaint(covariant Hypnogram o) =>
-      o.t != t || o.stages != stages || o.p.dark != p.dark;
+      o.t != t ||
+      o.stages != stages ||
+      o.p.dark != p.dark ||
+      o.focus != focus;
 }
 
 /// Time in heart-rate zones as five labelled rows: the zone, its bpm range,

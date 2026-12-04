@@ -4393,5 +4393,12 @@
     }
   },
   "dayStressNightHeading": "Letzte Nacht",
-  "dayStressNote": "EmmaFit-Schätzung, kein medizinischer Messwert. Die Stufe von heute vergleicht deine Herzfrequenz und, wenn du still bist, deine Herzfrequenzvariabilität mit deinen üblichen Ruhewerten. Training wird ausgelassen. Die letzte Nacht wird aus deinem Herzschlag im Schlaf gelesen."
+  "dayStressNote": "EmmaFit-Schätzung, kein medizinischer Messwert. Die Stufe von heute vergleicht deine Herzfrequenz und, wenn du still bist, deine Herzfrequenzvariabilität mit deinen üblichen Ruhewerten. Training wird ausgelassen. Die letzte Nacht wird aus deinem Herzschlag im Schlaf gelesen.",
+  "sleepStagesDuration": "Dauer",
+  "sleepStagesUsualRange": "Dein üblicher Bereich",
+  "sleepStagesEstimatedNote": "Die Phasen sind Schätzungen aus deinem Herzrhythmus und deiner Bewegung.",
+  "sleepStagesTapHint": "Tippe auf eine Phase, um zu sehen, wann sie war.",
+  "sleepStagesRowLabel": "{stage}, {percent} der Nacht, {duration}",
+  "sleepStagesHintShow": "Zeigt, wann sie in der Nacht war",
+  "sleepStagesHintBack": "Zeigt wieder die Dauer"
 }

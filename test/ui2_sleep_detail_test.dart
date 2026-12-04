@@ -50,7 +50,7 @@ List<double> _flat(int n, double v) => List<double>.filled(n, v);
 /// The whole page, in a viewport tall enough to build every section — a
 /// `RenderFlex` overflow anywhere below the fold fails the pump.
 Future<void> _pump(WidgetTester t, SleepData d, {double scale = 1}) async {
-  t.view.physicalSize = Size(390 * 3, 5200 * 3 * scale);
+  t.view.physicalSize = Size(390 * 3, 6000 * 3 * scale);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
   await t.pumpWidget(MediaQuery(
@@ -155,7 +155,8 @@ void main() {
           'stages_confidence': ?conf,
         };
 
-    testWidgets('a stage is a range, never a count', (t) async {
+    testWidgets('the stage rows show one estimated figure each; the deep '
+        'comparison keeps its range', (t) async {
       await _pump(t,
           SleepData(day: '2026-05-20', night: staged(), tstHistory: _flat(20, 420)));
       // No confidence published => the WIDEST interval, which is the honest
@@ -166,11 +167,11 @@ void main() {
       // showed a count is the contradiction this item exists to remove. Range
       // totals are too wide to sit beside the lanes on a 390pt phone without
       // starving the plot, so the hypnogram leaves them to the table.
-      expect(_rangeText('20m–2h 20m'), findsNWidgets(2));
-      // And the share column is gone with the count it was computed from.
-      for (final share in const ['52%', '17%', '19%', '13%']) {
-        expect(find.text(share), findsNothing);
-      }
+      // Snag H3: the stage rows now print the counted figure and its share
+      // of the night, under an "estimated" note; the Deep comparison further
+      // down still shows the range.
+      expect(_rangeText('20m–2h 20m'), findsOneWidget);
+      expect(find.textContaining('Stages are estimates'), findsOneWidget);
       expect(find.textContaining('Shares of'), findsNothing);
     });
 
@@ -200,7 +201,7 @@ void main() {
               tstHistory: _flat(20, 420)));
       // Same 80 minutes, half-width 0.45x = 36m. Narrower than the 60m above,
       // from the night's own confidence rather than one published figure.
-      expect(_rangeText('44m–1h 56m'), findsNWidgets(2));
+      expect(_rangeText('44m–1h 56m'), findsOneWidget);
     });
 
     testWidgets('the deep comparison stops asserting a difference', (t) async {

@@ -4393,5 +4393,12 @@
     }
   },
   "dayStressNightHeading": "昨晚",
-  "dayStressNote": "EmmaFit 的估算，并非医学测量。今天的级别将你的心率，以及静止时的心率变异性，与你平常的静息水平作比较。运动时段不计入。昨晚的数值来自你睡眠时的心跳。"
+  "dayStressNote": "EmmaFit 的估算，并非医学测量。今天的级别将你的心率，以及静止时的心率变异性，与你平常的静息水平作比较。运动时段不计入。昨晚的数值来自你睡眠时的心跳。",
+  "sleepStagesDuration": "时长",
+  "sleepStagesUsualRange": "你的常见范围",
+  "sleepStagesEstimatedNote": "睡眠阶段是根据你的心律和活动估算的。",
+  "sleepStagesTapHint": "点按一个阶段，查看它出现在什么时候。",
+  "sleepStagesRowLabel": "{stage}，占整晚 {percent}，{duration}",
+  "sleepStagesHintShow": "显示它在夜里出现的时间",
+  "sleepStagesHintBack": "重新显示时长"
 }

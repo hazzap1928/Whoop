@@ -40,6 +40,7 @@ import 'investigate.dart';
 import 'metric_detail.dart';
 import 'naps.dart';
 import 'rough_night.dart';
+import 'sleep_stage_rows.dart';
 
 /// Nights of history before a personal normal is claimed at all. Below this the
 /// quartiles of three or four nights are noise wearing a band's clothing.
@@ -238,6 +239,10 @@ class SleepData {
   /// onset. Empty until enough nights exist, which the screen renders as a
   /// [StatusCard] rather than as a comparison against nothing.
   final List<double> tstHistory, deepHistory, effHistory;
+
+  /// Light and REM minutes of her recent nights, last night excluded, for
+  /// the stage rows' usual-range bands (snag H3).
+  final List<double> lightHistory, remHistory;
   final List<int> onsetHistory;
 
   /// The shape of last night, as the pipeline published it to `metric_series`.
@@ -282,6 +287,8 @@ class SleepData {
     this.tstHistory = const [],
     this.deepHistory = const [],
     this.effHistory = const [],
+    this.lightHistory = const [],
+    this.remHistory = const [],
     this.onsetHistory = const [],
     this.unobservedMin,
     this.awakenings,
@@ -476,6 +483,8 @@ class SleepData {
       name = (await repo.getProfile())['name']?.toString().trim();
     } catch (_) {}
     final deep = _trailing(await repo.getChart('deep'), cut);
+    final light = _trailing(await repo.getChart('light'), cut);
+    final rem = _trailing(await repo.getChart('rem'), cut);
     // Stored as whole percent; the night's own `efficiency` is 0…1.
     final eff = _trailing(await repo.getChart('efficiency'), cut);
     // The shape of THIS night. Four scalar series, read for one day each — the
@@ -506,6 +515,8 @@ class SleepData {
       tstHistory: tst,
       deepHistory: deep,
       effHistory: eff,
+      lightHistory: light,
+      remHistory: rem,
       onsetHistory: onsets,
       week: week,
       nightsSoFar: nightsSoFar,
@@ -663,6 +674,10 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
   /// not contain the instant shows no cursor.
   int? _scrubT;
 
+  /// The stage tapped in the stage rows (snag H3): its bars become a timeline
+  /// and the hypnogram fades the other stages. Null shows durations.
+  SleepStage? _stageFocus;
+
   /// Whose staging the hypnogram shows: null for ours, else a device id from
   /// [SleepData.deviceNights].
   String? _staging;
@@ -814,6 +829,7 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
     setState(() {
       _day = sleepStepperDay(day, (_d ?? _lastGood)?.latestDay);
       _scrubT = null;
+      _stageFocus = null;
       _overrideFailed = null;
       _loading = true;
       _failed = false;
@@ -1014,6 +1030,7 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
           onSelect: (id) => setState(() {
             _staging = id;
             _scrubT = null;
+            _stageFocus = null;
           }),
         ),
         const SizedBox(height: S.x2),
@@ -1245,16 +1262,31 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
       return (n[k] as num?)?.toDouble();
     }
 
+    // Snag H3: Awake, Light, Deep, REM, each with its single counted figure
+    // (the middle of the range the rows used to print) and, for her own
+    // staging, the middle half of her recent nights once there are enough.
     const order = [
+      SleepStage.awake,
+      SleepStage.light,
       SleepStage.deep,
       SleepStage.rem,
-      SleepStage.light,
-      SleepStage.awake,
     ];
-    final shown = [for (final s in order) if (totals[s] != null) s];
-    final biggest = [
-      for (final s in shown) minutesOf(s) ?? 0,
-    ].fold<double>(0, math.max);
+    final shown = [
+      for (final s in order)
+        if (totals[s] != null && minutesOf(s) != null) s,
+    ];
+    ({double lo, double hi})? usualOf(SleepStage s) {
+      if (device != null) return null;
+      final b = _band(switch (s) {
+        SleepStage.light => d.lightHistory,
+        SleepStage.deep => d.deepHistory,
+        SleepStage.rem => d.remHistory,
+        SleepStage.awake => const <double>[],
+      });
+      return b == null ? null : (lo: b.lo, hi: b.hi);
+    }
+
+    final focus = shown.contains(_stageFocus) ? _stageFocus : null;
 
     return EmmaCard(
       title: SleepCopy.throughTheNight,
@@ -1300,7 +1332,8 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
             Expanded(
                 child: Semantics(
                     container: true,
-                    child: _hypnogram(c, p, d, stages, n, S.hypLane * 4))),
+                    child: _hypnogram(c, p, d, stages, n, S.hypLane * 4,
+                        focus: focus))),
           ]),
           if (t0 != null && t1 != null && t1 > t0)
             Padding(
@@ -1341,15 +1374,27 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
           const SizedBox(height: S.x2),
           Divider(color: p.line, height: 1),
           const SizedBox(height: S.x1),
-          for (final s in shown)
-            StageTotalRow(
-                s == SleepStage.awake ? s.label(l) : _shortStage(c, s),
-                totals[s]!,
-                ink[s]!,
-                biggest <= 0 ? 0 : (minutesOf(s) ?? 0) / biggest),
-          if (r != null) ...[
+          SleepStageRows(
+            rows: [
+              for (final s in shown)
+                StageRowData(s, s.label(l), minutesOf(s)!, ink[s]!,
+                    usual: usualOf(s)),
+            ],
+            timeline: stages,
+            selected: focus,
+            onSelect: (s) => setState(() => _stageFocus = s),
+          ),
+          if (r != null || stages.isNotEmpty) ...[
             const SizedBox(height: S.x1),
-            Text(SleepCopy.stagesEstimated,
+            Text(
+                [
+                  if (r != null)
+                    l?.sleepStagesEstimatedNote ??
+                        'Stages are estimates from your heart rhythm and movement.',
+                  if (stages.isNotEmpty)
+                    l?.sleepStagesTapHint ??
+                        'Tap a stage to see when it happened.',
+                ].join(' '),
                 style: F.hint.copyWith(color: p.ink3, height: 1.45)),
           ],
         ] else if (stages.isNotEmpty) ...[
@@ -1362,9 +1407,6 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
       ]),
     );
   }
-
-  /// "Deep", "REM", "Light": the row names in the stage totals.
-  String _shortStage(BuildContext c, SleepStage s) => s.label(AppLocalizations.of(c));
 
   // ── 06-Sleep: quality ─────────────────────────────────────────────────────
 
@@ -2192,7 +2234,7 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
   /// apply is that the readout has to exist without a pointer — [Scrubber]
   /// carries the slider role and speaks [describe] at each step.
   Widget _hypnogram(BuildContext c, P p, SleepData d, List<SleepStage?> stages,
-          Map<String, dynamic> n, double height) =>
+          Map<String, dynamic> n, double height, {SleepStage? focus}) =>
       Scrubber(
         value: _fracIn(_scrubT, _spanOf(n)),
         onChanged: (v) => setState(() => _scrubT = _instantAt(v, _spanOf(n))),
@@ -2238,7 +2280,8 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
                       ? const SizedBox.expand()
                       : CustomPaint(
                           size: Size.infinite,
-                          painter: Hypnogram(st, p, t: animate(c, 1))),
+                          painter: Hypnogram(st, p,
+                              t: animate(c, 1), focus: focus)),
                 ),
             ]),
             if (_fracIn(_scrubT, _spanOf(n)) case final f?)
