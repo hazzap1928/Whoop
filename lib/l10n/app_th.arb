@@ -7569,6 +7569,9 @@
   "@homeNothingDerivedBody": {
     "description": "Body shown on a first-run day with nothing derived yet."
   },
+  "homeSyncStripSyncing": "กำลังซิงค์…",
+  "homeSyncStripCaughtUp": "ข้อมูลเป็นปัจจุบันแล้ว",
+  "homeSyncStripNotReached": "เชื่อมต่อสายรัดไม่ได้",
   "homeSyncedThrough": "ซิงค์ถึง {when}",
   "@homeSyncedThrough": {
     "description": "Home header line: how far the data we hold reaches, on the band's own clock. {when} is a bare HH:mm when the record is from the day already on screen, or a full day + time otherwise.",

@@ -246,6 +246,23 @@ Map<String, Widget> componentCases() => {
       ),
       'action': const ActionCard('Charge the strap', '18% remaining',
           'Remind me', LucideIcons.batteryLow, C.orange),
+      'sync_strip': const SyncStrip(
+        state: SyncStripState.caughtUp,
+        syncedTo: 'Synced to 21:33',
+        hasData: true,
+      ),
+      'sync_strip_syncing': const SyncStrip(
+        key: ValueKey('gallery-sync-strip-syncing'),
+        state: SyncStripState.syncing,
+        syncedTo: 'Synced to 21:33',
+        hasData: true,
+      ),
+      'sync_strip_not_reached': const SyncStrip(
+        key: ValueKey('gallery-sync-strip-not-reached'),
+        state: SyncStripState.notReached,
+        syncedTo: 'Synced to Fri 4 Sep, 07:12',
+        hasData: true,
+      ),
       'status': const StatusCard(
         'No respiratory rate last night',
         'The strap was off your wrist between 01:10 and 06:40, so there was '

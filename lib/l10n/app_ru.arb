@@ -3595,6 +3595,9 @@
   "homeTryAgain": "Повторить",
   "homeNothingDerivedTitle": "Ночей с оценкой пока нет",
   "homeNothingDerivedBody": "Наденьте устройство на ночь и откройте приложение утром.",
+  "homeSyncStripSyncing": "Синхронизация…",
+  "homeSyncStripCaughtUp": "Данные актуальны",
+  "homeSyncStripNotReached": "Браслет недоступен",
   "homeSyncedThrough": "Данные по {when}",
   "@homeSyncedThrough": {
     "placeholders": {

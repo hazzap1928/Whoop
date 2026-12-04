@@ -81,6 +81,7 @@ import 'detected_activities.dart';
 import 'metric_detail.dart';
 import 'readiness_detail.dart';
 import 'sleep_detail.dart';
+import 'sync_strip.dart';
 import 'today_cards.dart';
 import 'workout_screen.dart'
     show TodayWorkout, activityHost, loadTodaysWorkouts, openTodayWorkout;
@@ -255,7 +256,8 @@ bool bandRecordTimeUnknownOf(BuildContext c) {
   }
 }
 
-/// "Synced through 11:06" — the one line that answers "how far are we?".
+/// "Synced to 11:06" — the answer to "how far are we?", shown on the right
+/// of the pull-down sync strip ([SyncStrip]).
 ///
 /// It reads the BAND's clock, so it says how far the DATA reaches. That is a
 /// different number from "last contact" and only this one is the question a
@@ -286,7 +288,7 @@ String syncedThroughLabel(DateTime? at, String? todayId,
       at.month == today.month &&
       at.day == today.day;
   final when = isToday ? formatClockOf(at) : formatDayTime(at, l);
-  return l?.homeSyncedThrough(when) ?? 'Synced through $when';
+  return l?.homeSyncedThrough(when) ?? 'Synced to $when';
 }
 
 /// The band's battery, straight off the same [DeviceState] devices.dart
@@ -334,18 +336,6 @@ Widget? batteryLine(BuildContext c) {
     const SizedBox(width: 3),
     Text('${pct.round()}%', style: F.cap.copyWith(color: color)),
   ]);
-}
-
-/// The status line as Home renders it, so the loading / failed / bare paths
-/// show it too. It answers "how far are we?", and the moment that question is
-/// loudest is the one where there is no day to show.
-Widget syncedThroughLine(BuildContext c, String? todayId,
-    [AppLocalizations? l]) {
-  return Text(
-    syncedThroughLabel(
-        lastDataAtOf(c), todayId, l, bandRecordTimeUnknownOf(c)),
-    style: F.cap.copyWith(color: P.of(c).ink3),
-  );
 }
 
 bool derivingOf(BuildContext c) {
@@ -2227,6 +2217,48 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
   Timer? _syncTapTimer;
   static const _tapGrace = Duration(seconds: 20);
 
+  /// The pull-down sync strip (snag H1). Up only from the wearer's own pull
+  /// to refresh, and for [_stripLinger] after that sync comes back, so
+  /// nothing on Today moves because the band happened to sync.
+  bool _stripUp = false;
+
+  /// The pull's own sync is still being awaited.
+  bool _pullInFlight = false;
+
+  /// Whether that sync reached the band. False = "Band not reached".
+  bool _pullReached = false;
+  Timer? _stripTimer;
+  static const _stripLinger = Duration(seconds: 5);
+
+  /// The strip, or nothing when the page has not been pulled. Animated so the
+  /// page slides rather than jumps when it opens and closes.
+  Widget _syncStrip(BuildContext c, String? todayId, AppLocalizations? l) {
+    Widget child = const SizedBox(width: double.infinity);
+    if (_stripUp) {
+      final at = lastDataAtOf(c);
+      // A long backlog outlives the 90 s the pull waits for: still syncing.
+      final busy = _pullInFlight || syncingNowOf(c);
+      child = Padding(
+        padding: const EdgeInsets.only(top: S.x2, bottom: S.x3),
+        child: SyncStrip(
+          state: busy
+              ? SyncStripState.syncing
+              : _pullReached
+                  ? SyncStripState.caughtUp
+                  : SyncStripState.notReached,
+          syncedTo:
+              syncedThroughLabel(at, todayId, l, bandRecordTimeUnknownOf(c)),
+          hasData: at != null,
+        ),
+      );
+    }
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      alignment: Alignment.topCenter,
+      child: child,
+    );
+  }
+
   void _tapSync(VoidCallback sync) {
     sync();
     setState(() => _syncTapped = true);
@@ -2239,6 +2271,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
   @override
   void dispose() {
     _syncTapTimer?.cancel();
+    _stripTimer?.cancel();
     _stopLive(rebuild: false);
     _lifecycle?.dispose();
     super.dispose();
@@ -2479,11 +2512,8 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
     if (d == null) {
       return _refreshable(ListView(padding: pad, children: [
         const SizedBox(height: S.x8),
-        // No day on screen ⇒ no `todayId`, so this renders the dated form.
-        // Shown here TOO: a first run, a failed read and a sync in flight are
-        // exactly when "how far are we?" is worth answering, and the header
-        // this line normally sits under does not exist on this path.
-        Align(alignment: Alignment.centerLeft, child: syncedThroughLine(c, null, l)),
+        // No day on screen ⇒ no `todayId`, so the strip's time is dated.
+        _syncStrip(c, null, l),
         // The battery reading lives on AppState.device, independent of
         // HomeData — a load failure or first run must not hide it too.
         if (batteryLine(c) case final battery?) ...[
@@ -2616,6 +2646,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
     final name = (liveName ?? '').trim();
 
     return _refreshable(ListView(padding: _todayPad, children: [
+      _syncStrip(c, d.dayId, l),
       if (rebuilt != null) ...[const SizedBox(height: S.x3), rebuilt],
 
       // ── the one observation Home is allowed to make ──
@@ -2645,17 +2676,11 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
             ),
           ),
       ],
-      Align(
-          alignment: Alignment.centerLeft,
-          child: syncedThroughLine(c, d.dayId, l)),
       const SizedBox(height: S.x2),
 
-      // A sync or a derive in flight on an ordinary morning.
-      if (!bare && isToday)
-        if (_phaseStatusCard(c, l) case final phase?) ...[
-          phase,
-          const SizedBox(height: S.x3),
-        ],
+      // No sync or derive card here (snag H1): with scores on screen, a card
+      // that came and went with every background sync pushed the rings up
+      // and down. Sync status lives in the pull-down strip at the top.
       // The active wearable's day, cell by cell. Nothing on a WHOOP-only
       // install, nor when the screen is handed its data.
       if (widget.data == null)
@@ -2859,8 +2884,8 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
   /// Pull to sync. Pull used to re-read the phone's database and nothing
   /// else, while every other wearable app treats it as "sync now". It now
   /// asks the band for its backlog (today only, and only with a band), shows
-  /// the same connecting / syncing / analysing card the Sync button does, and
-  /// re-reads when the sync returns. A past day just re-reads.
+  /// the one-line sync strip at the top while it does, and re-reads when the
+  /// sync returns. A past day just re-reads.
   Widget _refreshable(Widget list) =>
       RefreshIndicator(onRefresh: _pullToSync, child: list);
 
@@ -2874,14 +2899,28 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
     final isToday = _day == null || _day == todayLabel();
     if (app != null && app.hasSource && isToday && widget.data == null) {
       _tapSync(() {});
+      _stripTimer?.cancel();
+      setState(() => (_stripUp = true, _pullInFlight = true));
       // ponytail: the spinner lets go after 90 s; a long backlog keeps going
-      // in the background and the syncing card stays up until it ends.
+      // in the background and the strip reads "Syncing" until it ends.
+      var reached = true;
       try {
         await (app.isPaired ? app.syncNow() : syncPairedSensors())
             .timeout(const Duration(seconds: 90));
+      } on TimeoutException {
+        // Still going: the strip follows the sync itself from here.
       } catch (_) {
-        // A timeout or a failed sync still re-reads what did land.
+        // A failed sync still re-reads what did land.
+        reached = false;
       }
+      // A paired band that is not connected when the sync returns was never
+      // reached, whatever the call itself reported.
+      if (app.isPaired && !app.isConnected) reached = false;
+      if (!mounted) return;
+      setState(() => (_pullInFlight = false, _pullReached = reached));
+      _stripTimer = Timer(_stripLinger, () {
+        if (mounted) setState(() => _stripUp = false);
+      });
     }
     await _load();
   }

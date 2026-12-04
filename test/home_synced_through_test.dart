@@ -1,4 +1,4 @@
-// "Synced through …" — the Home header's answer to "how far are we?".
+// "Synced to …" — the pull-down sync strip's answer to "how far are we?".
 //
 // It reads the BAND's clock (the newest record banked), not when the app last
 // talked to the strap: a sync that connects, transfers nothing and disconnects
@@ -21,14 +21,14 @@ void main() {
   test('a record from today shows the bare time', () {
     expect(
       syncedThroughLabel(DateTime(2026, 9, 8, 11, 6), today),
-      'Synced through 11:06',
+      'Synced to 11:06',
     );
   });
 
   test('midnight pads to two digits rather than reading as 0:6', () {
     expect(
       syncedThroughLabel(DateTime(2026, 9, 8, 0, 6), today),
-      'Synced through 00:06',
+      'Synced to 00:06',
     );
   });
 
@@ -37,14 +37,14 @@ void main() {
     // date and let it read as this morning.
     expect(
       syncedThroughLabel(DateTime(2026, 9, 4, 7, 12), today),
-      'Synced through Fri 4 Sep, 07:12',
+      'Synced to Fri 4 Sep, 07:12',
     );
   });
 
   test('same clock time on another day is still dated', () {
     expect(
       syncedThroughLabel(DateTime(2026, 9, 7, 11, 6), today),
-      isNot('Synced through 11:06'),
+      isNot('Synced to 11:06'),
     );
   });
 
@@ -53,7 +53,7 @@ void main() {
     // "today" is not a thing we know, so the honest render is the dated form.
     expect(
       syncedThroughLabel(DateTime(2026, 9, 8, 11, 6), null),
-      'Synced through Tue 8 Sep, 11:06',
+      'Synced to Tue 8 Sep, 11:06',
     );
   });
 

@@ -7883,9 +7883,21 @@
   "@homeNothingDerivedBody": {
     "description": "Body shown on a first-run day with nothing derived yet."
   },
-  "homeSyncedThrough": "Synced through {when}",
+  "homeSyncStripSyncing": "Syncing…",
+  "@homeSyncStripSyncing": {
+    "description": "Pull-down sync strip on Today: the band is being read."
+  },
+  "homeSyncStripCaughtUp": "Data caught up",
+  "@homeSyncStripCaughtUp": {
+    "description": "Pull-down sync strip on Today: the sync finished and nothing more is arriving."
+  },
+  "homeSyncStripNotReached": "Band not reached",
+  "@homeSyncStripNotReached": {
+    "description": "Pull-down sync strip on Today: the pull ended without the band answering."
+  },
+  "homeSyncedThrough": "Synced to {when}",
   "@homeSyncedThrough": {
-    "description": "Home header line: how far the data we hold reaches, on the band's own clock. {when} is a bare HH:mm when the record is from the day already on screen, or a full day + time otherwise.",
+    "description": "Right-hand text of the pull-down sync strip on Today: how far the data we hold reaches, on the band's own clock. {when} is a bare HH:mm when the record is from the day already on screen, or a full day + time otherwise.",
     "placeholders": {
       "when": {
         "type": "String",
