@@ -9,6 +9,8 @@ export 'app_shell.dart';
 export 'charts.dart';
 export 'community_links.dart';
 export 'grammar.dart';
+export 'day_stress_book.dart';
+export 'day_stress_model.dart';
 export 'live_hr.dart';
 export 'ecg_widgets.dart';
 export 'nudges.dart';

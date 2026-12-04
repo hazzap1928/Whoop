@@ -17839,5 +17839,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dayStressLow": "ต่ำ",
+  "dayStressMedium": "ปานกลาง",
+  "dayStressHigh": "สูง",
+  "dayStressNow": "ตอนนี้ · {time}",
+  "@dayStressNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActive": "กำลังเคลื่อนไหว",
+  "dayStressActiveNoReading": "กำลังเคลื่อนไหวหรือกำลังผ่อนคลาย วันนี้ยังไม่มีค่าที่วัดได้",
+  "dayStressActiveSub": "กำลังเคลื่อนไหวหรือกำลังผ่อนคลาย ค่าล่าสุด {level} เมื่อ {time}",
+  "@dayStressActiveSub": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressStale": "ค่าล่าสุด · {time}",
+  "@dayStressStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNone": "วันนี้ยังไม่มีค่าที่วัดได้",
+  "dayStressSemantics": "ความเครียด {level} จาก 3, {word}",
+  "@dayStressSemantics": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressLearning": "ยังเรียนรู้ระดับปกติของคุณอยู่",
+  "dayStressChartTitle": "วันนี้",
+  "dayStressChartHint": "กดค้างเพื่อดูค่าในช่วงเวลาใดก็ได้",
+  "dayStressLegendAsleep": "หลับ",
+  "dayStressLegendActive": "เคลื่อนไหว ไม่ให้คะแนน",
+  "dayStressTotalsTitle": "เวลาในแต่ละระดับวันนี้",
+  "dayStressTotalsSub": "เฉพาะตอนตื่น ไม่นับเวลานอน",
+  "dayStressTotalsSubUsual": "ตอนตื่น เทียบกับปกติของคุณ ณ เวลานี้ของวัน",
+  "dayStressUsual": "ปกติ {amount}",
+  "@dayStressUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActiveTotal": "เคลื่อนไหว ไม่นับรวม: {amount}",
+  "@dayStressActiveTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNightHeading": "เมื่อคืน",
+  "dayStressNote": "ค่าประมาณของ EmmaFit ไม่ใช่การวัดทางการแพทย์ ระดับของวันนี้เทียบอัตราการเต้นของหัวใจ และความแปรปรวนของอัตราการเต้นของหัวใจขณะอยู่นิ่ง กับระดับปกติขณะพักของคุณ ไม่นับช่วงออกกำลังกาย ค่าของเมื่อคืนอ่านจากการเต้นของหัวใจขณะคุณหลับ"
 }

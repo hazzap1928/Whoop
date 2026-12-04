@@ -48,6 +48,7 @@ import '../../models/activity_suggestion.dart';
 import '../screens/detected_activities.dart';
 import '../guides/help_entry.dart';
 import '../screens/slot_scrub.dart';
+import '../screens/stress_day.dart';
 import '../activity/catalogue.dart';
 import '../activity/emma_widgets.dart';
 import '../activity/live.dart';
@@ -409,6 +410,45 @@ Map<String, Widget> componentCases() => {
         SleepScoreBreakdown(sleepScore(
             asleepMin: 558, efficiencyPct: 89.1, stressSi: 21, nightNumber: 3)!),
       ]),
+      // Today's 0–3 stress level (snag H5c): gauge, day line and totals.
+      'emma_day_stress': Builder(builder: (_) {
+        const day0 = 1796342400;
+        List<({int t, double v})> hr(int from, int to, double bpm) => [
+              for (var m = from; m < to; m++) (t: day0 + m * 60, v: bpm),
+            ];
+        final day = dayStress(DayStressInput(
+          dayStart: day0,
+          dayEnd: day0 + 780 * 60,
+          hr: [
+            ...hr(0, 420, 47),
+            ...hr(420, 540, 56),
+            ...hr(540, 600, 66),
+            ...hr(600, 640, 112),
+            ...hr(640, 780, 61),
+          ],
+          asleep: const [(from: day0 - 3600, to: day0 + 420 * 60)],
+          restingHr: 44,
+          maxHr: 190,
+          exerciseHr: 95,
+        ));
+        final view = DayStressView(
+          day: day,
+          now: day.nowAt(day0 + 780 * 60),
+          totals: day.totals(),
+          typical:
+              const DayStressTotals(lowMin: 150, mediumMin: 90, highMin: 10),
+          restingHr: 44,
+          bandNights: 2,
+          learning: true,
+        );
+        return Column(children: [
+          DayStressGauge(view),
+          const SizedBox(height: S.x4),
+          DayStressChart(view),
+          const SizedBox(height: S.x3),
+          DayStressTotalsCard(view),
+        ]);
+      }),
       'emma_learning': const LearningNote(
           title: 'Still learning your normal, Emma',
           detail: '3 of 7 nights so far. A few more nights needed.',

@@ -19309,5 +19309,81 @@
         "type": "int"
       }
     }
+  },
+  "dayStressLow": "Low",
+  "@dayStressLow": {
+    "description": "Daytime stress level 0-1 on the Stress screen."
+  },
+  "dayStressMedium": "Medium",
+  "dayStressHigh": "High",
+  "dayStressNow": "Now · {time}",
+  "@dayStressNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActive": "Active",
+  "dayStressActiveNoReading": "Moving or winding down. No reading yet today.",
+  "dayStressActiveSub": "Moving or winding down. Last reading {level} at {time}.",
+  "@dayStressActiveSub": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressStale": "Last reading · {time}",
+  "@dayStressStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNone": "No reading yet today",
+  "dayStressSemantics": "Stress {level} out of 3, {word}",
+  "@dayStressSemantics": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressLearning": "Still learning your usual",
+  "dayStressChartTitle": "Today",
+  "dayStressChartHint": "Press and hold to read any moment",
+  "dayStressLegendAsleep": "Asleep",
+  "dayStressLegendActive": "Active, not scored",
+  "dayStressTotalsTitle": "Time in each level today",
+  "dayStressTotalsSub": "While awake. Sleep isn't counted.",
+  "dayStressTotalsSubUsual": "While awake, against your usual by this time of day.",
+  "dayStressUsual": "usual {amount}",
+  "@dayStressUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActiveTotal": "Active, left out: {amount}",
+  "@dayStressActiveTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNightHeading": "Last night",
+  "dayStressNote": "EmmaFit estimate, not a medical measure. Today's level compares your heart rate, and your heart rate variability when you are still, with your usual resting levels. Exercise is left out. Last night is read from your heartbeat while you slept.",
+  "@dayStressNote": {
+    "description": "Footnote of the Stress screen when the daytime level is shown."
   }
 }

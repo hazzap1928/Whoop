@@ -4323,5 +4323,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dayStressLow": "Bajo",
+  "dayStressMedium": "Medio",
+  "dayStressHigh": "Alto",
+  "dayStressNow": "Ahora · {time}",
+  "@dayStressNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActive": "En actividad",
+  "dayStressActiveNoReading": "En movimiento o recuperándote. Aún no hay lectura hoy.",
+  "dayStressActiveSub": "En movimiento o recuperándote. Última lectura: {level} a las {time}.",
+  "@dayStressActiveSub": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressStale": "Última lectura · {time}",
+  "@dayStressStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNone": "Aún no hay lectura hoy",
+  "dayStressSemantics": "Estrés {level} de 3, {word}",
+  "@dayStressSemantics": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressLearning": "Aún aprendiendo tu nivel habitual",
+  "dayStressChartTitle": "Hoy",
+  "dayStressChartHint": "Mantén pulsado para leer cualquier momento",
+  "dayStressLegendAsleep": "Durmiendo",
+  "dayStressLegendActive": "En actividad, sin puntuar",
+  "dayStressTotalsTitle": "Tiempo en cada nivel hoy",
+  "dayStressTotalsSub": "Solo mientras estás despierta. El sueño no cuenta.",
+  "dayStressTotalsSubUsual": "Mientras estás despierta, frente a lo habitual a esta hora del día.",
+  "dayStressUsual": "habitual {amount}",
+  "@dayStressUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActiveTotal": "En actividad, sin contar: {amount}",
+  "@dayStressActiveTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNightHeading": "Anoche",
+  "dayStressNote": "Estimación de EmmaFit, no una medida médica. El nivel de hoy compara tu frecuencia cardíaca y, cuando estás quieta, la variabilidad de tu frecuencia cardíaca con tus niveles habituales en reposo. El ejercicio se deja fuera. Lo de anoche se lee de tus latidos mientras dormías."
 }

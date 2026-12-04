@@ -4323,5 +4323,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dayStressLow": "Niedrig",
+  "dayStressMedium": "Mittel",
+  "dayStressHigh": "Hoch",
+  "dayStressNow": "Jetzt · {time}",
+  "@dayStressNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActive": "Aktiv",
+  "dayStressActiveNoReading": "In Bewegung oder beim Erholen. Heute noch kein Messwert.",
+  "dayStressActiveSub": "In Bewegung oder beim Erholen. Letzter Messwert {level} um {time}.",
+  "@dayStressActiveSub": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressStale": "Letzter Messwert · {time}",
+  "@dayStressStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNone": "Heute noch kein Messwert",
+  "dayStressSemantics": "Stress {level} von 3, {word}",
+  "@dayStressSemantics": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressLearning": "Dein Normalwert wird noch gelernt",
+  "dayStressChartTitle": "Heute",
+  "dayStressChartHint": "Gedrückt halten, um einen Zeitpunkt abzulesen",
+  "dayStressLegendAsleep": "Schlaf",
+  "dayStressLegendActive": "Aktiv, nicht bewertet",
+  "dayStressTotalsTitle": "Zeit pro Stufe heute",
+  "dayStressTotalsSub": "Nur im Wachzustand. Schlaf zählt nicht mit.",
+  "dayStressTotalsSubUsual": "Im Wachzustand, verglichen mit deinem üblichen Stand zu dieser Tageszeit.",
+  "dayStressUsual": "üblich {amount}",
+  "@dayStressUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActiveTotal": "Aktiv, nicht mitgezählt: {amount}",
+  "@dayStressActiveTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNightHeading": "Letzte Nacht",
+  "dayStressNote": "EmmaFit-Schätzung, kein medizinischer Messwert. Die Stufe von heute vergleicht deine Herzfrequenz und, wenn du still bist, deine Herzfrequenzvariabilität mit deinen üblichen Ruhewerten. Training wird ausgelassen. Die letzte Nacht wird aus deinem Herzschlag im Schlaf gelesen."
 }

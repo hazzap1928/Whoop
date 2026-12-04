@@ -4323,5 +4323,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dayStressLow": "Faible",
+  "dayStressMedium": "Moyen",
+  "dayStressHigh": "Élevé",
+  "dayStressNow": "Maintenant · {time}",
+  "@dayStressNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActive": "En activité",
+  "dayStressActiveNoReading": "En mouvement ou en récupération. Pas encore de mesure aujourd'hui.",
+  "dayStressActiveSub": "En mouvement ou en récupération. Dernière mesure : {level} à {time}.",
+  "@dayStressActiveSub": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressStale": "Dernière mesure · {time}",
+  "@dayStressStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNone": "Pas encore de mesure aujourd'hui",
+  "dayStressSemantics": "Stress {level} sur 3, {word}",
+  "@dayStressSemantics": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressLearning": "Votre niveau habituel est encore en apprentissage",
+  "dayStressChartTitle": "Aujourd'hui",
+  "dayStressChartHint": "Maintenez appuyé pour lire un moment",
+  "dayStressLegendAsleep": "Sommeil",
+  "dayStressLegendActive": "En activité, non noté",
+  "dayStressTotalsTitle": "Temps dans chaque niveau aujourd'hui",
+  "dayStressTotalsSub": "Uniquement à l'état d'éveil. Le sommeil n'est pas compté.",
+  "dayStressTotalsSubUsual": "À l'état d'éveil, par rapport à votre habitude à cette heure de la journée.",
+  "dayStressUsual": "habituel {amount}",
+  "@dayStressUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActiveTotal": "En activité, non compté : {amount}",
+  "@dayStressActiveTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNightHeading": "La nuit dernière",
+  "dayStressNote": "Estimation EmmaFit, pas une mesure médicale. Le niveau du jour compare votre fréquence cardiaque et, quand vous êtes immobile, la variabilité de votre fréquence cardiaque à vos niveaux de repos habituels. L'exercice est laissé de côté. La nuit dernière est lue à partir de vos battements pendant votre sommeil."
 }

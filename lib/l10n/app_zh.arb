@@ -4323,5 +4323,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dayStressLow": "低",
+  "dayStressMedium": "中",
+  "dayStressHigh": "高",
+  "dayStressNow": "现在 · {time}",
+  "@dayStressNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActive": "活动中",
+  "dayStressActiveNoReading": "正在活动或恢复中。今天还没有读数。",
+  "dayStressActiveSub": "正在活动或恢复中。上次读数 {level}，时间 {time}。",
+  "@dayStressActiveSub": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressStale": "上次读数 · {time}",
+  "@dayStressStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNone": "今天还没有读数",
+  "dayStressSemantics": "压力 {level}（满分 3），{word}",
+  "@dayStressSemantics": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressLearning": "仍在了解你的平常水平",
+  "dayStressChartTitle": "今天",
+  "dayStressChartHint": "长按可查看任意时刻",
+  "dayStressLegendAsleep": "睡眠",
+  "dayStressLegendActive": "活动中，不计分",
+  "dayStressTotalsTitle": "今天各级别的时长",
+  "dayStressTotalsSub": "仅计清醒时间，不含睡眠。",
+  "dayStressTotalsSubUsual": "清醒时间，与你平常到这个时刻的情况相比。",
+  "dayStressUsual": "平常 {amount}",
+  "@dayStressUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActiveTotal": "活动中，未计入：{amount}",
+  "@dayStressActiveTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNightHeading": "昨晚",
+  "dayStressNote": "EmmaFit 的估算，并非医学测量。今天的级别将你的心率，以及静止时的心率变异性，与你平常的静息水平作比较。运动时段不计入。昨晚的数值来自你睡眠时的心跳。"
 }

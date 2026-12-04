@@ -9722,5 +9722,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dayStressLow": "Низкий",
+  "dayStressMedium": "Средний",
+  "dayStressHigh": "Высокий",
+  "dayStressNow": "Сейчас · {time}",
+  "@dayStressNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActive": "Активность",
+  "dayStressActiveNoReading": "Вы двигаетесь или восстанавливаетесь. Сегодня показаний ещё нет.",
+  "dayStressActiveSub": "Вы двигаетесь или восстанавливаетесь. Последнее показание: {level} в {time}.",
+  "@dayStressActiveSub": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressStale": "Последнее показание · {time}",
+  "@dayStressStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNone": "Сегодня показаний ещё нет",
+  "dayStressSemantics": "Стресс {level} из 3, {word}",
+  "@dayStressSemantics": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressLearning": "Ваш обычный уровень ещё определяется",
+  "dayStressChartTitle": "Сегодня",
+  "dayStressChartHint": "Нажмите и удерживайте, чтобы посмотреть любой момент",
+  "dayStressLegendAsleep": "Сон",
+  "dayStressLegendActive": "Активность, без оценки",
+  "dayStressTotalsTitle": "Время на каждом уровне сегодня",
+  "dayStressTotalsSub": "Только во время бодрствования. Сон не учитывается.",
+  "dayStressTotalsSubUsual": "Во время бодрствования, в сравнении с обычным для вас к этому времени дня.",
+  "dayStressUsual": "обычно {amount}",
+  "@dayStressUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActiveTotal": "Активность, не учтено: {amount}",
+  "@dayStressActiveTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNightHeading": "Прошлая ночь",
+  "dayStressNote": "Оценка EmmaFit, не медицинское измерение. Сегодняшний уровень сравнивает ваш пульс и, когда вы неподвижны, вариабельность сердечного ритма с вашими обычными значениями в покое. Тренировки не учитываются. Прошлая ночь оценивается по сердцебиению во время сна."
 }

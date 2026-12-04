@@ -4323,5 +4323,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dayStressLow": "कम",
+  "dayStressMedium": "मध्यम",
+  "dayStressHigh": "अधिक",
+  "dayStressNow": "अभी · {time}",
+  "@dayStressNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActive": "सक्रिय",
+  "dayStressActiveNoReading": "आप चल-फिर रही हैं या शरीर शांत हो रहा है। आज अभी कोई रीडिंग नहीं।",
+  "dayStressActiveSub": "आप चल-फिर रही हैं या शरीर शांत हो रहा है। पिछली रीडिंग {level}, {time} पर।",
+  "@dayStressActiveSub": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressStale": "पिछली रीडिंग · {time}",
+  "@dayStressStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNone": "आज अभी कोई रीडिंग नहीं",
+  "dayStressSemantics": "तनाव 3 में से {level}, {word}",
+  "@dayStressSemantics": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressLearning": "आपका सामान्य स्तर अभी सीखा जा रहा है",
+  "dayStressChartTitle": "आज",
+  "dayStressChartHint": "किसी भी पल को पढ़ने के लिए दबाकर रखें",
+  "dayStressLegendAsleep": "नींद",
+  "dayStressLegendActive": "सक्रिय, स्कोर नहीं",
+  "dayStressTotalsTitle": "आज हर स्तर में बिताया समय",
+  "dayStressTotalsSub": "केवल जागते समय। नींद नहीं गिनी जाती।",
+  "dayStressTotalsSubUsual": "जागते समय, दिन के इस समय तक आपके सामान्य की तुलना में।",
+  "dayStressUsual": "सामान्य {amount}",
+  "@dayStressUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressActiveTotal": "सक्रिय, गिना नहीं गया: {amount}",
+  "@dayStressActiveTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStressNightHeading": "पिछली रात",
+  "dayStressNote": "EmmaFit का अनुमान, कोई चिकित्सकीय माप नहीं। आज का स्तर आपकी हृदय गति की, और स्थिर रहने पर आपकी हृदय गति परिवर्तनशीलता की, आपके सामान्य विश्राम स्तरों से तुलना करता है। व्यायाम शामिल नहीं है। पिछली रात का स्कोर सोते समय आपकी धड़कन से पढ़ा जाता है।"
 }

@@ -1,17 +1,22 @@
-// STRESS — the EmmaFit Stress screen, built around the NIGHTLY score.
+// STRESS — the EmmaFit Stress screen.
 //
-// The app has one stress measure: the Baevsky stress index over last night's
-// sleep beats, mapped to 0–100 with a level (low / normal / elevated / high).
-// There is no continuous or "current" stress, and the daytime HRV code refuses
-// one on purpose (DerivationEngine._daytimeHrv). So this screen shows:
-//   * last night's score and level,
-//   * the stored nightly scores over 7 or 30 days against her usual range,
-//   * a "Today" section that charts her existing daytime heart rate and
-//     still-minute HRV against her baselines, with NO score, gauge or level,
-//   * the "not a medical measure" note.
+// Two measures, both EmmaFit estimates and neither a medical one:
 //
-// Everything here renders; nothing here computes a metric. A reading that does
-// not exist is hidden or "—", never a sample number.
+//   * TODAY, 0–3 (snag H5c): our own daytime level, built in the app layer by
+//     `day_stress_model.dart` from the day's heart rate against her usual
+//     resting heart rate, with exercise left out. The engine deliberately
+//     publishes no daytime stress (DerivationEngine._daytimeHrv says why);
+//     this one is ours, leans on heart rate rather than daytime wrist HRV, and
+//     is labelled as an estimate. Drawn by `stress_day.dart`: a gauge, the day
+//     line with sleep shaded, and the time in each level.
+//   * LAST NIGHT, 0–100: the engine's Baevsky stress index over the night's
+//     sleep beats, with its level, and the stored nights over 7 or 30 days.
+//
+// When the daytime level can't be worked out yet (under two band nights, no
+// data today), the screen is the nightly score plus today's plain heart-rate
+// and still-minute HRV charts, with no gauge or level.
+//
+// A reading that does not exist is hidden or "—", never a sample number.
 
 import 'dart:math' as math;
 
@@ -24,8 +29,10 @@ import '../../l10n/app_localizations.dart';
 import '../../state/clock_format.dart' show formatClockOf;
 import '../skeleton/guide_plot.dart' show GuidePlot;
 import '../ui2.dart';
-import 'home_screen.dart' show ChartPoint, denseDays, go, pointsOf, repoOf;
+import 'home_screen.dart'
+    show ChartPoint, denseDays, derivingOf, go, pointsOf, repoOf;
 import 'metric_detail.dart' show MetricDetail, detailScaffold;
+import 'stress_day.dart';
 import 'today_cards.dart' show TodayVitals, stressLevelColor, stressLevelWord;
 
 /// Copy for this screen. UK English, one place, ready to move into the ARBs.
@@ -60,6 +67,11 @@ class StressCopy {
       "EmmaFit's own estimate of how settled your body was overnight, from "
       'your heartbeat while you slept, compared with your usual. '
       'Not a medical measure.';
+  static const dayNote =
+      "EmmaFit estimate, not a medical measure. Today's level compares your "
+      'heart rate, and your heart rate variability when you are still, with '
+      'your usual resting levels. Exercise is left out. Last night is read '
+      'from your heartbeat while you slept.';
 
   static String measuredWhileAsleep(String from, String to) =>
       'Last night · measured while you slept, $from – $to';
@@ -92,7 +104,11 @@ class StressData {
   final double? restingUsual;
   final UsualRange? hrvBand;
 
+  /// Today's 0–3 level, or null when it can't be worked out yet.
+  final DayStressView? day;
+
   const StressData({
+    this.day,
     this.history = const [],
     this.band,
     this.hrToday = const [],
@@ -147,6 +163,8 @@ class StressData {
         ? (heart!['baselines'] as Map).cast<String, dynamic>()
         : null;
     return StressData(
+      day: await soft<DayStressView?>(
+          () => DayStressBook.load(repo, now: now)),
       history: history,
       band: band,
       hrToday: hr,
@@ -170,6 +188,7 @@ class StressScreen extends StatefulWidget {
 class _StressScreenState extends State<StressScreen> {
   StressData? _d;
   bool _started = false;
+  bool _wasDeriving = false;
   int _days = 7;
 
   @override
@@ -177,6 +196,10 @@ class _StressScreenState extends State<StressScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    _load();
+  }
+
+  void _load() {
     final repo = repoOf(context);
     if (repo == null) {
       _d = const StressData();
@@ -187,7 +210,7 @@ class _StressScreenState extends State<StressScreen> {
         if (mounted) setState(() => _d = d);
       },
       onError: (_) {
-        if (mounted) setState(() => _d = const StressData());
+        if (mounted && _d == null) setState(() => _d = const StressData());
       },
     );
   }
@@ -197,7 +220,34 @@ class _StressScreenState extends State<StressScreen> {
     final p = P.of(c);
     final v = widget.vitals;
     final d = _d;
+    // New band data has landed and been worked through: read today again, so
+    // the level keeps up while the screen stays open.
+    final deriving = derivingOf(c);
+    if (_wasDeriving && !deriving) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
+    _wasDeriving = deriving;
+    final day = d?.day;
+    final l = AppLocalizations.of(c);
     return detailScaffold(c, StressCopy.title, [
+      if (day != null) ...[
+        DayStressGauge(day),
+        const SizedBox(height: S.x5),
+        DayStressChart(day),
+        const SizedBox(height: S.x3),
+        DayStressTotalsCard(day),
+        const SizedBox(height: S.x6),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: S.x4),
+          child: Text(
+            l?.dayStressNightHeading ?? StressCopy.lastNight,
+            style: F.head.copyWith(color: p.ink),
+          ),
+        ),
+        const SizedBox(height: S.x3),
+      ],
       _Hero(v),
       if (StressCopy.message(v.stressLevel).isNotEmpty) ...[
         const SizedBox(height: S.x3),
@@ -216,7 +266,7 @@ class _StressScreenState extends State<StressScreen> {
           days: _days,
           onDays: (n) => setState(() => _days = n),
         ),
-        if (d.hrToday.isNotEmpty || d.hrvToday.isNotEmpty) ...[
+        if (day == null && (d.hrToday.isNotEmpty || d.hrvToday.isNotEmpty)) ...[
           const SizedBox(height: S.x6),
           // Inset by the cards' own padding, so the heading starts where the
           // card titles below it start instead of on the cards' outer edge.
@@ -284,7 +334,9 @@ class _StressScreenState extends State<StressScreen> {
           const SizedBox(width: S.x2),
           Expanded(
             child: Text(
-              StressCopy.note,
+              day == null
+                  ? StressCopy.note
+                  : (l?.dayStressNote ?? StressCopy.dayNote),
               style: F.hint.copyWith(color: p.ink3),
             ),
           ),
