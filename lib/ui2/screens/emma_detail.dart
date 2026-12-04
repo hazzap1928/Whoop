@@ -835,7 +835,8 @@ class RecoveryDriverRow extends StatelessWidget {
         s == null || s.max <= s.min ? .5 : ((v - s.min) / (s.max - s.min)).clamp(0.0, 1.0);
     return Semantics(
       container: true,
-      label: '$name ${unit == null ? value : '$value $unit'}. $usual. $effect',
+      label: '$name ${unit == null ? value : '$value $unit'}. $usual'
+          '${effect.isEmpty ? '' : '. $effect'}',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: S.x3),
@@ -910,9 +911,10 @@ class RecoveryDriverRow extends StatelessWidget {
             runSpacing: 2,
             children: [
               Text(usual, style: F.hint.copyWith(color: p.ink3)),
-              Text(effect,
-                  style: F.hint.copyWith(
-                      color: effectColor, fontWeight: FontWeight.w700)),
+              if (effect.isNotEmpty)
+                Text(effect,
+                    style: F.hint.copyWith(
+                        color: effectColor, fontWeight: FontWeight.w700)),
             ],
           ),
         ]),

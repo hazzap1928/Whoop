@@ -542,7 +542,8 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
             ? (b?['past_mdc'] == true ? 'Outside usual' : 'Within usual')
             : r != null && r.measured
                 ? TodayCopy.stillLearning
-                : TodayCopy.notMeasuredShort,
+                // Not measured: the row's value already says so, once.
+                : '',
       };
       final ptsText = pts == null
           ? ''
