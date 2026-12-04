@@ -20,7 +20,7 @@ import '../ui2.dart';
 import '../guides/guide_catalogue.dart' show bandGenerationOf;
 import '../guides/help_screen.dart' show HelpScreen;
 import '../screens/home_screen.dart'
-    show envValue, lowBattery, overnightMetric;
+    show envValue, hm, lowBattery, overnightMetric;
 import '../../data/auto_backup.dart' show BackupCadence;
 import '../../data/local_repository.dart' show kDefaultStepGoal;
 import '../../health/health_export.dart' show HealthLinkState;
@@ -711,10 +711,8 @@ Future<int?> askStepGoal(BuildContext c, int current) async {
   return v;
 }
 
-/// "7 h 50 min" / "45 min".
-String hoursMinutes(int minutes) => minutes < 60
-    ? '$minutes min'
-    : '${minutes ~/ 60} h ${(minutes % 60).toString().padLeft(2, '0')} min';
+/// "8h 35m" / "45m": the same form the Sleep and Today screens print.
+String hoursMinutes(int minutes) => hm(minutes);
 
 /// "10,000".
 String groupThousands(int v) {
@@ -1383,12 +1381,24 @@ class ProfileRow extends StatelessWidget {
                 _PillSwitch(on: on),
               ] else if (!big && valueText != null) ...[
                 const SizedBox(width: S.x3),
-                Flexible(child: valueText),
+                // Not a Flexible: beside the Expanded label that split the
+                // row in half and left the value (and its chevron) stranded
+                // short of the right edge. The label takes what the value
+                // does not need; a long value wraps within half the screen.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(c).width * .5),
+                  child: valueText,
+                ),
               ],
+              // Every value ends at the same right-hand line: a row that
+              // opens nothing keeps the chevron's slot empty rather than
+              // letting its value run 22 px further right than its neighbours'.
               if (on == null && onTap != null) ...[
                 const SizedBox(width: S.x1 + 2),
                 Icon(LucideIcons.chevronRight, size: 16, color: p.ink3),
-              ],
+              ] else if (on == null && !big && valueText != null)
+                const SizedBox(width: S.x1 + 2 + 16),
             ],
           ),
         ),
