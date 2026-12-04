@@ -30,6 +30,18 @@ String dayStressWord(AppLocalizations? l, DayStressLevel v) => switch (v) {
       DayStressLevel.high => l?.dayStressHigh ?? 'High',
     };
 
+/// The whole hour nearest the middle of [t0]…[t1] (epoch seconds, local
+/// time), for the chart's middle axis label. Null when no whole hour sits in
+/// the middle half of the span, where a label would crowd an end label.
+int? dayStressMidHour(int t0, int t1) {
+  if (t1 <= t0) return null;
+  final m = DateTime.fromMillisecondsSinceEpoch((t0 + (t1 - t0) ~/ 2) * 1000);
+  final hour = DateTime(m.year, m.month, m.day, m.hour + (m.minute >= 30 ? 1 : 0));
+  final t = hour.millisecondsSinceEpoch ~/ 1000;
+  final margin = (t1 - t0) ~/ 4;
+  return t >= t0 + margin && t <= t1 - margin ? t : null;
+}
+
 String _clock(int t) =>
     formatClockOf(DateTime.fromMillisecondsSinceEpoch(t * 1000));
 
@@ -387,19 +399,34 @@ class _DayStressChartState extends State<DayStressChart> {
           const SizedBox(height: S.x2),
           // Scaled down rather than wrapped, so three clock times still fit
           // one line at the largest text sizes.
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final t in [t0, t0 + (t1 - t0) ~/ 2, t1])
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(_clock(t),
-                        style: F.over.copyWith(color: p.ink3)),
+          // The ends are the chart's own edges. The middle label is the whole
+          // hour nearest the midpoint, set where that hour falls on the axis,
+          // rather than the midpoint's own odd time ("12:00", not "11:47").
+          Builder(builder: (c) {
+            Widget label(int t) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(_clock(t),
+                      style: F.over.copyWith(color: p.ink3)),
+                );
+            final mid = dayStressMidHour(t0, t1);
+            return Stack(children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(child: label(t0)),
+                  Flexible(child: label(t1)),
+                ],
+              ),
+              if (mid != null)
+                Positioned.fill(
+                  child: Align(
+                    alignment:
+                        FractionalOffset((mid - t0) / (t1 - t0), 0),
+                    child: label(mid),
                   ),
                 ),
-            ],
-          ),
+            ]);
+          }),
           const SizedBox(height: S.x3),
           Wrap(
             spacing: S.x4,
