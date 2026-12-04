@@ -42,7 +42,7 @@ void main() {
   test('only measured readings are counted', () {
     final s = _v([_rhr(51), _hrv(48), _resp(null), _skin(0.2)]).status();
     expect(s.title, 'All normal');
-    expect(s.sub, '3 of 3 in range');
+    expect(s.sub, '3 of 3 fine');
   });
 
   test('amber only in the worrying direction', () {
@@ -58,7 +58,15 @@ void main() {
     // A worrying reading wins over a neutral one, and the count is honest.
     final mixed = _v([_rhr(43), _hrv(30), _resp(14)]).status();
     expect(mixed.title, 'Low · HRV');
-    expect(mixed.sub, '1 of 3 in range');
+    expect(mixed.sub, '2 of 3 fine');
+    // Good news on two readings and a worry on the third is not "0 of 3".
+    final good = _v([_rhr(43), _hrv(70), _resp(17)]).status();
+    expect(good.title, 'Elevated · Respiratory rate');
+    expect(good.sub, '2 of 3 fine');
+    // Good news alone is never amber.
+    final allGood = _v([_rhr(43), _hrv(70), _resp(14)]).status();
+    expect(allGood.warn, isFalse);
+    expect(allGood.title, 'All normal');
   });
 
   test('no usual range yet says so instead of judging', () {

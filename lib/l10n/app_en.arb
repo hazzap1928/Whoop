@@ -19023,9 +19023,9 @@
   "@emmaHealthAllNormal": {
     "description": "Today, Health monitor card headline when no overnight reading is out of range in a direction worth watching."
   },
-  "emmaHealthInRange": "{n} of {of} in range",
+  "emmaHealthInRange": "{n} of {of} fine",
   "@emmaHealthInRange": {
-    "description": "Today, Health monitor card: how many of the readings measured last night sit inside the usual range.",
+    "description": "Today, Health monitor card: how many of the readings measured last night are fine: inside the usual range, or outside it in the healthy direction.",
     "placeholders": {
       "n": {
         "type": "int"

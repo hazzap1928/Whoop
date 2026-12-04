@@ -85,7 +85,7 @@ class TodayCopy {
   static const skinNormal = 'Normal';
   static const skinUsual = 'Compared with your usual nights';
 
-  static String inRange(int n, int of) => '$n of $of in range';
+  static String inRange(int n, int of) => '$n of $of fine';
   static String yourUsual(String range) => 'Your usual: $range';
   static String lastChecked(String time) => 'Last checked $time · $tapToUpdate';
   static String measuredWhileAsleep(String from, String to) =>
@@ -331,7 +331,8 @@ class TodayVitals {
   ///
   /// Only readings last night actually produced AND that have a usual range
   /// are counted, so the denominator is what was judged, never the five the
-  /// sheet could show. Amber is kept for a reading outside her usual in the
+  /// sheet could show. A reading outside her usual in the healthy direction
+  /// counts as fine, so the count never reads worse than the night was. Amber is kept for a reading outside her usual in the
   /// direction worth watching ([VitalReading.worrying]); one outside it the
   /// other way is named neutrally under "All normal".
   ({String title, String sub, bool warn, bool ok}) status(
@@ -358,7 +359,9 @@ class TodayVitals {
     }
     final worry = [for (final r in j) if (r.worrying) r];
     final neutral = [for (final r in j) if (r.benign) r];
-    final inside = j.length - worry.length - neutral.length;
+    // "Fine" is everything not worth watching: inside her usual, or outside
+    // it in the healthy direction (a low resting rate, a high HRV).
+    final fine = j.length - worry.length;
     String count(int n) =>
         l?.emmaHealthInRange(n, j.length) ?? TodayCopy.inRange(n, j.length);
     String more(List<VitalReading> rs) =>
@@ -366,7 +369,7 @@ class TodayVitals {
     final allNormal = l?.emmaHealthAllNormal ?? TodayCopy.allNormal;
     if (worry.isEmpty) {
       if (neutral.isEmpty) {
-        return (title: allNormal, sub: count(inside), warn: false, ok: true);
+        return (title: allNormal, sub: count(fine), warn: false, ok: true);
       }
       final first = neutral.first;
       final line = first.side == Side.above
@@ -387,7 +390,7 @@ class TodayVitals {
         : (l?.emmaHealthLow(first.label) ?? 'Low · ${first.label}');
     return (
       title: '$title${more(worry)}',
-      sub: count(inside),
+      sub: count(fine),
       warn: true,
       ok: false
     );
