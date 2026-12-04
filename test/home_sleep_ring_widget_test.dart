@@ -11,6 +11,13 @@
 //     view of a slept night did the same even when a need existed.
 // Both are pinned below: a slept night is never an empty bar, and the need
 // reaches the ring from both loaders.
+//
+// SNAG H2: the ring's headline is now the EmmaFit 0–100 sleep score, not
+// "% of need" (which reached 107 %). The stage arcs keep their proportions and
+// fill to the score; the caption names the need the night was judged against,
+// and says "EmmaFit estimate" in the first fortnight or on the 8 h starting
+// need. These fixtures carry no loaded score, so the ring scores the night
+// from duration and need alone, as night 1 — always an estimate.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,8 +60,10 @@ HomeData _slept({
   Metric? need,
   SleepStageMin? stages = _stages,
   num duration = 442,
+  SleepScore? score,
 }) =>
     HomeData(
+      sleepScore: score,
       dayId: '2026-10-09',
       readiness: const Metric(value: 82, confidence: .8, tier: MetricTier.high),
       strain: const Metric(value: 9.0, confidence: .6, tier: MetricTier.estimate),
@@ -209,32 +218,45 @@ void main() {
         cols[SleepStage.light],
         cols[SleepStage.awake],
       ]);
-      // All 472 staged minutes divide the earned 442/480-lap sweep.
+      // All 472 staged minutes divide the score's sweep: 442 of an 8 h
+      // starting need is a score of 92.
       expect([for (final a in ring.arcs) a.fraction], [
-        closeTo(442 / 480 * 70 / 472, 1e-9),
-        closeTo(442 / 480 * 95 / 472, 1e-9),
-        closeTo(442 / 480 * 277 / 472, 1e-9),
-        closeTo(442 / 480 * 30 / 472, 1e-9),
+        closeTo(.92 * 70 / 472, 1e-9),
+        closeTo(.92 * 95 / 472, 1e-9),
+        closeTo(.92 * 277 / 472, 1e-9),
+        closeTo(.92 * 30 / 472, 1e-9),
       ]);
       expect(ring.arcs.fold<double>(0, (s, a) => s + a.fraction),
-          closeTo(442 / 480, 1e-9));
+          closeTo(.92, 1e-9));
       expect(ring.track, _p(t).track);
     });
 
-    testWidgets('value is the duration; sub is "92% of 8h 00m (default)" when '
-        'the target is the default', (t) async {
+    testWidgets('value is the duration, the score is in the ring, and the '
+        'caption names the 8 h starting need as an estimate', (t) async {
       await _pump(t, _slept());
       expect(find.text('7h 22m'), findsOneWidget);
-      _caption('92% of 8h 00m (default)', ['92% of 8h · default target', '92% of default 8h']);
+      expect(find.text('92'), findsOneWidget);
+      _caption('EmmaFit estimate · 8h 00m starting need', ['Estimate · 8h start']);
     });
 
-    testWidgets('a learned need is the target and is NOT labelled default',
+    testWidgets('a learned need past the first fortnight: plain "Need", no '
+        'estimate', (t) async {
+      await _pump(
+          t,
+          _slept(
+              need: _min(462),
+              score: sleepScore(asleepMin: 442, needMin: 462, nightNumber: 30)));
+      expect(find.text('96'), findsOneWidget);
+      _caption('Need 7h 42m', ['Need 7h 42m']);
+      expect(find.textContaining('stimate'), findsNothing);
+      final ring = _sleepPainter(t) as StageRing;
+      expect(ring.arcs.first.fraction, closeTo(.96 * 70 / 472, 1e-9));
+    });
+
+    testWidgets('a learned need in the first fortnight is still an estimate',
         (t) async {
       await _pump(t, _slept(need: _min(462)));
-      expect(find.text('96% of 7h 42m'), findsOneWidget);
-      expect(find.textContaining('default'), findsNothing);
-      final ring = _sleepPainter(t) as StageRing;
-      expect(ring.arcs.first.fraction, closeTo(442 / 462 * 70 / 472, 1e-9));
+      _caption('EmmaFit estimate · need 7h 42m', ['Estimate · need 7h 42m']);
     });
 
     testWidgets('no stage totals => ONE solid arc in the sleep colour, never '
@@ -245,12 +267,12 @@ void main() {
       expect(painter, isA<Ring>());
       final ring = painter as Ring;
       expect(ring.color, _p(t).on(C.blue));
-      expect(ring.v, closeTo(442 / 480, 1e-9));
+      expect(ring.v, closeTo(.92, 1e-9));
       expect(ring.solid, isTrue);
     });
 
-    testWidgets('a night longer than the target is drawn past a full circle',
-        (t) async {
+    testWidgets('a night longer than the need never passes a full circle '
+        '(it used to spiral to 113 %)', (t) async {
       await _pump(
         t,
         _slept(
@@ -260,24 +282,26 @@ void main() {
       );
       final ring = _sleepPainter(t) as StageRing;
       final sweep = ring.arcs.fold<double>(0, (s, a) => s + a.fraction);
-      expect(sweep, closeTo(540 / 480, 1e-9));
-      _caption('113% of 8h 00m (default)', ['113% of 8h · default target', '113% of default 8h']);
+      // An estimate stops at 99.
+      expect(sweep, closeTo(.99, 1e-9));
+      expect(find.text('99'), findsOneWidget);
+      _caption('EmmaFit estimate · 8h 00m starting need', ['Estimate · 8h start']);
     });
 
     testWidgets('stages still draw at the accessibility text size',
         (t) async {
       await _pump(t, _slept(), textScale: 2);
       expect(_sleepPainter(t), isA<StageRing>());
-      _caption('92% of 8h 00m (default)', ['92% of 8h · default target', '92% of default 8h']);
+      _caption('EmmaFit estimate · 8h 00m starting need', ['Estimate · 8h start']);
     });
 
-    testWidgets('spoken text carries the percentage and the default label',
+    testWidgets('spoken text carries the score and the starting-need label',
         (t) async {
       final h = t.ensureSemantics();
       await _pump(t, _slept());
       expect(
-        find.bySemanticsLabel(
-            RegExp(r'Sleep\. 7h 22m\. 92% of 8h 00m \(default\)')),
+        find.bySemanticsLabel(RegExp(
+            r'Sleep\. 7h 22m\. Sleep score 92\. EmmaFit estimate · 8h 00m starting need')),
         findsOneWidget,
       );
       h.dispose();
@@ -291,14 +315,14 @@ void main() {
       expect(find.text('No target yet'), findsNothing);
       final ring = _sleepPainter(t) as Ring;
       expect(ring.v, greaterThan(0));
-      _caption('92% of 8h 00m (default)', ['92% of 8h · default target', '92% of default 8h']);
+      _caption('EmmaFit estimate · 8h 00m starting need', ['Estimate · 8h start']);
     });
 
-    testWidgets('scored night + learned need present: the "of" target is '
-        'there AND the bar is filled', (t) async {
+    testWidgets('scored night + learned need present: the need is named AND '
+        'the bar is filled', (t) async {
       await _pump(t, _slept(need: _min(462), stages: null));
-      expect(find.text('96% of 7h 42m'), findsOneWidget);
-      expect((_sleepPainter(t) as Ring).v, closeTo(442 / 462, 1e-9));
+      _caption('EmmaFit estimate · need 7h 42m', ['Estimate · need 7h 42m']);
+      expect((_sleepPainter(t) as Ring).v, closeTo(.96, 1e-9));
     });
 
     test('HomeData.load carries the learned need and the stage totals of a '
@@ -342,7 +366,7 @@ void main() {
           _Repo(night: _nightMap), '2026-10-08'));
       await _pump(t, d!);
       expect(find.text('No target yet'), findsNothing);
-      _caption('92% of 8h 00m (default)', ['92% of 8h · default target', '92% of default 8h']);
+      _caption('EmmaFit estimate · 8h 00m starting need', ['Estimate · 8h start']);
       expect(_sleepPainter(t), isA<StageRing>());
     });
   });

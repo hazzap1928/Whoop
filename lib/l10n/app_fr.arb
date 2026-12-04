@@ -4226,5 +4226,102 @@
   "whyRespNoRhythm": "Aucun rythme respiratoire régulier n'a pu être repéré la nuit dernière.",
   "whyRespDisagreed": "Les mesures de respiration de la nuit différaient trop entre elles pour donner une valeur fiable.",
   "dayStepsComingSoon": "Le comptage des pas depuis votre bracelet arrive bientôt.",
-  "beatsNotScreenedNoData": " La nuit dernière n'a pas été dépistée : il n'y avait pas assez de données."
+  "beatsNotScreenedNoData": " La nuit dernière n'a pas été dépistée : il n'y avait pas assez de données.",
+  "sleepScoreCaption": "Score de sommeil",
+  "sleepScoreEstimate": "Estimation EmmaFit",
+  "sleepScoreStartingNeed": "Besoin de départ",
+  "sleepScoreStartingNeedHint": "8h standard jusqu'à ce que votre besoin soit appris",
+  "sleepScoreMore": "{amount} de plus que votre besoin",
+  "@sleepScoreMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShort": "{amount} sous votre besoin",
+  "@sleepScoreShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreMoreStarting": "{amount} de plus que le besoin de départ",
+  "@sleepScoreMoreStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShortStarting": "{amount} sous le besoin de départ",
+  "@sleepScoreShortStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreOnNeed": "Pile votre besoin",
+  "sleepScoreBreakdownTitle": "Ce qui fait votre score",
+  "sleepScorePartHours": "Heures vs besoin",
+  "sleepScorePartConsistency": "Régularité du sommeil",
+  "sleepScorePartEfficiency": "Efficacité du sommeil",
+  "sleepScorePartStress": "Faible stress nocturne",
+  "sleepScoreLevelLow": "Faible",
+  "sleepScoreLevelFair": "Moyen",
+  "sleepScoreLevelGood": "Bon",
+  "sleepScoreMissingConsistency": "Nécessite la nuit précédente",
+  "sleepScoreMissingReading": "Aucune mesure pour cette nuit",
+  "sleepScoreEstimateNote": "Une estimation EmmaFit pendant les 14 premières nuits et jusqu'à ce qu'EmmaFit connaisse votre besoin de sommeil : elle ne peut donc pas encore atteindre 100.",
+  "sleepScoreAbout": "Notre propre score de 0 à 100 : heures par rapport à votre besoin (55 %), efficacité (20 %), régularité (15 %) et stress nocturne (10 %).",
+  "homeSleepScoreNeed": "Besoin {need}",
+  "@homeSleepScoreNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeed": "Estimation EmmaFit · besoin {need}",
+  "@homeSleepScoreEstimateNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeedTight": "Estimation · besoin {need}",
+  "@homeSleepScoreEstimateNeedTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStart": "Estimation EmmaFit · besoin de départ {need}",
+  "@homeSleepScoreEstimateStart": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStartTight": "Estimation · départ {need}",
+  "@homeSleepScoreEstimateStartTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreWeekRead": "note {score}",
+  "@sleepScoreWeekRead": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  }
 }

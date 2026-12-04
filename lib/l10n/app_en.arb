@@ -19151,5 +19151,163 @@
   "whyRespNoRhythm": "No steady breathing rhythm could be picked out last night.",
   "whyRespDisagreed": "The breathing readings through the night disagreed too much to give one reliable number.",
   "dayStepsComingSoon": "Step counting from your band is coming soon.",
-  "beatsNotScreenedNoData": " Last night was not screened: there was not enough data."
+  "beatsNotScreenedNoData": " Last night was not screened: there was not enough data.",
+  "sleepScoreCaption": "Sleep score",
+  "@sleepScoreCaption": {
+    "description": "Sleep ring caption and Trends card title: the EmmaFit 0-100 sleep score."
+  },
+  "sleepScoreEstimate": "EmmaFit estimate",
+  "@sleepScoreEstimate": {
+    "description": "Chip under the sleep score in the first 14 nights or while the starting 8h need is used."
+  },
+  "sleepScoreStartingNeed": "Starting need",
+  "@sleepScoreStartingNeed": {
+    "description": "Tile label: the standard starting sleep need used before the user's own is learned."
+  },
+  "sleepScoreStartingNeedHint": "standard 8h until your need is learned",
+  "@sleepScoreStartingNeedHint": {
+    "description": "Tile hint under the starting need."
+  },
+  "sleepScoreMore": "{amount} more than you needed",
+  "@sleepScoreMore": {
+    "description": "Under the sleep score: slept longer than the need. amount is a duration like 33 min.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShort": "{amount} short of your need",
+  "@sleepScoreShort": {
+    "description": "Under the sleep score: slept less than the need.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreMoreStarting": "{amount} more than the starting need",
+  "@sleepScoreMoreStarting": {
+    "description": "As sleepScoreMore, against the standard starting need.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShortStarting": "{amount} short of the starting need",
+  "@sleepScoreShortStarting": {
+    "description": "As sleepScoreShort, against the standard starting need.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreOnNeed": "Right on your need",
+  "@sleepScoreOnNeed": {
+    "description": "Under the sleep score: within 5 minutes of the need."
+  },
+  "sleepScoreBreakdownTitle": "What made your score",
+  "@sleepScoreBreakdownTitle": {
+    "description": "Title of the sleep score breakdown card."
+  },
+  "sleepScorePartHours": "Hours vs need",
+  "@sleepScorePartHours": {
+    "description": "Breakdown row: time asleep against the sleep need."
+  },
+  "sleepScorePartConsistency": "Sleep consistency",
+  "@sleepScorePartConsistency": {
+    "description": "Breakdown row: how closely sleep and wake times matched the night before."
+  },
+  "sleepScorePartEfficiency": "Sleep efficiency",
+  "@sleepScorePartEfficiency": {
+    "description": "Breakdown row: share of time in bed spent asleep."
+  },
+  "sleepScorePartStress": "Low sleep stress",
+  "@sleepScorePartStress": {
+    "description": "Breakdown row: overnight stress; 100% means calm."
+  },
+  "sleepScoreLevelLow": "Low",
+  "@sleepScoreLevelLow": {
+    "description": "Breakdown key: under 70."
+  },
+  "sleepScoreLevelFair": "Fair",
+  "@sleepScoreLevelFair": {
+    "description": "Breakdown key: 70 to 89."
+  },
+  "sleepScoreLevelGood": "Good",
+  "@sleepScoreLevelGood": {
+    "description": "Breakdown key: 90 and over."
+  },
+  "sleepScoreMissingConsistency": "Needs the night before",
+  "@sleepScoreMissingConsistency": {
+    "description": "Breakdown row with no figure: consistency needs the previous night."
+  },
+  "sleepScoreMissingReading": "No reading for this night",
+  "@sleepScoreMissingReading": {
+    "description": "Breakdown row with no figure for this night."
+  },
+  "sleepScoreEstimateNote": "An EmmaFit estimate for the first 14 nights and until EmmaFit learns your sleep need, so it can't reach 100 yet.",
+  "@sleepScoreEstimateNote": {
+    "description": "Footnote of the breakdown card while the score is an estimate."
+  },
+  "sleepScoreAbout": "Our own 0–100 score: hours against your need (55%), efficiency (20%), consistency (15%) and sleep stress (10%).",
+  "@sleepScoreAbout": {
+    "description": "Footnote of the breakdown card: how the score is made."
+  },
+  "homeSleepScoreNeed": "Need {need}",
+  "@homeSleepScoreNeed": {
+    "description": "Today sleep ring caption: the learned sleep need.",
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeed": "EmmaFit estimate · need {need}",
+  "@homeSleepScoreEstimateNeed": {
+    "description": "Today sleep ring caption while the score is an estimate.",
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeedTight": "Estimate · need {need}",
+  "@homeSleepScoreEstimateNeedTight": {
+    "description": "Shorter homeSleepScoreEstimateNeed for narrow screens.",
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStart": "EmmaFit estimate · {need} starting need",
+  "@homeSleepScoreEstimateStart": {
+    "description": "Today sleep ring caption while using the standard starting need.",
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStartTight": "Estimate · {need} start",
+  "@homeSleepScoreEstimateStartTight": {
+    "description": "Shorter homeSleepScoreEstimateStart for narrow screens.",
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreWeekRead": "score {score}",
+  "@sleepScoreWeekRead": {
+    "description": "Last 7 nights chart readout after the duration, e.g. 'Tue · 7h 07m · score 71'.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  }
 }

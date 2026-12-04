@@ -4226,5 +4226,102 @@
   "whyRespNoRhythm": "昨晚未能识别出稳定的呼吸节律。",
   "whyRespDisagreed": "整晚的呼吸读数彼此差异太大，无法给出一个可靠的数值。",
   "dayStepsComingSoon": "手环计步功能即将推出。",
-  "beatsNotScreenedNoData": " 昨晚未进行筛查：数据不足。"
+  "beatsNotScreenedNoData": " 昨晚未进行筛查：数据不足。",
+  "sleepScoreCaption": "睡眠评分",
+  "sleepScoreEstimate": "EmmaFit 估算",
+  "sleepScoreStartingNeed": "起始需求",
+  "sleepScoreStartingNeedHint": "在了解你的需求之前按标准 8 小时计算",
+  "sleepScoreMore": "比所需多 {amount}",
+  "@sleepScoreMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShort": "比你的需求少 {amount}",
+  "@sleepScoreShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreMoreStarting": "比起始需求多 {amount}",
+  "@sleepScoreMoreStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShortStarting": "比起始需求少 {amount}",
+  "@sleepScoreShortStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreOnNeed": "正好满足需求",
+  "sleepScoreBreakdownTitle": "评分构成",
+  "sleepScorePartHours": "时长与需求",
+  "sleepScorePartConsistency": "睡眠规律性",
+  "sleepScorePartEfficiency": "睡眠效率",
+  "sleepScorePartStress": "睡眠压力低",
+  "sleepScoreLevelLow": "低",
+  "sleepScoreLevelFair": "一般",
+  "sleepScoreLevelGood": "良好",
+  "sleepScoreMissingConsistency": "需要前一晚的数据",
+  "sleepScoreMissingReading": "这一晚没有读数",
+  "sleepScoreEstimateNote": "前 14 晚以及 EmmaFit 了解你的睡眠需求之前，这是 EmmaFit 估算，因此暂时达不到 100。",
+  "sleepScoreAbout": "我们自己的 0–100 评分：时长与需求之比（55%）、效率（20%）、规律性（15%）和睡眠压力（10%）。",
+  "homeSleepScoreNeed": "需求 {need}",
+  "@homeSleepScoreNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeed": "EmmaFit 估算 · 需求 {need}",
+  "@homeSleepScoreEstimateNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeedTight": "估算 · 需求 {need}",
+  "@homeSleepScoreEstimateNeedTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStart": "EmmaFit 估算 · 起始需求 {need}",
+  "@homeSleepScoreEstimateStart": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStartTight": "估算 · 起始 {need}",
+  "@homeSleepScoreEstimateStartTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreWeekRead": "评分 {score}",
+  "@sleepScoreWeekRead": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  }
 }

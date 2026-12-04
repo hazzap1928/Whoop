@@ -89,8 +89,12 @@ class TrendsData {
   /// stored. Recovery %, day strain, minutes asleep, HRV (ms), resting HR.
   final List<double?> recovery, strain, sleep, hrv, rhr;
 
+  /// The EmmaFit sleep score (snag H2), one slot per calendar day like the
+  /// others, worked out from the stored nights rather than stored itself.
+  final List<double?> sleepScore;
+
   /// Every stored value, oldest first: what the usual range is built from.
-  final List<double> sleepStored, hrvStored, rhrStored;
+  final List<double> sleepStored, hrvStored, rhrStored, sleepScoreStored;
 
   /// The newest day bundle's personal `baselines` block, or null.
   final Map<String, dynamic>? baselines;
@@ -105,7 +109,9 @@ class TrendsData {
     this.sleep = const [],
     this.hrv = const [],
     this.rhr = const [],
+    this.sleepScore = const [],
     this.sleepStored = const [],
+    this.sleepScoreStored = const [],
     this.hrvStored = const [],
     this.rhrStored = const [],
     this.baselines,
@@ -142,6 +148,19 @@ class TrendsData {
     final sleep = await pts('sleep');
     final hrv = await pts('hrv');
     final rhr = await pts('resting_hr');
+    // One score per stored night, at the night's own noon stamp, so it lays
+    // out on the same calendar as the time-asleep series.
+    var scores = const <ChartPoint>[];
+    try {
+      final book = await SleepScoreBook.load(repo);
+      scores = [
+        for (final p in sleep)
+          if (book.scoreFor(dayLabelOf(
+                  DateTime.fromMillisecondsSinceEpoch(p.t * 1000)))
+              case final sc?)
+            (t: p.t, v: sc.score.toDouble()),
+      ];
+    } catch (_) {}
     Map<String, dynamic>? baselines;
     try {
       final heart = await repo.getDayHeart(todayLabel());
@@ -160,7 +179,9 @@ class TrendsData {
       sleep: dense(sleep),
       hrv: dense(hrv),
       rhr: dense(rhr),
+      sleepScore: dense(scores),
       sleepStored: valuesOf(sleep),
+      sleepScoreStored: valuesOf(scores),
       hrvStored: valuesOf(hrv),
       rhrStored: valuesOf(rhr),
       baselines: baselines,
@@ -255,7 +276,7 @@ class _TrendsScreenState extends State<TrendsScreen> with RevisionReload {
           const Center(child: CircularProgressIndicator()),
         ] else ...[
           _strainVsRecovery(c, p, d, n),
-          for (final m in _metrics(d)) ...[
+          for (final m in _metrics(d, AppLocalizations.of(c))) ...[
             const SizedBox(height: S.x4),
             _metricCard(c, p, d, m, n),
           ],
@@ -273,7 +294,10 @@ class _TrendsScreenState extends State<TrendsScreen> with RevisionReload {
     );
   }
 
-  List<_Metric> _metrics(TrendsData d) => [
+  List<_Metric> _metrics(TrendsData d, AppLocalizations? l) => [
+        _Metric('sleep_score', l?.sleepScoreCaption ?? 'Sleep score', '',
+            C.sleep, true, d.sleepScore, d.sleepScoreStored,
+            (v) => '${v.round()}'),
         _Metric('sleep', TrendsCopy.timeAsleep, '', C.sleep, true, d.sleep,
             d.sleepStored, (v) => hm(v)),
         _Metric('hrv', TrendsCopy.hrv, ' ms', C.recovery, true, d.hrv,

@@ -9625,5 +9625,102 @@
   "whyRespNoRhythm": "Прошлой ночью не удалось выделить устойчивый ритм дыхания.",
   "whyRespDisagreed": "Измерения дыхания в течение ночи слишком сильно расходились, чтобы дать одно надёжное значение.",
   "dayStepsComingSoon": "Подсчёт шагов с вашего браслета скоро появится.",
-  "beatsNotScreenedNoData": " Прошлая ночь не проверялась: данных было недостаточно."
+  "beatsNotScreenedNoData": " Прошлая ночь не проверялась: данных было недостаточно.",
+  "sleepScoreCaption": "Оценка сна",
+  "sleepScoreEstimate": "Оценка EmmaFit",
+  "sleepScoreStartingNeed": "Начальная потребность",
+  "sleepScoreStartingNeedHint": "стандартные 8 ч, пока мы не узнаем вашу потребность",
+  "sleepScoreMore": "На {amount} больше, чем нужно",
+  "@sleepScoreMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShort": "На {amount} меньше вашей потребности",
+  "@sleepScoreShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreMoreStarting": "На {amount} больше начальной потребности",
+  "@sleepScoreMoreStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShortStarting": "На {amount} меньше начальной потребности",
+  "@sleepScoreShortStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreOnNeed": "Ровно ваша потребность",
+  "sleepScoreBreakdownTitle": "Из чего складывается оценка",
+  "sleepScorePartHours": "Часы и потребность",
+  "sleepScorePartConsistency": "Регулярность сна",
+  "sleepScorePartEfficiency": "Эффективность сна",
+  "sleepScorePartStress": "Низкий стресс во сне",
+  "sleepScoreLevelLow": "Низко",
+  "sleepScoreLevelFair": "Средне",
+  "sleepScoreLevelGood": "Хорошо",
+  "sleepScoreMissingConsistency": "Нужна предыдущая ночь",
+  "sleepScoreMissingReading": "Нет данных за эту ночь",
+  "sleepScoreEstimateNote": "Это оценка EmmaFit в первые 14 ночей и пока EmmaFit не узнает вашу потребность во сне, поэтому она пока не может достичь 100.",
+  "sleepScoreAbout": "Наша собственная оценка от 0 до 100: часы относительно потребности (55%), эффективность (20%), регулярность (15%) и стресс во сне (10%).",
+  "homeSleepScoreNeed": "Потребность {need}",
+  "@homeSleepScoreNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeed": "Оценка EmmaFit · потребность {need}",
+  "@homeSleepScoreEstimateNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeedTight": "Оценка · потребность {need}",
+  "@homeSleepScoreEstimateNeedTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStart": "Оценка EmmaFit · начальная потребность {need}",
+  "@homeSleepScoreEstimateStart": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStartTight": "Оценка · старт {need}",
+  "@homeSleepScoreEstimateStartTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreWeekRead": "оценка {score}",
+  "@sleepScoreWeekRead": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  }
 }

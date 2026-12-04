@@ -147,10 +147,11 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.text('Trends'), findsOneWidget);
       expect(find.text('Strain vs recovery'), findsOneWidget);
+      expect(find.text('Sleep score'), findsOneWidget);
       expect(find.text('Time asleep'), findsOneWidget);
       expect(find.text('HRV'), findsOneWidget);
       expect(find.text('Resting heart rate'), findsOneWidget);
-      expect(find.text('Still learning your normal, Emma'), findsNWidgets(4));
+      expect(find.text('Still learning your normal, Emma'), findsNWidgets(5));
       expect(find.byType(Scrubber), findsNothing);
       expect(find.text('7 days'), findsNothing);
       expect(find.text('average'), findsNothing);

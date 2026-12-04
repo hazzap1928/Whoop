@@ -293,9 +293,10 @@ UsualRange? usualRangeFor(
       ceiling: kPercentOfWholeKeys.contains(key) ? 100 : null);
 }
 
-/// Metrics that are a share of a whole, so their usual range stays within
-/// 0–100 %. Not every `%` metric: a coefficient of variation can pass 100.
-const kPercentOfWholeKeys = {'efficiency', 'spo2'};
+/// Metrics bounded to 0–100, so their usual range stays within it: shares of
+/// a whole, and the 0–100 sleep score (snag H2). Not every `%` metric: a
+/// coefficient of variation can pass 100.
+const kPercentOfWholeKeys = {'efficiency', 'spo2', 'sleep_score'};
 
 /// Metrics that cannot be negative, so their usual range never starts below
 /// 0. Named, not inferred from the history: a signed metric (a temperature

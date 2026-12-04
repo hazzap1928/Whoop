@@ -4226,5 +4226,102 @@
   "whyRespNoRhythm": "पिछली रात साँस की कोई स्थिर लय नहीं पहचानी जा सकी।",
   "whyRespDisagreed": "रात भर की साँस की रीडिंग आपस में इतनी अलग थीं कि एक भरोसेमंद संख्या नहीं दी जा सकी।",
   "dayStepsComingSoon": "आपके बैंड से कदमों की गिनती जल्द आ रही है।",
-  "beatsNotScreenedNoData": " पिछली रात जांच नहीं हुई: पर्याप्त डेटा नहीं था।"
+  "beatsNotScreenedNoData": " पिछली रात जांच नहीं हुई: पर्याप्त डेटा नहीं था।",
+  "sleepScoreCaption": "नींद स्कोर",
+  "sleepScoreEstimate": "EmmaFit अनुमान",
+  "sleepScoreStartingNeed": "शुरुआती ज़रूरत",
+  "sleepScoreStartingNeedHint": "आपकी ज़रूरत सीखे जाने तक मानक 8 घं",
+  "sleepScoreMore": "ज़रूरत से {amount} ज़्यादा",
+  "@sleepScoreMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShort": "आपकी ज़रूरत से {amount} कम",
+  "@sleepScoreShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreMoreStarting": "शुरुआती ज़रूरत से {amount} ज़्यादा",
+  "@sleepScoreMoreStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShortStarting": "शुरुआती ज़रूरत से {amount} कम",
+  "@sleepScoreShortStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreOnNeed": "ठीक आपकी ज़रूरत जितनी",
+  "sleepScoreBreakdownTitle": "आपका स्कोर किससे बना",
+  "sleepScorePartHours": "घंटे बनाम ज़रूरत",
+  "sleepScorePartConsistency": "नींद की नियमितता",
+  "sleepScorePartEfficiency": "नींद की दक्षता",
+  "sleepScorePartStress": "नींद में कम तनाव",
+  "sleepScoreLevelLow": "कम",
+  "sleepScoreLevelFair": "ठीक",
+  "sleepScoreLevelGood": "अच्छा",
+  "sleepScoreMissingConsistency": "पिछली रात चाहिए",
+  "sleepScoreMissingReading": "इस रात का कोई माप नहीं",
+  "sleepScoreEstimateNote": "पहली 14 रातों में और जब तक EmmaFit आपकी नींद की ज़रूरत नहीं सीख लेता, यह EmmaFit अनुमान है, इसलिए अभी 100 तक नहीं पहुँच सकता।",
+  "sleepScoreAbout": "हमारा अपना 0–100 स्कोर: आपकी ज़रूरत के मुकाबले घंटे (55%), दक्षता (20%), नियमितता (15%) और नींद में तनाव (10%)।",
+  "homeSleepScoreNeed": "ज़रूरत {need}",
+  "@homeSleepScoreNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeed": "EmmaFit अनुमान · ज़रूरत {need}",
+  "@homeSleepScoreEstimateNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeedTight": "अनुमान · ज़रूरत {need}",
+  "@homeSleepScoreEstimateNeedTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStart": "EmmaFit अनुमान · शुरुआती ज़रूरत {need}",
+  "@homeSleepScoreEstimateStart": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStartTight": "अनुमान · शुरुआत {need}",
+  "@homeSleepScoreEstimateStartTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreWeekRead": "स्कोर {score}",
+  "@sleepScoreWeekRead": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  }
 }

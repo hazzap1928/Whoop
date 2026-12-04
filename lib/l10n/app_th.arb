@@ -17742,5 +17742,102 @@
   "whyRespNoRhythm": "เมื่อคืนไม่พบจังหวะการหายใจที่สม่ำเสมอ",
   "whyRespDisagreed": "ค่าการหายใจตลอดคืนแตกต่างกันมากเกินไปจนให้ตัวเลขที่เชื่อถือได้ค่าเดียวไม่ได้",
   "dayStepsComingSoon": "การนับก้าวจากสายรัดของคุณจะมาเร็ว ๆ นี้",
-  "beatsNotScreenedNoData": " เมื่อคืนไม่ได้คัดกรอง: ข้อมูลไม่เพียงพอ"
+  "beatsNotScreenedNoData": " เมื่อคืนไม่ได้คัดกรอง: ข้อมูลไม่เพียงพอ",
+  "sleepScoreCaption": "คะแนนการนอน",
+  "sleepScoreEstimate": "ค่าประมาณของ EmmaFit",
+  "sleepScoreStartingNeed": "ความต้องการเริ่มต้น",
+  "sleepScoreStartingNeedHint": "มาตรฐาน 8 ชม. จนกว่าจะเรียนรู้ความต้องการของคุณ",
+  "sleepScoreMore": "มากกว่าที่ต้องการ {amount}",
+  "@sleepScoreMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShort": "น้อยกว่าความต้องการ {amount}",
+  "@sleepScoreShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreMoreStarting": "มากกว่าความต้องการเริ่มต้น {amount}",
+  "@sleepScoreMoreStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreShortStarting": "น้อยกว่าความต้องการเริ่มต้น {amount}",
+  "@sleepScoreShortStarting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreOnNeed": "ตรงกับความต้องการพอดี",
+  "sleepScoreBreakdownTitle": "อะไรประกอบเป็นคะแนนของคุณ",
+  "sleepScorePartHours": "ชั่วโมงเทียบกับความต้องการ",
+  "sleepScorePartConsistency": "ความสม่ำเสมอของการนอน",
+  "sleepScorePartEfficiency": "ประสิทธิภาพการนอน",
+  "sleepScorePartStress": "ความเครียดขณะนอนต่ำ",
+  "sleepScoreLevelLow": "ต่ำ",
+  "sleepScoreLevelFair": "พอใช้",
+  "sleepScoreLevelGood": "ดี",
+  "sleepScoreMissingConsistency": "ต้องมีข้อมูลคืนก่อนหน้า",
+  "sleepScoreMissingReading": "ไม่มีค่าวัดสำหรับคืนนี้",
+  "sleepScoreEstimateNote": "เป็นค่าประมาณของ EmmaFit ใน 14 คืนแรก และจนกว่า EmmaFit จะเรียนรู้ความต้องการการนอนของคุณ จึงยังขึ้นถึง 100 ไม่ได้",
+  "sleepScoreAbout": "คะแนน 0–100 ของเราเอง: ชั่วโมงเทียบกับความต้องการ (55%) ประสิทธิภาพ (20%) ความสม่ำเสมอ (15%) และความเครียดขณะนอน (10%)",
+  "homeSleepScoreNeed": "ต้องการ {need}",
+  "@homeSleepScoreNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeed": "ค่าประมาณของ EmmaFit · ต้องการ {need}",
+  "@homeSleepScoreEstimateNeed": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateNeedTight": "ค่าประมาณ · ต้องการ {need}",
+  "@homeSleepScoreEstimateNeedTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStart": "ค่าประมาณของ EmmaFit · เริ่มต้น {need}",
+  "@homeSleepScoreEstimateStart": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSleepScoreEstimateStartTight": "ค่าประมาณ · เริ่ม {need}",
+  "@homeSleepScoreEstimateStartTight": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepScoreWeekRead": "คะแนน {score}",
+  "@sleepScoreWeekRead": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  }
 }

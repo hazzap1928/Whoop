@@ -394,8 +394,21 @@ Map<String, Widget> componentCases() => {
             EmmaTile('Consistency', '82', suffix: ' /100'),
           ])),
       'emma_hero_ring': const HeroRing(
-          frac: .92, color: C.sleep, value: '92', suffix: '%',
-          caption: 'of your need'),
+          frac: .86, color: C.sleep, value: '86', caption: 'Sleep score'),
+      // The sleep score's breakdown (snag H2): a full row set, and an
+      // estimate with consistency missing.
+      'emma_sleep_score_breakdown': Column(children: [
+        SleepScoreBreakdown(sleepScore(
+            asleepMin: 427,
+            needMin: 525,
+            efficiencyPct: 85.8,
+            consistency: 67.9,
+            stressSi: 23,
+            nightNumber: 21)!),
+        const SizedBox(height: S.x3),
+        SleepScoreBreakdown(sleepScore(
+            asleepMin: 558, efficiencyPct: 89.1, stressSi: 21, nightNumber: 3)!),
+      ]),
       'emma_learning': const LearningNote(
           title: 'Still learning your normal, Emma',
           detail: '3 of 7 nights so far. A few more nights needed.',

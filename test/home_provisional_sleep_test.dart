@@ -454,10 +454,13 @@ void main() {
       final muted = stageRing(t);
       expect(muted.arcs.map((a) => a.color).toSet(), {p.ink3},
           reason: 'a figure that can still move is drawn grey, arcs included');
+      // The night's own split, scaled to the sleep score (snag H2): 360 of
+      // 462 is a score of 78.
       final model = sleepRingModel(
           durationMin: 360, stages: staged.sleepStages, needMin: 462);
+      final k = .78 / model.sweep;
       expect(muted.arcs.map((a) => a.fraction),
-          model.arcs.map((a) => a.fraction),
+          [for (final a in model.arcs) closeTo(a.fraction * k, 1e-9)],
           reason: 'only the colour is provisional; the split is the night\'s');
 
       await _pump(t, provisional(provisional: false, recoveryState: 'final'));

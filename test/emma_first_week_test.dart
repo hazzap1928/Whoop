@@ -69,7 +69,11 @@ void main() {
       expect(find.byType(BarRow), findsNothing);
       expect(find.text('Still learning your normal'), findsWidgets);
       expect(find.textContaining('1 of 7 nights so far'), findsWidgets);
-      expect(find.text('of an 8h default'), findsOneWidget);
+      // Snag H2: the score runs on the 8 h starting need, labelled as such
+      // and as an EmmaFit estimate.
+      expect(find.text('Sleep score'), findsOneWidget);
+      expect(find.text('EmmaFit estimate'), findsOneWidget);
+      expect(find.text('Starting need'), findsOneWidget);
       expect(find.textContaining('within your usual range'), findsNothing);
     });
   });

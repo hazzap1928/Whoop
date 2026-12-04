@@ -1364,7 +1364,12 @@ class _RingState {
     this.provisional = false,
     this.arcs,
     this.inner,
+    this.innerSpoken,
   });
+
+  /// How a screen reader says [inner] when the ring's own words do not
+  /// already carry it ("Sleep score 92"). Null: [inner] is not spoken.
+  final String? innerSpoken;
 
   /// A number that may still move (the night is still draining), drawn grey.
   final bool provisional;
@@ -1383,6 +1388,7 @@ class _RingState {
   String get spoken => [
         label,
         measured ? value : value.toLowerCase(),
+        ?innerSpoken,
         if (sub.isNotEmpty) sub,
         ?why,
       ].join('. ');
@@ -1455,36 +1461,48 @@ _RingState _ringOf(HomeRingKind k, HomeData d, AppLocalizations? l) {
             fallbackWhy: l?.homeSleepGapFallback ??
                 'No night long enough to score was recorded.');
       }
+      // The EmmaFit sleep score (snag H2), the same figure as the Sleep
+      // screen's ring. A fixture without a loaded score is scored from the
+      // night and need on hand, as an estimate.
+      final sc = d.sleepScore ??
+          sleepScore(
+              asleepMin: v, needMin: d.sleepNeedMin.value, nightNumber: 1)!;
       final m = sleepRingModel(
         durationMin: v,
         stages: d.sleepStages,
-        needMin: d.sleepNeedMin.value,
+        needMin: sc.needMin,
       );
-      final target = hm(m.targetMin);
+      // The stage arcs keep their proportions, scaled so the ring fills to
+      // the score rather than to the share of need.
+      final fill = sc.score / 100;
+      final k2 = m.sweep > 0 ? fill / m.sweep : 0.0;
+      final need = hm(sc.needMin), needTight = _compactHm(sc.needMin, l);
       return _RingState(k, label, LucideIcons.moon, C.blue,
           value: hm(m.asleepMin),
-          inner: '${m.pct}%',
-          // The target is the learned need, or the 8 h default — and the
-          // default says so. It is never passed off as this user's need.
-          sub: m.targetIsDefault
-              ? (l?.homeSleepPctOfDefault(m.pct, target) ??
-                  '${m.pct}% of $target (default)')
-              : (l?.homeSleepPctOf(m.pct, target) ?? '${m.pct}% of $target'),
-          alts: m.targetIsDefault
+          inner: '${sc.score}',
+          innerSpoken: '${l?.sleepScoreCaption ?? 'Sleep score'} ${sc.score}',
+          // The 8 h starting need is always named as one, never passed off
+          // as this user's own.
+          sub: sc.needIsDefault
+              ? (l?.homeSleepScoreEstimateStart(need) ??
+                  'EmmaFit estimate · $need starting need')
+              : sc.estimate
+                  ? (l?.homeSleepScoreEstimateNeed(need) ??
+                      'EmmaFit estimate · need $need')
+                  : (l?.homeSleepScoreNeed(need) ?? 'Need $need'),
+          alts: sc.needIsDefault
               ? [
-                  l?.homeSleepPctDefaultCompact(
-                          m.pct, _compactHm(m.targetMin, l)) ??
-                      '${m.pct}% of ${_compactHm(m.targetMin, l)} · default target',
-                  l?.homeSleepPctDefaultTight(
-                          m.pct, _compactHm(m.targetMin, l)) ??
-                      '${m.pct}% of default ${_compactHm(m.targetMin, l)}',
+                  l?.homeSleepScoreEstimateStartTight(needTight) ??
+                      'Estimate · $needTight start',
                 ]
-              : [
-                  l?.homeSleepPctCompact(m.pct, _compactHm(m.targetMin, l)) ??
-                      '${m.pct}% of ${_compactHm(m.targetMin, l)}',
-                ],
-          frac: m.sweep,
-          arcs: m.arcs,
+              : sc.estimate
+                  ? [
+                      l?.homeSleepScoreEstimateNeedTight(needTight) ??
+                          'Estimate · need $needTight',
+                    ]
+                  : [l?.homeSleepScoreNeed(needTight) ?? 'Need $needTight'],
+          frac: fill,
+          arcs: [for (final a in m.arcs) SleepArc(a.kind, a.fraction * k2)],
           // Today's own night while the drain is still arriving: a real figure
           // that can still move, drawn greyed like the provisional recovery.
           provisional: d.sleepProvisional);
@@ -1795,6 +1813,12 @@ SleepStageMin? sleepStagesOf(Map<String, dynamic> night) {
       : s;
 }
 
+/// A `getDaySleepV2` night's efficiency as whole percent (it stores 0…1).
+double? _effPct(Map<String, dynamic> night) {
+  final e = (night['efficiency'] as num?)?.toDouble();
+  return e == null ? null : e * 100;
+}
+
 class HomeData {
   final String? name;
   final String? dayId;
@@ -1863,6 +1887,11 @@ class HomeData {
   /// so; recovery is still withheld entirely until the night settles.
   final bool sleepProvisional;
 
+  /// The EmmaFit sleep score for [sleepMin]'s night (snag H2), or null when
+  /// the loader had none (a fixture): the ring then scores the night from
+  /// [sleepMin] and [sleepNeedMin] alone.
+  final SleepScore? sleepScore;
+
   /// Last night's five vitals against her usual, and the stress reading — the
   /// Health and Stress monitor tiles. Empty for a past day.
   final TodayVitals vitals;
@@ -1891,6 +1920,7 @@ class HomeData {
     this.readinessUpdate,
     this.sleepStages,
     this.sleepProvisional = false,
+    this.sleepScore,
     this.vitals = TodayVitals.empty,
   });
 
@@ -1913,6 +1943,7 @@ class HomeData {
         strainTarget: strainTarget,
         sleepStages: sleepStages,
         sleepProvisional: sleepProvisional,
+        sleepScore: sleepScore,
         vitals: vitals,
         heldOverNight: heldOverNight,
         illnessState: state,
@@ -1956,6 +1987,13 @@ class HomeData {
     // getDaySleepV2). Absent stays absent: the ring shows the labelled
     // default, and never measures an old night against today's need.
     final need = metricOf(sleep['need_min']);
+    SleepScore? score;
+    try {
+      final book = await SleepScoreBook.load(repo);
+      score = book.scoreFor(date,
+          asleepMin: sleep['duration_min'] as num?,
+          efficiencyPct: _effPct(sleep));
+    } catch (_) {}
     return HomeData(
       name: profile['name']?.toString(),
       dayId: date,
@@ -1971,6 +2009,7 @@ class HomeData {
       // target yet" on every day but today.
       sleepNeedMin: need,
       sleepStages: sleepStagesOf(sleep),
+      sleepScore: score,
       stepGoal: (profile['step_goal'] as num?)?.toInt() ?? kDefaultStepGoal,
     );
   }
@@ -1978,7 +2017,7 @@ class HomeData {
   static Future<HomeData> load(LocalRepository repo, [AppLocalizations? l]) async {
     // getToday and the night's stage read decode the same stored day bundle:
     // read both in one scope, so the UI isolate decodes it once per reload.
-    final (today, stages, nightSleep, heart) =
+    final (today, stages, nightSleep, heart, nightDay) =
         await repo.sharingDayReads(() async {
       final t = await repo.getToday();
       final sl = t['sleep'];
@@ -2007,7 +2046,7 @@ class HomeData {
           heart = await repo.getDayHeart(day);
         } catch (_) {}
       }
-      return (t, st, nightMap, heart);
+      return (t, st, nightMap, heart, night);
     });
     final cd = await repo.getInsights();
     final profile = await repo.getProfile();
@@ -2035,6 +2074,17 @@ class HomeData {
     final sleepProvisional =
         settledSleep.value == null && provisionalSleep.value != null;
     final sleepMin = sleepProvisional ? provisionalSleep : settledSleep;
+    // The night's sleep score (snag H2): the need going into the night, else
+    // tonight's live need for today's own night, else the 8 h starting need.
+    SleepScore? sleepScore;
+    if (nightDay != null && sleepMin.value != null) {
+      try {
+        final book = await SleepScoreBook.load(repo, insights: cd);
+        sleepScore = book.scoreFor(nightDay,
+            asleepMin: sleepMin.value,
+            efficiencyPct: nightSleep == null ? null : _effPct(nightSleep));
+      } catch (_) {}
+    }
     // Same envelope Health reads. The watch runs on NOCTURNAL RESTING HEART
     // RATE ALONE — it has never been given a temperature series — so nothing
     // here may imply a second signal.
@@ -2078,6 +2128,7 @@ class HomeData {
       sleepMin: sleepMin,
       sleepStages: stages,
       sleepProvisional: sleepProvisional,
+      sleepScore: sleepScore,
       rhr: rhr,
       vitals: vitals,
       steps: metricOf(d('steps')),

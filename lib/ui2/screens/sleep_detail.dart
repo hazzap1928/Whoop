@@ -267,6 +267,9 @@ class SleepData {
   /// Her name from the profile, for the odd warm line. Null when unset.
   final String? name;
 
+  /// Every night's sleep score inputs (snag H2). Empty in a fixture.
+  final SleepScoreBook scoreBook;
+
   const SleepData({
     this.day,
     this.latestDay,
@@ -289,9 +292,35 @@ class SleepData {
     this.nightsSoFar = 0,
     this.regularity,
     this.name,
+    this.scoreBook = SleepScoreBook.empty,
   });
 
   bool get hasNight => night['duration_min'] is num;
+
+  /// This night's EmmaFit sleep score, from the night's own time asleep and
+  /// efficiency (so it agrees with the tiles beside it) and the stored
+  /// consistency, stress and need. The need is the one going into the night
+  /// ([SleepScoreBook.needFor]); on the newest night with nothing saved yet,
+  /// tonight's live need; else the labelled 8 h starting need.
+  SleepScore? get score {
+    final tst = night['duration_min'] as num?;
+    if (tst == null) return null;
+    final eff = (night['efficiency'] as num?)?.toDouble();
+    final dd = day;
+    final book = scoreBook;
+    return sleepScore(
+      asleepMin: tst,
+      needMin: (dd == null ? null : book.needFor(dd)) ??
+          (isLatestNight ? need.value : null),
+      efficiencyPct:
+          eff != null ? eff * 100 : (dd == null ? null : book.efficiency[dd]),
+      consistency: dd == null ? null : book.consistency[dd],
+      stressSi: stressSiFromScore(dd == null ? null : book.stress[dd]),
+      nightNumber: dd == null || book.asleep.isEmpty
+          ? math.max(1, nightsSoFar)
+          : book.nightNumber(dd),
+    );
+  }
 
   /// Whether tonight's need, debt and bedtime belong under this night. They
   /// come from today's cross-day rollup whichever night is selected, so on
@@ -411,6 +440,7 @@ class SleepData {
     }
     final timeline = await repo.getDayTimeline(day);
     final cd = await repo.getInsights();
+    final scoreBook = await SleepScoreBook.load(repo, insights: cd);
     final coach = cd['sleep_coach'];
     final needEnv = coach is Map ? coach['need'] : null;
     final needSec = envValue(needEnv)?['need_sec'] as num?;
@@ -482,6 +512,7 @@ class SleepData {
       regularity:
           (envValue(cd['regularity'])?['sri'] as num?)?.toDouble(),
       name: name == null || name.isEmpty ? null : name,
+      scoreBook: scoreBook,
       unobservedMin: unobserved,
       awakenings: wakeups,
       longestSleepMin: longest,
@@ -524,6 +555,27 @@ String sleepScrubTempDelta(num v) {
   final s = displayFixed(v.abs(), 1);
   if ((v.abs() * 10).round() == 0) return '±$s';
   return v < 0 ? '−$s' : '+$s';
+}
+
+/// The line under the sleep score: how far over or under the need the night
+/// was, to the minute, or "Right on your need" within five minutes. Against
+/// the 8 h starting need it says so.
+String sleepScoreLine(AppLocalizations? l, SleepScore s) {
+  final diff = s.diffMin;
+  final amount = hm(diff.abs());
+  if (diff.abs() <= 5 && !s.needIsDefault) {
+    return l?.sleepScoreOnNeed ?? 'Right on your need';
+  }
+  if (s.needIsDefault) {
+    return diff > 0
+        ? (l?.sleepScoreMoreStarting(amount) ??
+            '$amount more than the starting need')
+        : (l?.sleepScoreShortStarting(amount) ??
+            '$amount short of the starting need');
+  }
+  return diff > 0
+      ? (l?.sleepScoreMore(amount) ?? '$amount more than you needed')
+      : (l?.sleepScoreShort(amount) ?? '$amount short of your need');
 }
 
 class SleepDetail extends StatefulWidget {
@@ -936,6 +988,12 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
       _hero(c, p, d, n),
       const SizedBox(height: S.x4),
 
+      // ── 1b · WHAT MADE THE SCORE ──
+      if (d.score case final sc?) ...[
+        SleepScoreBreakdown(sc),
+        const SizedBox(height: S.x4),
+      ],
+
       // ── 2 · THE NIGHT ITSELF ──
       // Ours, or any paired device's own staging of the same night — shown
       // side by side as alternatives, never merged.
@@ -1038,13 +1096,14 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
 
   // ── 06-Sleep: the hero ────────────────────────────────────────────────────
 
-  /// Time asleep as a share of her need: the same figure as the Today ring
-  /// ([sleepRingModel]), with asleep vs need, bed → wake and one warm line.
-  /// There is no sleep score.
+  /// The EmmaFit sleep score (snag H2) — the same figure as the Today ring —
+  /// with asleep vs the need it was judged against, how far over or under,
+  /// and bed → wake. During the first fortnight, or on the 8 h starting need,
+  /// it carries the "EmmaFit estimate" chip and stops at 99.
   Widget _hero(BuildContext c, P p, SleepData d, Map<String, dynamic> n) {
     final l = AppLocalizations.of(c);
     final tst = (n['duration_min'] as num?) ?? 0;
-    final m = sleepRingModel(durationMin: tst, needMin: d.need.value);
+    final sc = d.score;
     final inBed = n['in_bed_min'] as num?;
     final allDay = n['total_asleep_min'] as num?;
     final other = _otherSleepMin(n['periods']);
@@ -1064,22 +1123,29 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
             gradient: C.sleepHeroGradient, borderRadius: R.rXxl),
         child: Column(children: [
           HeroRing(
-            frac: m.sweep,
+            frac: sc == null ? null : sc.score / 100,
             color: C.sleep,
-            value: '${m.pct}',
-            suffix: '%',
-            caption: m.targetIsDefault
-                ? SleepCopy.ofDefault
-                : SleepCopy.ofYourNeed,
+            value: sc == null ? '—' : '${sc.score}',
+            caption: l?.sleepScoreCaption ?? 'Sleep score',
           ),
-          const SizedBox(height: S.x3 + 2),
-          EmmaTileGrid([
-            EmmaTile(SleepCopy.asleep, hm(tst), raised: false),
-            m.targetIsDefault
-                ? EmmaTile(SleepCopy.target, hm(m.targetMin),
-                    hint: SleepCopy.defaultUntilLearned, raised: false)
-                : EmmaTile(SleepCopy.yourNeed, hm(m.targetMin), raised: false),
-          ]),
+          if (sc != null && sc.estimate) ...[
+            const SizedBox(height: S.x2),
+            Pill(l?.sleepScoreEstimate ?? 'EmmaFit estimate', C.sleep),
+          ],
+          if (sc != null) ...[
+            const SizedBox(height: S.x3 + 2),
+            EmmaTileGrid([
+              EmmaTile(SleepCopy.asleep, hm(tst), raised: false),
+              sc.needIsDefault
+                  ? EmmaTile(l?.sleepScoreStartingNeed ?? 'Starting need',
+                      hm(sc.needMin),
+                      hint: l?.sleepScoreStartingNeedHint ??
+                          'standard 8h until your need is learned',
+                      raised: false)
+                  : EmmaTile(SleepCopy.yourNeed, hm(sc.needMin),
+                      raised: false),
+            ]),
+          ],
           if (from.isNotEmpty && to.isNotEmpty) ...[
             const SizedBox(height: S.x3 + 2),
             Wrap(
@@ -1097,9 +1163,9 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
               ],
             ),
           ],
-          if (_heroLine(d, m) case final line?) ...[
+          if (sc != null) ...[
             const SizedBox(height: S.x3 + 2),
-            Text(line,
+            Text(sleepScoreLine(l, sc),
                 textAlign: TextAlign.center,
                 style: F.copy.copyWith(color: C.heroBody)),
           ],
@@ -1127,21 +1193,6 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
         ]),
       ),
     );
-  }
-
-  /// One warm line about the night, from asleep against need only. Null
-  /// when the need is still the default: then there is nothing of hers to
-  /// measure the night against yet.
-  String? _heroLine(SleepData d, SleepRingModel m) {
-    if (m.targetIsDefault) return null;
-    final who = d.name == null ? '' : ', ${d.name}';
-    final gap = m.targetMin - m.asleepMin;
-    // Rounded to five minutes: the night is not measured to the minute.
-    final gap5 = ((gap.abs() / 5).round() * 5).toDouble();
-    if (gap <= 0) return 'You met your need$who. A full night.';
-    if (m.pct >= 85) return 'A solid night$who, about ${hm(gap5)} short of your need.';
-    if (m.pct >= 70) return 'A shorter night$who, about ${hm(gap5)} short of your need.';
-    return 'A short night$who, about ${hm(gap5)} under your need. Go gently today.';
   }
 
   // ── 06-Sleep: through the night ───────────────────────────────────────────
@@ -1560,8 +1611,12 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
       final v = week[i];
       final day = shortDay(dayAt(i), l);
       if (v == null) return '$day · ${SleepCopy.noSleep}';
-      final pct = learnedNeed ? ' · ${SleepCopy.pctOfNeed((v / need * 100).round())}' : '';
-      return '$day · ${hm(v)}$pct';
+      // The night's sleep score, not "% of need" (snag H2).
+      final sc = d.scoreBook.scoreFor(dayAt(i), asleepMin: v);
+      final score = sc == null
+          ? ''
+          : ' · ${l?.sleepScoreWeekRead(sc.score) ?? 'score ${sc.score}'}';
+      return '$day · ${hm(v)}$score';
     }
 
     final readout = pick == null
@@ -3062,6 +3117,146 @@ class _Strip extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+
+/// The sleep score's breakdown (snag H2): one row per ingredient — icon, name,
+/// a three-step level marker and its 0–100 value — then the Low / Fair / Good
+/// key and one line on how the score is made. A row with no figure for the
+/// night says why instead of showing a number.
+class SleepScoreBreakdown extends StatelessWidget {
+  final SleepScore score;
+  const SleepScoreBreakdown(this.score, {super.key});
+
+  static Color levelColor(SleepScoreLevel lv, P p) => switch (lv) {
+        SleepScoreLevel.low => C.stressHigh,
+        SleepScoreLevel.fair => p.ink2,
+        SleepScoreLevel.good => C.recovery,
+      };
+
+  @override
+  Widget build(BuildContext c) {
+    final p = P.of(c);
+    final l = AppLocalizations.of(c);
+    String name(SleepScorePartKind k) => switch (k) {
+          SleepScorePartKind.hours => l?.sleepScorePartHours ?? 'Hours vs need',
+          SleepScorePartKind.consistency =>
+            l?.sleepScorePartConsistency ?? 'Sleep consistency',
+          SleepScorePartKind.efficiency =>
+            l?.sleepScorePartEfficiency ?? 'Sleep efficiency',
+          SleepScorePartKind.stress =>
+            l?.sleepScorePartStress ?? 'Low sleep stress',
+        };
+    IconData icon(SleepScorePartKind k) => switch (k) {
+          SleepScorePartKind.hours => LucideIcons.clock,
+          SleepScorePartKind.consistency => LucideIcons.calendarClock,
+          SleepScorePartKind.efficiency => LucideIcons.bedDouble,
+          SleepScorePartKind.stress => LucideIcons.heartPulse,
+        };
+    String missing(SleepScorePartKind k) => k == SleepScorePartKind.consistency
+        ? (l?.sleepScoreMissingConsistency ?? 'Needs the night before')
+        : (l?.sleepScoreMissingReading ?? 'No reading for this night');
+    String levelName(SleepScoreLevel lv) => switch (lv) {
+          SleepScoreLevel.low => l?.sleepScoreLevelLow ?? 'Low',
+          SleepScoreLevel.fair => l?.sleepScoreLevelFair ?? 'Fair',
+          SleepScoreLevel.good => l?.sleepScoreLevelGood ?? 'Good',
+        };
+
+    Widget marker(SleepScoreLevel? lv) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final step in SleepScoreLevel.values) ...[
+              Container(
+                width: 14,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: step == lv ? levelColor(step, p) : p.track,
+                  borderRadius: R.rPill,
+                ),
+              ),
+              if (step != SleepScoreLevel.values.last) const SizedBox(width: 3),
+            ],
+          ],
+        );
+
+    Widget row(SleepScorePart part) {
+      final v = part.value;
+      final lv = part.level;
+      return Semantics(
+        container: true,
+        label: v == null
+            ? '${name(part.kind)}, ${missing(part.kind)}'
+            : '${name(part.kind)} $v%, ${levelName(lv!)}',
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: S.x2),
+          child: Row(children: [
+            Icon(icon(part.kind), size: 18, color: C.sleep),
+            const SizedBox(width: S.x3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name(part.kind),
+                      style: F.body.copyWith(color: p.ink)),
+                  if (v == null)
+                    Text(missing(part.kind),
+                        style: F.hint.copyWith(color: p.ink3)),
+                ],
+              ),
+            ),
+            if (v != null) ...[
+              marker(lv),
+              const SizedBox(width: S.x3),
+              SizedBox(
+                width: 52,
+                child: Text('$v%',
+                    textAlign: TextAlign.right,
+                    style: F.n17.copyWith(
+                        color: p.ink, fontWeight: FontWeight.w700)),
+              ),
+            ] else
+              Text('—', style: F.n17.copyWith(color: p.ink3)),
+          ]),
+        ),
+      );
+    }
+
+    return EmmaCard(
+      title: l?.sleepScoreBreakdownTitle ?? 'What made your score',
+      gap: S.x1,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final part in score.parts) row(part),
+        const SizedBox(height: S.x2),
+        ExcludeSemantics(
+          child: Wrap(spacing: S.x4, runSpacing: S.x1, children: [
+            for (final lv in SleepScoreLevel.values)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 10,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: levelColor(lv, p), borderRadius: R.rPill),
+                ),
+                const SizedBox(width: S.x1 + 2),
+                Text(levelName(lv), style: F.hint.copyWith(color: p.ink2)),
+              ]),
+          ]),
+        ),
+        const SizedBox(height: S.x3),
+        Text(
+          score.estimate
+              ? (l?.sleepScoreEstimateNote ??
+                  "An EmmaFit estimate for the first 14 nights and until "
+                      "EmmaFit learns your sleep need, so it can't reach 100 yet.")
+              : (l?.sleepScoreAbout ??
+                  'Our own 0–100 score: hours against your need (55%), '
+                      'efficiency (20%), consistency (15%) and sleep stress (10%).'),
+          style: F.hint.copyWith(color: p.ink3, height: 1.45),
+        ),
+      ]),
     );
   }
 }
