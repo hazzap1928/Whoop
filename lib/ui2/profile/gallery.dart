@@ -731,9 +731,9 @@ Map<String, Widget> _chartCases() {
           yAxis: AxisSpec.of(rhr, floor: 40),
           xLabels: const ['30 Jul', '14 Aug', 'Today'],
           xMarks: const [.55],
-          footnote: 'The dotted line is a change in how these days were '
-              'computed. Readings either side of it came from different '
-              'versions.',
+          footnote: 'The dotted line marks an update that changed how this '
+              'is worked out. Readings before and after it aren’t directly '
+              'comparable.',
           series: rhr,
           child: CustomPaint(
             size: Size.infinite,

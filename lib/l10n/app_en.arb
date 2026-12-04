@@ -5902,7 +5902,7 @@
       }
     }
   },
-  "metricDetailAlgoBreakFootnote": "{n, plural, one{The dotted line is a change in how these days were computed. Readings either side of it came from different versions.} other{The dotted lines are changes in how these days were computed. Readings either side of one came from different versions.}}",
+  "metricDetailAlgoBreakFootnote": "{n, plural, one{The dotted line marks an update that changed how this is worked out. Readings before and after it aren’t directly comparable.} other{Each dotted line marks an update that changed how this is worked out. Readings on either side of a line aren’t directly comparable.}}",
   "@metricDetailAlgoBreakFootnote": {
     "description": "Chart footnote explaining the dotted vertical line(s) marking an algorithm-version change.",
     "placeholders": {

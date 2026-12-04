@@ -1436,12 +1436,12 @@ class _MetricDetailState extends State<MetricDetail> {
                     : null)
                 : (l?.metricDetailAlgoBreakFootnote(marks.length) ??
                     (marks.length == 1
-                        ? 'The dotted line is a change in how these days were '
-                            'computed. Readings either side of it came from '
-                            'different versions.'
-                        : 'The dotted lines are changes in how these days were '
-                            'computed. Readings either side of one came from '
-                            'different versions.')),
+                        ? 'The dotted line marks an update that changed how '
+                            'this is worked out. Readings before and after it '
+                            'aren’t directly comparable.'
+                        : 'Each dotted line marks an update that changed how '
+                            'this is worked out. Readings on either side of a '
+                            'line aren’t directly comparable.')),
             // The window IS the span now: `series` has one slot per calendar
             // day whether or not that day derived, so both edges are dates
             // rather than array positions. It used to read the length of a
@@ -1854,7 +1854,13 @@ class _MetricDetailState extends State<MetricDetail> {
     return '${v >= 0 ? '+' : '−'}$s${unit == null || unit.isEmpty ? '' : ' $unit'}';
   }
 
-  String _fmt(MetricSpec spec, double v) => metricValue(spec.unit, v);
+  /// Stress is a 0–100 score that Today and the Stress screen print whole,
+  /// so its average, usual, typical, lowest and highest are whole here too:
+  /// "usual 23" on one screen and "23.4" on the next read as two figures.
+  /// Display rounding only.
+  String _fmt(MetricSpec spec, double v) => widget.metricKey == 'stress'
+      ? v.round().toString()
+      : metricValue(spec.unit, v);
 }
 
 /// Today's steps against the goal, as one small ring — the same [Ring]
