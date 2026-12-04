@@ -4212,5 +4212,14 @@
   "whyNoSleepRecovery": "Aucun sommeil n'a été enregistré pour cette nuit, la récupération ne peut donc pas être évaluée.",
   "whyNoSleepRestingHr": "Aucun sommeil n'a été enregistré pour cette nuit, et la fréquence cardiaque au repos n'est mesurée que pendant le sommeil.",
   "whyShortNightRestingHr": "Cette nuit a duré moins de 3 heures, ce qui est trop court pour y lire une fréquence cardiaque au repos.",
-  "whyNoOvernightHrv": "Il n'y a pas de VFC nocturne pour cette nuit, elle ne peut donc pas être évaluée."
+  "whyNoOvernightHrv": "Il n'y a pas de VFC nocturne pour cette nuit, elle ne peut donc pas être évaluée.",
+  "whyNotEnoughDataNight": "Pas assez de données la nuit dernière",
+  "whyNotEnoughDataDay": "Pas assez de données pour ce jour",
+  "whyRespTooFewBeats": "Trop peu de battements nets ont été enregistrés la nuit dernière pour calculer une fréquence respiratoire.",
+  "whyRespNoisy": "Le signal cardiaque de la nuit dernière était trop bruité pour calculer une fréquence respiratoire.",
+  "whyRespTiming": "Le rythme des battements de la nuit dernière n'était pas assez net pour calculer une fréquence respiratoire.",
+  "whyRespSlowHeart": "Votre fréquence cardiaque était trop lente la nuit dernière pour y lire la respiration de façon fiable, aucune valeur n'est donc affichée.",
+  "whyRespTooLittleSleep": "Trop peu de sommeil net a été enregistré la nuit dernière pour calculer une fréquence respiratoire.",
+  "whyRespNoRhythm": "Aucun rythme respiratoire régulier n'a pu être repéré la nuit dernière.",
+  "whyRespDisagreed": "Les mesures de respiration de la nuit différaient trop entre elles pour donner une valeur fiable."
 }

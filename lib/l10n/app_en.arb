@@ -19128,5 +19128,14 @@
   "whyNoSleepRecovery": "No sleep was recorded for this night, so recovery can't be scored.",
   "whyNoSleepRestingHr": "No sleep was recorded for this night, and resting heart rate is only measured while you sleep.",
   "whyShortNightRestingHr": "This night was under 3 hours, which is too short to read a resting heart rate from.",
-  "whyNoOvernightHrv": "There is no overnight HRV for this night, so it can't be scored."
+  "whyNoOvernightHrv": "There is no overnight HRV for this night, so it can't be scored.",
+  "whyNotEnoughDataNight": "Not enough data last night",
+  "whyNotEnoughDataDay": "Not enough data for this day",
+  "whyRespTooFewBeats": "Too few clean heartbeats were recorded last night to work out a breathing rate.",
+  "whyRespNoisy": "Last night's heart signal was too noisy to work out a breathing rate.",
+  "whyRespTiming": "Last night's heartbeat timing wasn't clean enough to work out a breathing rate.",
+  "whyRespSlowHeart": "Your heart rate was too slow last night for breathing to be read reliably from it, so no rate is shown.",
+  "whyRespTooLittleSleep": "Too little clean sleep was recorded last night to work out a breathing rate.",
+  "whyRespNoRhythm": "No steady breathing rhythm could be picked out last night.",
+  "whyRespDisagreed": "The breathing readings through the night disagreed too much to give one reliable number."
 }

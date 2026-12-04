@@ -229,7 +229,10 @@ void main() {
       },
     ));
     final text = _allText(t);
-    expect(text, contains('Last night was not screened: artifact fraction 41%'));
+    // Snag S11: the abstention is still stated, in plain words, never as the
+    // estimator's own text.
+    expect(text, contains('Last night was not screened: Not enough data'));
+    expect(text, isNot(contains('artifact fraction')));
   });
 
   testWidgets('never screened is a different MARK from screened and quiet', (

@@ -361,6 +361,24 @@ String localizedText(AppLocalizations? l, String text) {
       l.whyShortNightRestingHr,
     "There is no overnight HRV for this night, so it can't be scored." =>
       l.whyNoOvernightHrv,
+    "Not enough data last night" =>
+      l.whyNotEnoughDataNight,
+    "Not enough data for this day" =>
+      l.whyNotEnoughDataDay,
+    "Too few clean heartbeats were recorded last night to work out a breathing rate." =>
+      l.whyRespTooFewBeats,
+    "Last night's heart signal was too noisy to work out a breathing rate." =>
+      l.whyRespNoisy,
+    "Last night's heartbeat timing wasn't clean enough to work out a breathing rate." =>
+      l.whyRespTiming,
+    "Your heart rate was too slow last night for breathing to be read reliably from it, so no rate is shown." =>
+      l.whyRespSlowHeart,
+    "Too little clean sleep was recorded last night to work out a breathing rate." =>
+      l.whyRespTooLittleSleep,
+    "No steady breathing rhythm could be picked out last night." =>
+      l.whyRespNoRhythm,
+    "The breathing readings through the night disagreed too much to give one reliable number." =>
+      l.whyRespDisagreed,
     "no readiness inputs present — \"—\" (never imputed)." =>
       l.presentationNoReadinessInputsPresentNeverImputed,
     "Baevsky Stress Index → 0–100; resting autonomic tension (PRV)." =>

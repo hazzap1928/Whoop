@@ -275,8 +275,63 @@ String? whyFromNote(String? note, {String unit = 'nights'}) {
   for (final e in _plainWhy.entries) {
     if (s.startsWith(e.key)) return e.value;
   }
-  return s;
+  // A note the APP wrote is already a sentence for the user ("Last night is
+  // still being worked out.") and is shown as written.
+  if (_plainSentence.hasMatch(s) && !_engineMark.hasMatch(s)) return s;
+  // Every other prose note is engine text nobody has written plain words for.
+  // It is hidden behind one plain line rather than shown raw. Still non-null:
+  // callers branch on "the pipeline gave a reason", and it did.
+  return unit == 'days' ? kNotEnoughDataDay : kNotEnoughDataNight;
 }
+
+/// Reads as a sentence: a capital, then lower case, to a full stop.
+final _plainSentence = RegExp(r'^[A-Z][a-z].*\.$', dotAll: true);
+
+/// What engine notes carry and app sentences never do: maths glyphs, an em
+/// dash or bracketed aside, or a word in capitals (HRV and ECG excepted).
+final _engineMark =
+    RegExp(r'[≥≤×°Δ—()]|\b(?!HRV\b|ECG\b)[A-Z]{2,}\b');
+
+const kNotEnoughDataNight = 'Not enough data last night';
+const kNotEnoughDataDay = 'Not enough data for this day';
+
+/// [whyFromNote] for the BREATHING-RATE estimator's notes, which get proper
+/// sentences because the Health screen shows them on an ordinary night. Kept
+/// apart from [_plainWhy] because other estimators start their notes the same
+/// way ("too few beats…", "artifact fraction…") and mean something else.
+String? respWhyFromNote(String? note) {
+  final s = note?.trim() ?? '';
+  for (final e in _respWhy.entries) {
+    if (s.startsWith(e.key)) return e.value;
+  }
+  return whyFromNote(note);
+}
+
+const _respNoRhythm =
+    'No steady breathing rhythm could be picked out last night.';
+const _respTiming = "Last night's heartbeat timing wasn't clean enough to "
+    'work out a breathing rate.';
+const _respWhy = {
+  'too few beats': 'Too few clean heartbeats were recorded last night to work '
+      'out a breathing rate.',
+  'too few green-ADC samples': 'Too few clean heartbeats were recorded last '
+      'night to work out a breathing rate.',
+  'artifact fraction': "Last night's heart signal was too noisy to work out a "
+      'breathing rate.',
+  'non-finite beat time': _respTiming,
+  'regressing beat time': _respTiming,
+  'degenerate beat times': _respTiming,
+  'degenerate timestamps': _respTiming,
+  'sleeping heart rate': 'Your heart rate was too slow last night for '
+      'breathing to be read reliably from it, so no rate is shown.',
+  'window spans': 'Too little clean sleep was recorded last night to work out '
+      'a breathing rate.',
+  'no stable HF respiratory peak': _respNoRhythm,
+  'no respiratory-band peak': _respNoRhythm,
+  'neither RSA nor RIIV': _respNoRhythm,
+  'HF peak unstable': 'The breathing readings through the night disagreed too '
+      'much to give one reliable number.',
+};
 
 /// Engine prose → the same reason in plain words. Wording only: every entry
 /// says what its note says, with the internals taken out. The sentences are

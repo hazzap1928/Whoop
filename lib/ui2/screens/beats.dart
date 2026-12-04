@@ -597,8 +597,9 @@ class _BeatsState extends State<Beats> {
     // `Metric.parse` reads any non-num value as absent — so `isEmpty` is true
     // for a screen that ran perfectly well, and gating on it published the
     // note in exactly the case it must not.
+    // Through whyFromNote (snag S11): a plain line, never the raw note.
     final note = envValue(d.rhythm24h) == null
-        ? metricOf(d.rhythm24h).note
+        ? whyFromNote(metricOf(d.rhythm24h).note)
         : null;
 
     return Section(

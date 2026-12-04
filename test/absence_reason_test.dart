@@ -33,12 +33,35 @@ void main() {
       expect(whyFromNote('need_input:name=cosmic_rays'), isNull);
     });
 
-    test('prose notes pass through as written', () {
+    test('engine prose is never shown raw: one plain line instead (S11)', () {
       const p = 'HF peak unstable across spectral resolutions — withheld';
-      expect(whyFromNote(p), p);
-      // A colon FOLLOWED BY A SPACE is prose, not a token.
+      expect(whyFromNote(p), 'Not enough data last night');
+      expect(whyFromNote(p, unit: 'days'), 'Not enough data for this day');
+      // A colon FOLLOWED BY A SPACE is prose, not a token: still a reason.
       expect(whyFromNote('refused: the red and IR channels are one signal'),
-          startsWith('refused:'));
+          'Not enough data last night');
+    });
+
+    test('a sentence the app wrote itself is shown as written', () {
+      const own = 'Last night is still being worked out.';
+      expect(whyFromNote(own), own);
+      // Engine text that merely starts with a capital is still hidden.
+      expect(whyFromNote('Karlen SD-gate passed (Δ 0.4 br/min).'),
+          'Not enough data last night');
+      expect(whyFromNote('Banister exponential TRIMP estimate of load.'),
+          'Not enough data last night');
+    });
+
+    test('breathing-rate notes get sentences of their own (S11)', () {
+      expect(respWhyFromNote('artifact fraction 0.41 > gate — RSA peak '
+          'unreliable'), contains('too noisy'));
+      expect(respWhyFromNote('sleeping heart rate 38.2 bpm (median beat …'),
+          contains('too slow'));
+      expect(respWhyFromNote('no stable HF respiratory peak resolved — x'),
+          contains('No steady breathing rhythm'));
+      expect(respWhyFromNote('need_baseline:have=4,need=7'),
+          'Need 3 more nights');
+      expect(respWhyFromNote(null), isNull);
     });
 
     test('"there was no night" notes are said in plain words (S11)', () {

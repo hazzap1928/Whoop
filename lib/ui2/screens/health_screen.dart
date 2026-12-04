@@ -766,6 +766,7 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
     void row(Metric m, IconData icon, Color col, String name, String sub,
         String value, String unit, List<double?> series, String metricKey,
         {String? whyAbsent,
+        String? Function(String?)? reasonOf,
         bool overnight = true,
         Rising rising = Rising.neither}) {
       if (m.isEmpty) {
@@ -773,7 +774,9 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
             l?.healthNoMetric(nounInSentence(l, name)) ??
                 'No ${name.toLowerCase()}',
             m,
-            why: whyAbsent ?? '', gap: overnight ? d.nightGap : null);
+            why: whyAbsent ?? '',
+            reasonOf: reasonOf,
+            gap: overnight ? d.nightGap : null);
         if (s != null) gaps.add(s);
         return;
       }
@@ -890,9 +893,10 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
         // moved across spectral resolutions — and the repository now carries
         // that note through. This screen guessed "too noisy" for all four,
         // which was right about a quarter of the time.
-        whyAbsent: respMetric.note?.isNotEmpty == true
-            ? respMetric.note!
-            : (sleepMin.isEmpty
+        // Its reason in plain words (snag S11), never the raw note: the
+        // card reads the note through [respWhyFromNote].
+        reasonOf: respWhyFromNote,
+        whyAbsent: (sleepMin.isEmpty
                 ? (l?.healthWhyReadOnlyFromSleep ??
                     'Read only from sleep, and no night was scored.')
                 : (l?.healthWhyNoReadingLastNight ??

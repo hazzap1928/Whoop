@@ -1675,12 +1675,15 @@ class StatusCard extends StatelessWidget {
     String why = '',
     String? gap,
     VoidCallback? onFix,
+    // How this metric's note becomes a sentence; [whyFromNote] unless a
+    // metric has wording of its own (breathing rate does).
+    String? Function(String? note)? reasonOf,
   }) {
     if (m != null && !m.isEmpty) return null;
     final need = needMessageFromNote(m?.note, unit: unit);
     // A need_baseline note is rendered as the FIX ("Need 3 more nights"), so
     // its why stays the generic one — every other note is the why itself.
-    final told = need == null ? whyFromNote(m?.note) : null;
+    final told = need == null ? (reasonOf ?? whyFromNote)(m?.note) : null;
     return StatusCard(
       what,
       told != null

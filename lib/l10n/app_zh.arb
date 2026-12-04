@@ -4212,5 +4212,14 @@
   "whyNoSleepRecovery": "这一晚没有记录到睡眠，因此无法为恢复度评分。",
   "whyNoSleepRestingHr": "这一晚没有记录到睡眠，而静息心率只在睡眠时测量。",
   "whyShortNightRestingHr": "这一晚睡眠不足 3 小时，时间太短，无法读取静息心率。",
-  "whyNoOvernightHrv": "这一晚没有夜间 HRV，因此无法评分。"
+  "whyNoOvernightHrv": "这一晚没有夜间 HRV，因此无法评分。",
+  "whyNotEnoughDataNight": "昨晚的数据不足",
+  "whyNotEnoughDataDay": "这一天的数据不足",
+  "whyRespTooFewBeats": "昨晚记录到的清晰心跳太少，无法计算呼吸频率。",
+  "whyRespNoisy": "昨晚的心率信号噪声太大，无法计算呼吸频率。",
+  "whyRespTiming": "昨晚的心跳时间记录不够清晰，无法计算呼吸频率。",
+  "whyRespSlowHeart": "昨晚你的心率太慢，无法从中可靠地读取呼吸，因此不显示数值。",
+  "whyRespTooLittleSleep": "昨晚记录到的清晰睡眠太少，无法计算呼吸频率。",
+  "whyRespNoRhythm": "昨晚未能识别出稳定的呼吸节律。",
+  "whyRespDisagreed": "整晚的呼吸读数彼此差异太大，无法给出一个可靠的数值。"
 }

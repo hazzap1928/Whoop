@@ -4212,5 +4212,14 @@
   "whyNoSleepRecovery": "Für diese Nacht wurde kein Schlaf aufgezeichnet, daher kann die Erholung nicht berechnet werden.",
   "whyNoSleepRestingHr": "Für diese Nacht wurde kein Schlaf aufgezeichnet, und der Ruhepuls wird nur im Schlaf gemessen.",
   "whyShortNightRestingHr": "Diese Nacht war kürzer als 3 Stunden – zu kurz, um daraus einen Ruhepuls abzulesen.",
-  "whyNoOvernightHrv": "Für diese Nacht gibt es keine nächtliche HRV, daher kann sie nicht bewertet werden."
+  "whyNoOvernightHrv": "Für diese Nacht gibt es keine nächtliche HRV, daher kann sie nicht bewertet werden.",
+  "whyNotEnoughDataNight": "Nicht genug Daten von letzter Nacht",
+  "whyNotEnoughDataDay": "Nicht genug Daten für diesen Tag",
+  "whyRespTooFewBeats": "Letzte Nacht wurden zu wenige saubere Herzschläge aufgezeichnet, um eine Atemfrequenz zu bestimmen.",
+  "whyRespNoisy": "Das Herzsignal der letzten Nacht war zu unruhig, um eine Atemfrequenz zu bestimmen.",
+  "whyRespTiming": "Die Herzschlag-Zeitmessung der letzten Nacht war nicht sauber genug, um eine Atemfrequenz zu bestimmen.",
+  "whyRespSlowHeart": "Dein Puls war letzte Nacht zu langsam, um die Atmung zuverlässig daraus abzulesen, daher wird kein Wert angezeigt.",
+  "whyRespTooLittleSleep": "Letzte Nacht wurde zu wenig sauberer Schlaf aufgezeichnet, um eine Atemfrequenz zu bestimmen.",
+  "whyRespNoRhythm": "Letzte Nacht ließ sich kein gleichmäßiger Atemrhythmus erkennen.",
+  "whyRespDisagreed": "Die Atemmessungen der Nacht wichen zu stark voneinander ab, um einen verlässlichen Wert zu ergeben."
 }
