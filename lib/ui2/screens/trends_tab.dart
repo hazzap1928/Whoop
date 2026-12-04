@@ -11,6 +11,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -29,6 +30,7 @@ import 'home_screen.dart'
         denseDays,
         go,
         hm,
+        loadTodayNightScore,
         pointsOf,
         repoOf,
         valuesOf,
@@ -150,13 +152,21 @@ class TrendsData {
     final rhr = await pts('resting_hr');
     // One score per stored night, at the night's own noon stamp, so it lays
     // out on the same calendar as the time-asleep series.
+    //
+    // The newest night is scored the way Today and the Sleep tab score it
+    // ([loadTodayNightScore]: the night's own time asleep and efficiency, not
+    // the stored series), so "Latest" can never read 72 beside their 71.
     var scores = const <ChartPoint>[];
     try {
       final book = await SleepScoreBook.load(repo);
+      (String, SleepScore)? newest;
+      try {
+        newest = await loadTodayNightScore(repo, book);
+      } catch (_) {}
       scores = [
         for (final p in sleep)
-          if (book.scoreFor(dayLabelOf(
-                  DateTime.fromMillisecondsSinceEpoch(p.t * 1000)))
+          if (_scoreOn(book, newest,
+                  dayLabelOf(DateTime.fromMillisecondsSinceEpoch(p.t * 1000)))
               case final sc?)
             (t: p.t, v: sc.score.toDouble()),
       ];
@@ -191,6 +201,10 @@ class TrendsData {
   }
 }
 
+SleepScore? _scoreOn(
+        SleepScoreBook book, (String, SleepScore)? newest, String day) =>
+    newest != null && newest.$1 == day ? newest.$2 : book.scoreFor(day);
+
 /// One metric card's definition: its series, how it reads, which way is good.
 class _Metric {
   final String key, title, unit;
@@ -206,7 +220,12 @@ class _Metric {
 class TrendsScreen extends StatefulWidget {
   /// Preloaded, for tests and the gallery. Null means read the repo.
   final TrendsData? data;
-  const TrendsScreen({super.key, this.data});
+
+  /// The shell's selected tab. Trends re-reads every time it is shown again,
+  /// on top of the data-revision reload every tab has: a figure read while the
+  /// tab sat parked is not trusted to still be the night Today shows.
+  final ValueListenable<ShellDomain>? selection;
+  const TrendsScreen({super.key, this.data, this.selection});
 
   @override
   State<TrendsScreen> createState() => _TrendsScreenState();
@@ -233,7 +252,36 @@ class _TrendsScreenState extends State<TrendsScreen> with RevisionReload {
       _loading = false;
       return;
     }
+    widget.selection?.addListener(_onTab);
+    _shown = widget.selection?.value == ShellDomain.health;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  /// Whether Trends was the tab on screen at the last selection change.
+  bool _shown = false;
+
+  /// Coming back to Trends re-reads; a re-tap while already on it does not.
+  void _onTab() {
+    final now = widget.selection?.value == ShellDomain.health;
+    final cameBack = now && !_shown;
+    _shown = now;
+    if (cameBack && revisionReloads) _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant TrendsScreen old) {
+    super.didUpdateWidget(old);
+    if (old.selection != widget.selection) {
+      old.selection?.removeListener(_onTab);
+      widget.selection?.addListener(_onTab);
+      _shown = widget.selection?.value == ShellDomain.health;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.selection?.removeListener(_onTab);
+    super.dispose();
   }
 
   @override

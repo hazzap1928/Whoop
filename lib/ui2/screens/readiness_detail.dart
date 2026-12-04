@@ -31,6 +31,23 @@ import 'metric_detail.dart';
 import 'sleep_detail.dart' show SleepDetail;
 import 'today_cards.dart' show TodayCopy, TodayVitals;
 
+/// The need [today]'s settled night was judged against: the sleep score
+/// book's need for that night ([SleepScoreBook.needFor]), the same figure Home's
+/// sleep ring and the Sleep tab's hero read. Null when there is no settled
+/// night or no need was learned for it (the ring then says "of the 8 h
+/// default").
+num? lastNightNeedFor(Map<String, dynamic> today, SleepScoreBook book) {
+  final sl = today['sleep'];
+  if (overnightMetric(today, sl is Map ? sl['duration_min'] : null).value ==
+      null) {
+    return null;
+  }
+  final status = today['status'] as Map?;
+  final night = status?['overnight_day']?.toString() ??
+      status?['today_day']?.toString();
+  return night == null ? null : book.needFor(night);
+}
+
 class ReadinessData {
   final Metric readiness;
   final List<Map<String, dynamic>> breakdown;
@@ -85,8 +102,10 @@ class ReadinessData {
   /// the Health monitor sheet shows (today only).
   final TodayVitals vitals;
 
-  /// Last night's time asleep and her learned need, for the link to the
-  /// Sleep tab (today only).
+  /// Last night's time asleep and the need LAST NIGHT was judged against
+  /// ([lastNightNeedFor]: the same need as Home's sleep ring and the Sleep
+  /// tab's hero), for the link to the Sleep tab (today only). Never tonight's
+  /// need: that one belongs to bedtime and the sleep plan.
   final Metric sleepMin;
   final num? needMin;
 
@@ -169,9 +188,11 @@ class ReadinessData {
       vitals = await TodayVitals.load(repo, today, rhr, null, heart);
     } catch (_) {}
     final sleep = today['sleep'];
-    final coach = cd['sleep_coach'];
-    final needSec =
-        envValue(coach is Map ? coach['need'] : null)?['need_sec'] as num?;
+    num? lastNightNeed;
+    try {
+      lastNightNeed = lastNightNeedFor(
+          today, await SleepScoreBook.load(repo, insights: cd));
+    } catch (_) {}
     String? name;
     try {
       name = (await repo.getProfile())['name']?.toString().trim();
@@ -208,7 +229,7 @@ class ReadinessData {
       vitals: vitals,
       sleepMin: overnightMetric(
           today, sleep is Map ? sleep['duration_min'] : null),
-      needMin: needSec == null ? null : needSec / 60,
+      needMin: lastNightNeed,
       name: name == null || name.isEmpty ? null : name,
       // Only read when there is nothing to explain away — a scored day has no
       // diag in its bundle anyway, and this is one more day_result decode.

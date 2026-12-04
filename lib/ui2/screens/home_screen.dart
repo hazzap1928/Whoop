@@ -467,6 +467,51 @@ Metric provisionalSleepOf(Map<String, dynamic> today) {
   return Metric.parse(b['duration_min']);
 }
 
+/// The night Today's sleep ring is about, out of a `getToday` bundle: the
+/// settled night (labelled by `overnight_day`), else today's own night still
+/// arriving (#638). Null when there is neither.
+({String day, Metric asleep})? todayNightOf(Map<String, dynamic> today,
+    [AppLocalizations? l]) {
+  final sl = today['sleep'];
+  final settled =
+      overnightMetric(today, sl is Map ? sl['duration_min'] : null, l);
+  final status = today['status'] as Map?;
+  final day = status?['today_day']?.toString();
+  if (settled.value != null) {
+    final night = status?['overnight_day']?.toString() ?? day;
+    return night == null ? null : (day: night, asleep: settled);
+  }
+  final provisional = provisionalSleepOf(today);
+  return provisional.value != null && day != null
+      ? (day: day, asleep: provisional)
+      : null;
+}
+
+/// The newest night's EmmaFit sleep score, scored from the night's OWN time
+/// asleep and efficiency (`getDaySleepV2`) rather than the stored series, so
+/// Today's ring, the Sleep tab and Trends' "Latest" are one number.
+SleepScore? todayNightScore(SleepScoreBook book, String nightDay,
+        num? asleepMin, Map<String, dynamic>? nightSleep) =>
+    asleepMin == null
+        ? null
+        : book.scoreFor(nightDay,
+            asleepMin: asleepMin,
+            efficiencyPct: nightSleep == null ? null : _effPct(nightSleep));
+
+/// Reads the newest night the way [HomeData.load] does and scores it with
+/// [todayNightScore]. Null when there is no night yet.
+Future<(String, SleepScore)?> loadTodayNightScore(
+    LocalRepository repo, SleepScoreBook book) async {
+  final n = todayNightOf(await repo.getToday());
+  if (n == null) return null;
+  Map<String, dynamic>? nightSleep;
+  try {
+    nightSleep = await repo.getDaySleepV2(n.day);
+  } catch (_) {}
+  final sc = todayNightScore(book, n.day, n.asleep.value, nightSleep);
+  return sc == null ? null : (n.day, sc);
+}
+
 /// A scalar lifted out of an object-valued envelope, wearing that envelope's
 /// honesty (tier, confidence, note) so `StatusCard.forMetric` still works on
 /// it.
@@ -1126,8 +1171,20 @@ String _strainWhy(HomeData d, AppLocalizations? l) {
       'Strain $s, above today’s target of $range.';
 }
 
+/// The need LAST NIGHT is judged against: the sleep score's own need, the
+/// same figure as the sleep ring's caption and the Sleep tab's hero. Never
+/// [HomeData.sleepNeedMin], which is TONIGHT's need (bedtime, sleep plan).
+/// Null when last night's need is only the 8 h starting need — the ring names
+/// that as an estimate, and a card must not call it hers. A fixture without a
+/// loaded score falls back to [HomeData.sleepNeedMin].
+num? lastNightNeedMin(HomeData d) {
+  final sc = d.sleepScore;
+  if (sc == null) return d.sleepNeedMin.value;
+  return sc.needIsDefault ? null : sc.needMin;
+}
+
 String _sleepWhy(HomeData d, AppLocalizations? l) {
-  final asleep = d.sleepMin.value, need = d.sleepNeedMin.value;
+  final asleep = d.sleepMin.value, need = lastNightNeedMin(d);
   if (asleep == null || need == null) {
     return l?.homeWhySleepBody ?? 'Your scored sleep was below your need.';
   }
@@ -1291,7 +1348,7 @@ List<HomeRingKind> pressingRings(HomeData d) {
       ranked.add((HomeRingKind.recovery, 2));
     }
   }
-  final sleep = d.sleepMin.value, need = d.sleepNeedMin.value;
+  final sleep = d.sleepMin.value, need = lastNightNeedMin(d);
   // A figure that can still move is not something to press on: the provisional
   // recovery is skipped for the same reason (#578, #638).
   if (!d.sleepProvisional &&
@@ -2020,16 +2077,11 @@ class HomeData {
     final (today, stages, nightSleep, heart, nightDay) =
         await repo.sharingDayReads(() async {
       final t = await repo.getToday();
-      final sl = t['sleep'];
-      final settled = overnightMetric(
-          t, sl is Map ? sl['duration_min'] : null, l);
       final status = t['status'] as Map?;
       final day = status?['today_day']?.toString();
-      final night = settled.value != null
-          ? (status?['overnight_day']?.toString() ?? day)
-          // Today's own night, still arriving (#638): its stages are read from
-          // TODAY, never from the prior night the label names.
-          : (provisionalSleepOf(t).value != null ? day : null);
+      // Today's own night, still arriving (#638): its stages are read from
+      // TODAY, never from the prior night the label names.
+      final night = todayNightOf(t, l)?.day;
       SleepStageMin? st;
       Map<String, dynamic>? nightMap;
       if (night != null) {
@@ -2080,9 +2132,8 @@ class HomeData {
     if (nightDay != null && sleepMin.value != null) {
       try {
         final book = await SleepScoreBook.load(repo, insights: cd);
-        sleepScore = book.scoreFor(nightDay,
-            asleepMin: sleepMin.value,
-            efficiencyPct: nightSleep == null ? null : _effPct(nightSleep));
+        sleepScore =
+            todayNightScore(book, nightDay, sleepMin.value, nightSleep);
       } catch (_) {}
     }
     // Same envelope Health reads. The watch runs on NOCTURNAL RESTING HEART
