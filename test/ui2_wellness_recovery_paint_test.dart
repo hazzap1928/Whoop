@@ -333,6 +333,27 @@ void main() {
     expect(find.text("Tonight's need"), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  // Without a bedtime the Tonight card shows its learning note and no debt,
+  // so the plan is then the only place the debt can be read.
+  testWidgets('the sleep debt row returns when Tonight has no bedtime',
+      (t) async {
+    await _openRecovery(t,
+        dark: false,
+        scale: 1.0,
+        repo: _Repo(insights: const {
+          'sleep_debt': {
+            'value': {'debt_hours': 1.4}
+          },
+          'sleep_coach': {
+            'need': {
+              'value': {'need_sec': 28800.0}
+            },
+          },
+        }));
+    expect(find.text('Sleep debt'), findsOneWidget);
+    expect(find.text('1h 24m'), findsOneWidget);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   // The sleep plan's durations were built as '1h 24m' by hand, so a Russian
   // reader got "Недосып … — 1h 24m" and an "8h 0m" need row, while Home
   // printed the same kind of figure as "8 ч 00 мин".

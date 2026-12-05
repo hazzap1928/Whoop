@@ -3287,8 +3287,10 @@ class SleepScoreBreakdown extends StatelessWidget {
               ]),
           ]),
         ),
-        const SizedBox(height: S.x3),
-        Text(
+        const SizedBox(height: S.x2),
+        // How the score is made is detail: behind a tap, so the card reads
+        // as four rows and a key.
+        _ScoreInfo(
           score.estimate
               ? (l?.sleepScoreEstimateNote ??
                   "An EmmaFit estimate for the first 14 nights and until "
@@ -3296,9 +3298,52 @@ class SleepScoreBreakdown extends StatelessWidget {
               : (l?.sleepScoreAbout ??
                   'Our own 0–100 score: hours against your need (55%), '
                       'efficiency score (20%), consistency (15%) and sleep stress (10%).'),
-          style: F.hint.copyWith(color: p.ink3, height: 1.45),
         ),
       ]),
     );
+  }
+}
+
+/// The breakdown card's "How this score is made" row: an info tap that shows
+/// or hides [note]. UK English only for now, like `SleepCopy`.
+class _ScoreInfo extends StatefulWidget {
+  final String note;
+  const _ScoreInfo(this.note);
+
+  static const label = 'How this score is made';
+
+  @override
+  State<_ScoreInfo> createState() => _ScoreInfoState();
+}
+
+class _ScoreInfoState extends State<_ScoreInfo> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext c) {
+    final p = P.of(c);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Pressable(
+        onTap: () => setState(() => _open = !_open),
+        semanticLabel:
+            _open ? 'Hide ${_ScoreInfo.label.toLowerCase()}' : _ScoreInfo.label,
+        child: Row(children: [
+          Icon(LucideIcons.info, size: 16, color: p.ink2),
+          const SizedBox(width: S.x2),
+          Expanded(
+            child: Text(_ScoreInfo.label,
+                style: F.hint.copyWith(color: p.ink2)),
+          ),
+          Icon(_open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+              size: 16, color: p.ink3),
+        ]),
+      ),
+      if (_open)
+        Padding(
+          padding: const EdgeInsets.only(bottom: S.x1),
+          child: Text(widget.note,
+              style: F.hint.copyWith(color: p.ink3, height: 1.45)),
+        ),
+    ]);
   }
 }

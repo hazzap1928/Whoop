@@ -499,6 +499,8 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
     final coachMap = coach is Map ? coach.cast<String, dynamic>() : null;
     final needSec = _nested(coachMap, 'need', 'need_sec');
     final wakeMin = _nested(coachMap, 'wake', 'wake_min_of_day');
+    final bedMin = _nested(coachMap, 'bedtime', 'bedtime_min_of_day');
+    final debtH = _nested(_insights, 'sleep_debt', 'debt_hours');
     final napMin = _reading(coachMap?['nap_credit_min']);
     final strainMin = _reading(coachMap?['strain_bonus_min']);
     // A WITHHELD rollup (algo-version change, unstamped, or over a week old)
@@ -511,9 +513,11 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // No "Turn in by" card, sleep debt row or target bedtime row here: the
-        // Tonight card directly above this plan on the Sleep tab already says
-        // the bedtime, the need and the debt, from the same rollup.
+        // No "Turn in by" card or target bedtime row here: the Tonight card
+        // directly above this plan on the Sleep tab already says the bedtime,
+        // the need and the debt, from the same rollup. The one case it cannot
+        // is a rollup with no bedtime (it then shows its learning note and no
+        // debt), so the sleep debt row below comes back for that case only.
         Section(
           l?.wellnessWhatChargedAndDrained ?? 'What charged and drained you',
           // Two words and a full stop, before: "hrv", "rhr". No reading, no
@@ -558,6 +562,13 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
                         l?.wellnessTonightsNeed ?? 'Tonight\'s need',
                         _hm(needSec / 60),
                       ),
+                      if (debtH != null && bedMin == null)
+                        MetricRow(
+                          LucideIcons.trendingDown,
+                          C.orange,
+                          l?.wellnessSleepDebt ?? 'Sleep debt',
+                          _hm(debtH * 60),
+                        ),
                       if (strainMin != null)
                         MetricRow(
                           LucideIcons.flame,
