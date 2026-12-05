@@ -13,6 +13,8 @@ import 'l10n/app_localizations.dart';
 import 'notify/notification_service.dart';
 import 'notify/tap_router.dart';
 import 'platform/activity_relaunch.dart';
+import 'backup/backup_consent_screen.dart';
+import 'backup/backup_service.dart';
 import 'state/app_state.dart';
 import 'state/clock_format.dart';
 import 'state/locale_controller.dart';
@@ -92,6 +94,8 @@ class _OpenStrapAppState extends State<OpenStrapApp> with WidgetsBindingObserver
 
       final app = context.read<AppState>();
       if (app.isPaired) app.openSession();
+      // Private backup (lib/backup/): listens and runs in the background.
+      BackupService.instance.start(app);
     });
   }
 
@@ -664,7 +668,16 @@ class _ShellState extends State<AppMainShell> implements GuideShellLink {
       // never saw one.
       _markOnboarded();
       _consume();
+      // The one-time "Back up to Harry?" question: only here, in the main
+      // app, and only with a band paired. Checked again on each return to
+      // the app so "ask once more after 3 days" needs no cold start.
+      _askBackupConsent();
+      BackupService.instance.resumed.addListener(_askBackupConsent);
     });
+  }
+
+  void _askBackupConsent() {
+    if (mounted) unawaited(maybeAskBackupConsent(context));
   }
 
   NavigatorState? _relaunchNavigator() =>
@@ -740,6 +753,7 @@ class _ShellState extends State<AppMainShell> implements GuideShellLink {
     _app?.navRequest.removeListener(_consumeSoon);
     _app?.screenRequest.removeListener(_consumeSoon);
     ActivityRelaunch.stop(_relaunchNavigator);
+    BackupService.instance.resumed.removeListener(_askBackupConsent);
     _selection.dispose();
     super.dispose();
   }

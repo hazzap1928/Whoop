@@ -14,6 +14,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../backup/backup_service.dart';
 import '../../state/app_state.dart';
 import '../../state/locale_controller.dart';
 import '../ui2.dart';
@@ -357,7 +358,8 @@ class ProfileCopy {
   static const connected = 'Connected';
   static const needsPermission = 'Needs permission';
   static const on = 'On';
-  static const backup = 'Private backup';
+  static const backup = 'Phone backup';
+  static const privateBackup = 'Private backup';
   static const backupSub = 'A copy of your data, kept on this phone';
   static String backupLast(String when) => 'Last copy $when';
   static const failed = 'Failed';
@@ -1055,6 +1057,22 @@ class ProfileHomeView extends StatelessWidget {
                       value: backupValue,
                       valueColour: backupColour,
                       onTap: onBackup,
+                    ),
+                    // The copy sent to Harry's private database (lib/backup/).
+                    // Its own switch; the status line is the backup's own.
+                    ValueListenableBuilder<BackupStatus>(
+                      valueListenable: BackupService.instance.status,
+                      builder: (_, s, _) {
+                        final svc = BackupService.instance;
+                        return ProfileRow(
+                          ProfileCopy.privateBackup,
+                          sub: s.label(),
+                          toggled: svc.enabled,
+                          onTap: svc.configured
+                              ? () => svc.setEnabled(!svc.enabled)
+                              : null,
+                        );
+                      },
                     ),
                   ]),
 

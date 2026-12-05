@@ -32,6 +32,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../compute/derivation_engine.dart';
 import '../compute/profile.dart';
+import '../backup/backup_service.dart';
 import '../ble/ios_ble_restore.dart';
 import '../data/local_repository_impl.dart';
 import '../widget/widget_service.dart';
@@ -113,6 +114,13 @@ class IosBgTask {
           } catch (e) {
             debugPrint('[ios-bgrefresh] light derive skipped: $e');
           }
+        }
+        // Private backup (lib/backup/): one short, capped run inside this
+        // wake. A no-op unless she has turned it on; never throws.
+        try {
+          await BackupService.instance.runInBackground();
+        } catch (e) {
+          debugPrint('[ios-bgtask] backup skipped: $e');
         }
         debugPrint('[ios-bgtask] done (syncOnly=$syncOnly)');
         return true;

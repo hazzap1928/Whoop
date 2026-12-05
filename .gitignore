@@ -119,3 +119,6 @@ docs/internal/
 payload*.json
 
 MULTIDEVICE_PROGRESS.md
+
+# Private backup (Supabase) build-time config. Never commit.
+supabase.local.json

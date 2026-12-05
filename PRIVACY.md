@@ -36,6 +36,37 @@ An independent developer can enable it in their *own*, separately-built copy
 pointed at a backend of their own choosing. That is their software and their
 responsibility; it is not covered by this policy.
 
+**Private backup (EmmaFit builds only, optional)**
+
+EmmaFit can keep a private copy of the band data in a database run by
+Harry, the person who built this copy of the app for you. It is **off until
+you say yes**: the app asks once, after the band is paired, and nothing is
+sent, not even a sign-in, before you tap "Yes, back up". A build made
+without the backup's settings cannot send anything at all, and Settings
+says "Backup isn't set up in this build".
+
+- **What is sent:** heart rate as one averaged reading per minute (never
+  the second-by-second data); each day's stored result as the app holds it
+  (sleep score, sleep duration, need and stages, recovery, strain, stress,
+  resting heart rate, HRV, breathing rate, skin temperature, calories, the
+  charts for that day, and why anything was "not measured"); each sleep and
+  nap, including a correction such as "Not sleep"; each workout's type,
+  times, duration, strain, heart rate, zones and calories; and one line per
+  backup run with the app version, iOS version, band battery, last sync
+  time, how much was sent and any error text from the sync.
+- **What is never sent:** your name or profile details, GPS routes or any
+  location, journal entries, food, medication, cycle tracking, ECG
+  readings, anything imported from Apple Health, anything from the AI
+  coach, workout titles, and workouts you marked private.
+- **Who can see it:** only Harry. The app signs in with an anonymous
+  account that holds no name or email, and the database only lets that
+  account write its own rows.
+- **Turning it off:** Me → Band & data → Private backup. Off stops uploads
+  straight away. It does not delete what was already sent; ask Harry to
+  delete it and he will.
+- It runs in the background after a band sync and when the app opens, and
+  skips quietly when there is no internet.
+
 **Anonymous diagnostics**
 Aside from the optional, user-initiated things described here, the App sends
 basic crash/error and performance monitoring off your device, via Firebase

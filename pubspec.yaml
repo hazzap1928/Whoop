@@ -674,6 +674,9 @@ dependencies:
   battery_plus: ^6.1.0
   connectivity_plus: ^6.1.0
   uuid: ^4.5.1
+  # Private backup (lib/backup/): anonymous sign-in + upserts to Harry's
+  # Supabase project. Off unless the build is given supabase.local.json.
+  supabase_flutter: ^2.18.3
 
   # Home/lock-screen widget bridge (writes a snapshot to the App Group → WidgetKit).
   home_widget: ^0.6.0
