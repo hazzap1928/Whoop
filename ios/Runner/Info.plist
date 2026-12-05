@@ -51,6 +51,11 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- The app uses only standard encryption (HTTPS/TLS and the system's own
+	     crypto), which is exempt. Declaring it here stops App Store Connect
+	     asking the export-compliance question on every upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<!-- GENERATED from lib/ble/adapters/_registry.dart — do not hand-edit.
 	     `dart run tool/gen_ios_ask_plist.dart` rewrites this array and the
 	     OSBandLabels dict below; test/ios_ask_plist_test.dart fails CI if
