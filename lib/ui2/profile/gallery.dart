@@ -51,6 +51,7 @@ import '../guides/help_entry.dart';
 import '../screens/slot_scrub.dart';
 import '../screens/stress_day.dart';
 import '../activity/catalogue.dart';
+import '../activity/day_strain.dart' show DayStrainData, DayStrainDetail;
 import '../activity/emma_widgets.dart';
 import '../activity/live.dart';
 import '../activity/picker.dart' show ActivityPicker, ActivityRow;
@@ -196,6 +197,24 @@ Map<String, Widget> componentCases() => {
       // The first fortnight: an early recovery and strain in the muted ink of
       // a provisional figure, labelled, in place of "Learning your usual".
       'rings_early': const RingTrio(d: _ringsEarly),
+      // Its Strain detail screen: the early number and its one sentence, with
+      // no "No strain trace" card under it. Pushed full-screen, as the app
+      // routes to it.
+      'day_strain_early': Builder(
+          builder: (c) => SetRow(LucideIcons.zap, C.strain,
+              'Strain detail · early estimate',
+              sub: 'Day 2 of 3, no stored strain',
+              onTap: () => Navigator.of(c).push(MaterialPageRoute<void>(
+                  builder: (_) => DayStrainDetail(
+                        data: DayStrainData(
+                          day: DateTime(2026, 8, 16),
+                          early: const EarlyFigure(8.7, step: 2, need: 3),
+                          note: 'need_baseline:have=1,need=3',
+                          peakHr: 152,
+                          wornMin: 743,
+                          coveragePct: 74,
+                        ),
+                      ))))),
       // All three empty. Each one says the absence in words where the number
       // goes and carries the PIPELINE'S reason on the row that opens the
       // screen which can say more — including the one absence nothing

@@ -2106,6 +2106,15 @@ class HomeData {
       absentDiag: absentDiag,
       rhr: metricOf(overview['resting_hr']),
       strain: metricOf(strain['strain']),
+      // The first fortnight's early figures, the same way Today shows them:
+      // the repository sends one only where the real figure is absent for a
+      // baseline reason, worked out on this read and never stored.
+      readinessEarly: readiness.value == null
+          ? EarlyFigure.fromJson(overview['readiness_early'])
+          : null,
+      strainEarly: metricOf(strain['strain']).value == null
+          ? EarlyFigure.fromJson(strain['strain_early'])
+          : null,
       steps: metricOf(strain['steps']),
       calories: metricOf(strain['calories']),
       caloriesTotal: metricOf(strain['calories_total']),

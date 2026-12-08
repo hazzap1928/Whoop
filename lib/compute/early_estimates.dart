@@ -25,7 +25,9 @@
 //   Early strain. The engine's own strain maths (`strainScoreFromSeries`),
 //   with the one missing piece — her quiet waking level — taken as the median
 //   of whatever earlier days she has, or the package's population figure
-//   (`quietWakingHrr`, 0.20 of heart-rate reserve) on day one.
+//   (`quietWakingHrr`, 0.20 of heart-rate reserve) on day one. Like the
+//   real strain, it is never shown below a logged workout's own strain: the
+//   same floor (`DerivationEngine.strainFlooredAtSessions`) lifts it.
 //
 // WHAT THESE ARE NOT. Never the real `readiness` or `strain`: they are worked
 // out when a screen loads, from numbers already stored, and never written to
@@ -37,6 +39,7 @@ import 'dart:math' as math;
 
 import 'package:openstrap_analytics/onehz.dart' as ana;
 
+import 'derivation_engine.dart' show DerivationEngine;
 import 'profile.dart' show workoutSex;
 
 /// How many nights the population "usual" counts for in the blend.
@@ -186,12 +189,18 @@ double earlyQuietLevel(List<double> priorDailyLevels) {
 /// Early day strain (0–21) from per-minute waking heart rate. Null when any
 /// input the real strain also needs is missing (no waking minutes, resting
 /// HR, max HR or sex) — those keep today's behaviour.
+///
+/// [sessions] are the day's stored workout rows (`LocalDb.sessionsInRange`):
+/// the figure is raised to the highest strain of a finished, non-private one,
+/// by the very function the real strain uses, so a logged strain-8 run never
+/// sits under an early strain-3 day. A null estimate stays null.
 double? earlyStrain({
   required List<double> wakeHrPerMin,
   required double? restingHr,
   required double? maxHr,
   required String? sex,
   List<double> priorQuietLevels = const [],
+  List<Map<String, dynamic>> sessions = const [],
 }) {
   if (wakeHrPerMin.isEmpty || restingHr == null || maxHr == null || sex == null) {
     return null;
@@ -204,7 +213,8 @@ double? earlyStrain({
     sex: workoutSex(sex) == 'female' ? ana.Sex.female : ana.Sex.male,
     quietSettled: false,
   );
-  return m.present ? m.value : null;
+  return DerivationEngine.strainFlooredAtSessions(
+      m.present ? m.value : null, sessions);
 }
 
 /// The waking minutes of a stored day: its per-minute `hr_curve` points

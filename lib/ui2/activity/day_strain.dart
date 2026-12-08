@@ -75,10 +75,13 @@ class DayStrainData {
 
   final double? strain;
 
-  /// Today's first-days EARLY ESTIMATE (`compute/early_estimates.dart`), set
+  /// The first-days EARLY ESTIMATE (`compute/early_estimates.dart`), set
   /// only while [strain] is absent because her quiet waking level is still
   /// being learnt. Worked out on load and never stored.
   final EarlyFigure? early;
+
+  /// True while the hero shows [early] in place of an absent [strain].
+  bool get showsEarly => strain == null && early != null;
 
   /// Five zone minutes, or null when the day banked no split.
   final List<int>? zoneMin;
@@ -488,8 +491,13 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
             icon: LucideIcons.watch,
           ),
         ],
-        const SizedBox(height: S.x4),
-        _curve(c, p, l, d),
+        // While an early estimate stands in for the strain, the hero already
+        // says what this day is: no "No strain trace" card under it. A trace
+        // the day does have is still drawn.
+        if (d.hasCurve || !d.showsEarly) ...[
+          const SizedBox(height: S.x4),
+          _curve(c, p, l, d),
+        ],
         if (_workouts.isNotEmpty || _detected.isNotEmpty) ...[
           const SizedBox(height: S.x4),
           _workoutsCard(c, p, l),

@@ -9972,8 +9972,8 @@ class DerivationEngine {
   }
 
   /// [strain], raised to the highest strain of a finished, non-private
-  /// session in [sessions]. Null stays null.
-  @visibleForTesting
+  /// session in [sessions]. Null stays null. Also floors the read-time early
+  /// strain (`compute/early_estimates.dart`), so both follow one rule.
   static double? strainFlooredAtSessions(
     double? strain,
     List<Map<String, dynamic>> sessions,

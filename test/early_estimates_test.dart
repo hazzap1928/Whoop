@@ -9,15 +9,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openstrap_analytics/onehz.dart' as ana;
 import 'package:path/path.dart' as p;
+import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:openstrap_edge/compute/derivation_engine.dart' show kAlgoVersion;
+import 'package:openstrap_edge/compute/derivation_engine.dart'
+    show DerivationEngine, kAlgoVersion;
 import 'package:openstrap_edge/compute/early_estimates.dart';
 import 'package:openstrap_edge/compute/hr_max.dart' show estimatedMaxHr;
 import 'package:openstrap_edge/data/db.dart';
 import 'package:openstrap_edge/data/day_label.dart';
 import 'package:openstrap_edge/data/local_repository_impl.dart';
+import 'package:openstrap_edge/l10n/app_localizations.dart';
 import 'package:openstrap_edge/models/metric.dart';
+import 'package:openstrap_edge/state/app_state.dart';
+import 'package:openstrap_edge/ui2/activity/day_strain.dart';
 import 'package:openstrap_edge/ui2/screens/home_screen.dart';
 import 'package:openstrap_edge/ui2/ui2.dart' show buildTheme;
 
@@ -188,6 +193,46 @@ void main() {
           sex: 'f'), isNull);
     });
 
+    test('never below a logged workout, by the real strain\'s own floor', () {
+      final raw = earlyStrain(
+          wakeHrPerMin: day, restingHr: 55, maxHr: 190, sex: 'f')!;
+      expect(raw, lessThan(12.5));
+      final sessions = [
+        {'status': 'done', 'private': 0, 'strain': 12.5},
+        // Neither a private nor an unfinished workout lifts the day.
+        {'status': 'done', 'private': 1, 'strain': 17.0},
+        {'status': 'live', 'private': 0, 'strain': 18.0},
+      ];
+      final floored = earlyStrain(
+          wakeHrPerMin: day,
+          restingHr: 55,
+          maxHr: 190,
+          sex: 'f',
+          sessions: sessions);
+      expect(floored, 12.5);
+      expect(floored, DerivationEngine.strainFlooredAtSessions(raw, sessions));
+      // A workout lighter than the day changes nothing.
+      expect(
+          earlyStrain(
+              wakeHrPerMin: day,
+              restingHr: 55,
+              maxHr: 190,
+              sex: 'f',
+              sessions: const [
+                {'status': 'done', 'private': 0, 'strain': 0.5},
+              ]),
+          raw);
+      // No estimate stays no estimate: the floor never invents one.
+      expect(
+          earlyStrain(
+              wakeHrPerMin: const [],
+              restingHr: 55,
+              maxHr: 190,
+              sex: 'f',
+              sessions: sessions),
+          isNull);
+    });
+
     test('sleep minutes are not waking minutes', () {
       final curve = [
         for (var m = 0; m < 10; m++) {'t': 1000 + m * 60, 'v': 60 + m},
@@ -231,6 +276,58 @@ void main() {
           ));
       expect(find.text('61%'), findsOneWidget);
       expect(find.text('54%'), findsNothing);
+      expect(find.textContaining('Early estimate'), findsNothing);
+    });
+  });
+
+  group('Strain detail', () {
+    Future<void> pump(WidgetTester t, DayStrainData d) async {
+      t.view.physicalSize = const Size(390 * 3, 4000 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final app = AppState.forTesting();
+      addTearDown(app.dispose);
+      await t.pumpWidget(ChangeNotifierProvider<AppState>.value(
+        value: app,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: buildTheme(Brightness.dark),
+          home: DayStrainDetail(data: d),
+        ),
+      ));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('an early estimate stands alone: no "No strain trace" card',
+        (t) async {
+      await pump(
+          t,
+          DayStrainData(
+            day: DateTime(2026, 5, 20),
+            early: const EarlyFigure(8.7, step: 2, need: 3),
+            note: 'need_baseline:have=1,need=3',
+            peakHr: 152,
+            wornMin: 743,
+            coveragePct: 74,
+          ));
+      expect(find.text('8.7'), findsOneWidget);
+      expect(find.textContaining('Early estimate'), findsWidgets);
+      expect(find.text('No strain trace for this day'), findsNothing);
+    });
+
+    testWidgets('with no early estimate the missing card still explains',
+        (t) async {
+      await pump(
+          t,
+          DayStrainData(
+            day: DateTime(2026, 5, 20),
+            note: 'need_baseline:have=1,need=3',
+            peakHr: 152,
+            wornMin: 743,
+            coveragePct: 74,
+          ));
+      expect(find.text('No strain trace for this day'), findsOneWidget);
       expect(find.textContaining('Early estimate'), findsNothing);
     });
   });
@@ -405,6 +502,159 @@ void main() {
       final s = await repo.getDayStrain(today);
       expect(s['strain'], 9.4);
       expect(s['strain_early'], isNull);
+    });
+
+    test('a logged workout floors the early strain, as it does the real one',
+        () async {
+      await LocalDb.putDayResult(
+        dayId: today,
+        algoVersion: kAlgoVersion,
+        payloadJson:
+            jsonEncode(bundle(note: ana.needBaselineNote(have: 0, need: 3))),
+        windowJson: window,
+        finalized: true,
+      );
+      final unfloored =
+          EarlyFigure.fromJson((await repo.getDayStrain(today))['strain_early'])!
+              .value;
+      expect(unfloored, lessThan(13.2));
+      final start = midnight + 9 * 3600;
+      await LocalDb.putSession({
+        'id': 'early-floor-run',
+        'start_ts': start,
+        'end_ts': start + 3600,
+        'type': 'running',
+        'status': 'done',
+        'strain': 13.2,
+        'created_at': start,
+      });
+      addTearDown(() async => (await LocalDb.instance)
+          .delete('sessions', where: 'id = ?', whereArgs: ['early-floor-run']));
+      final early =
+          EarlyFigure.fromJson((await repo.getDayStrain(today))['strain_early'])!;
+      expect(early.value, 13.2);
+      expect(early.step, 1);
+      // Nothing stored for it.
+      expect(await LocalDb.trailingSeriesValues('strain', 10), isEmpty);
+    });
+
+    group('past days in the Home day switcher', () {
+      final dayMid = DateTime.parse(yesterday).millisecondsSinceEpoch ~/ 1000;
+      Map<String, dynamic> pastDay({double? readiness, double? strain}) => {
+            'date': yesterday,
+            'device_family': 'gen4',
+            'sleep': {
+              'window': {
+                'value': {
+                  'onset_ms': dayMid * 1000,
+                  'offset_ms': (dayMid + 420 * 60) * 1000,
+                },
+              },
+            },
+            'clinical': {
+              'readiness_composite': {
+                'value': readiness,
+                if (readiness == null)
+                  'note': ana.needBaselineNote(have: 0, need: 14),
+              },
+            },
+            'scalars': {
+              'readiness': readiness,
+              'strain': strain,
+              'ln_rmssd': 4.12,
+              'rhr': 58.0,
+              'rhr_nocturnal': 58.0,
+              'resp_rate': 16.0,
+            },
+            'series': {
+              'hr_curve': [
+                for (var m = 0; m < 420 + 600; m++)
+                  {
+                    't': dayMid + m * 60,
+                    'v': m < 420 ? 52 : (m < 480 ? 140 : 75),
+                  },
+              ],
+            },
+            if (strain == null)
+              'absent_notes': {
+                'strain': ana.needBaselineNote(have: 0, need: 3),
+              },
+          };
+      Future<void> putPast(Map<String, dynamic> b) async {
+        await LocalDb.putDayResult(
+          dayId: yesterday,
+          algoVersion: kAlgoVersion,
+          payloadJson: jsonEncode(b),
+          windowJson: jsonEncode({
+            'onset_ms': dayMid * 1000,
+            'offset_ms': (dayMid + 420 * 60) * 1000,
+          }),
+          finalized: true,
+        );
+        await LocalDb.refreshComputeFreshness();
+      }
+
+      test('a past day with need_baseline gets both early figures', () async {
+        await putPast(pastDay());
+        final before = (await LocalDb.dayResult(yesterday))!['payload_json'];
+        final o = await repo.getDayOverview(yesterday);
+        expect(o['readiness'], isNull);
+        final rec = EarlyFigure.fromJson(o['readiness_early'])!;
+        // Her first night: the typical values alone, nothing before it.
+        expect(
+            rec.value,
+            earlyRecovery(
+                    lnRmssd: 4.12, rhr: 58, resp: 16, age: 28, sex: 'f')!
+                .score);
+        expect(rec.step, 1);
+        expect(rec.need, 14);
+        final s = await repo.getDayStrain(yesterday);
+        expect(s['strain'], isNull);
+        final st = EarlyFigure.fromJson(s['strain_early'])!;
+        expect(st.step, 1);
+        expect(st.need, 3);
+        expect(st.value, greaterThan(0));
+        // Read, not written.
+        expect((await LocalDb.dayResult(yesterday))!['payload_json'], before);
+      });
+
+      testWidgets('the switcher\'s rings show them, not "Learning your usual"',
+          (t) async {
+        await t.runAsync(() => putPast(pastDay()));
+        final d = (await t.runAsync(() => HomeData.loadForDay(repo, yesterday)))!;
+        expect(d.readinessEarly, isNotNull);
+        expect(d.strainEarly, isNotNull);
+        await t.pumpWidget(MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(body: SingleChildScrollView(child: RingTrio(d: d))),
+        ));
+        expect(find.textContaining('Early estimate'), findsWidgets);
+        expect(find.textContaining('Learning your usual'), findsNothing);
+      });
+
+      test('a real score on a past day means no early value', () async {
+        await putPast(pastDay(readiness: 66, strain: 10.2));
+        final o = await repo.getDayOverview(yesterday);
+        expect(o['readiness'], 66);
+        expect(o['readiness_early'], isNull);
+        final s = await repo.getDayStrain(yesterday);
+        expect(s['strain'], 10.2);
+        expect(s['strain_early'], isNull);
+      });
+
+      test('a past day blank for another reason keeps its own state',
+          () async {
+        final b = pastDay();
+        (b['clinical'] as Map)['readiness_composite'] = {
+          'value': null,
+          'note': 'need_input:name=scored_night',
+        };
+        b['absent_notes'] = {'strain': 'need_input:name=sex'};
+        await putPast(b);
+        expect((await repo.getDayOverview(yesterday))['readiness_early'],
+            isNull);
+        expect((await repo.getDayStrain(yesterday))['strain_early'], isNull);
+      });
     });
   });
 }

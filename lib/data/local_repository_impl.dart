@@ -343,7 +343,8 @@ class LocalRepositoryImpl extends LocalRepository {
   /// `need_baseline:have=H,need=3` (her quiet waking level is not learnt
   /// yet). Priced over that day's own stored per-minute heart rate minus its
   /// sleep windows, so it needs the day's own derived row; without one it is
-  /// null and the ring keeps "Learning your usual".
+  /// null and the ring keeps "Learning your usual". Never below a logged
+  /// workout's own strain (the real strain's floor).
   Future<EarlyFigure?> _earlyStrain(String day, String? note) async {
     final counts = baselineCountsFromNote(note);
     if (counts == null) return null;
@@ -367,6 +368,10 @@ class LocalRepositoryImpl extends LocalRepository {
         sex: p.sex,
         priorQuietLevels: await LocalDb.trailingSeriesValues(
             'quiet_hrr', ana.quietHrrWindowDays, before: day),
+        // The day's logged workouts, over the same full local day the engine
+        // reads them for the real strain's floor.
+        sessions: await LocalDb.sessionsInRange(
+            _localMidnightSec(day), _localDayEndSec(day) - 1),
       );
       if (s == null) return null;
       return EarlyFigure(s,
@@ -1888,12 +1893,11 @@ class LocalRepositoryImpl extends LocalRepository {
     final zoneMin = <String, int?>{
       for (var i = 1; i <= 5; i++) 'z$i': (zones?['z$i'] as num?)?.toInt(),
     };
-    // Today's early strain while her quiet level is still being learnt — the
-    // same read-time figure Home shows (`getToday`), never stored. Only on
-    // today's own row: a fallen-back older bundle is not today's day.
-    final strainEarly = strain == null &&
-            _isTodayLabel(date) &&
-            b['date'] == date
+    // The early strain while her quiet level is still being learnt — the same
+    // read-time figure Home shows (`getToday`), never stored. Today's, or a
+    // past day's in the Home day switcher and on this screen. Only on the
+    // day's own row: a fallen-back older bundle is not the requested day.
+    final strainEarly = strain == null && b['date'] == date
         ? await _earlyStrain(date, _absentNote(b, 'strain'))
         : null;
     return {
@@ -1973,8 +1977,22 @@ class LocalRepositoryImpl extends LocalRepository {
   Future<Map<String, dynamic>> getDayOverview(String date) async {
     final b = await _bundleForDate(date);
     if (b == null) return const {};
+    final readiness = _scalar(b, 'readiness');
+    // A PAST day's early recovery (Home day switcher), on the same terms as
+    // today's in `getToday`: worked out on this read, never stored, and only
+    // where the real score abstained for a baseline reason. Today's own is
+    // left to `getToday`, which knows whether this morning's night has
+    // settled; a past day's night has, and the bundle must be that day's own.
+    final early = readiness == null &&
+            !_isTodayLabel(date) &&
+            b['date'] == date &&
+            _sub(b, 'sleep.window.value') != null
+        ? await _earlyRecovery(
+            b, _needNote(b, 'clinical.readiness_composite'), date)
+        : null;
     return {
-      'readiness': _scalar(b, 'readiness'),
+      'readiness': readiness,
+      'readiness_early': ?early?.toJson(),
       'resting_hr': _scalar(b, 'rhr')?.round(),
     };
   }
