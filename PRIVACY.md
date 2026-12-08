@@ -64,6 +64,8 @@ says "Backup isn't set up in this build".
 - **Turning it off:** Me → Band & data → Private backup. Off stops uploads
   straight away. It does not delete what was already sent; ask Harry to
   delete it and he will.
+- Your yes belongs to this phone. Restoring a phone backup on another
+  phone does not turn the private backup on there; you are asked again.
 - It runs in the background after a band sync and when the app opens, and
   skips quietly when there is no internet.
 

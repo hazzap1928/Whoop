@@ -36,6 +36,14 @@ const Map<String, String> kPrefsNotBackedUp = {
   'backup.folder': 'storage-access URI permission belongs to this phone',
   'backup.last_run_ms': 'status of this install\'s automatic backup',
   'backup.last_error': 'status of this install\'s automatic backup',
+  'backup.enabled': 'the private Supabase backup is turned on per install; '
+      'a restore must not start uploads before she says yes on this phone',
+  'backup.answered': 'the private backup question is asked again on each '
+      'install, like the other consents',
+  'backup.ask_count': '"Not now" count for this install\'s private backup '
+      'question; travels with backup.answered',
+  'backup.asked_at_ms': 'when this install last asked the private backup '
+      'question; travels with backup.answered',
   'ble.ask_add_pending': 'transient pairing prompt pending on this phone',
   'live.session_draft': 'unfinished workout entries, including private sessions, stay local',
   'live_session_checkpoint': 'write-ahead step recovery for this phone; replay could duplicate steps',

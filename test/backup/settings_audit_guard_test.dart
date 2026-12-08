@@ -76,6 +76,9 @@ const _mustStay = {
   'coach_api_key_present', 'coach_chatgpt_present', 'coach_chatgpt_client_id',
   'coach_chatgpt_host_id', 'coach_chatgpt_welcomed', 'coach_base_url', 'companion_url',
   'backup.folder', 'backup.last_run_ms', 'backup.last_error', 'health_upload_last_ts',
+  // Private (Supabase) backup consent is per install, like consent_health_data:
+  // a restore must not turn uploads on without a Yes on the new phone.
+  'backup.enabled', 'backup.answered', 'backup.ask_count', 'backup.asked_at_ms',
   'alarm_schedule_cleared', 'alarm_epoch', 'alarm_epoch_confirmed', 'alarm_set_at_ms',
   'alarm_remote_id',
   'alarm_pending_until', 'alarm_latch_alert', 'alarm_probe_pending', 'alarm_fired_at',

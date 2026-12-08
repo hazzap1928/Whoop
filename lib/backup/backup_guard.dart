@@ -28,6 +28,10 @@ const Set<String> kBackupReadableTables = {
 
 /// Tables that hold something on the never-send list. Listed so a test can
 /// prove none of them ever becomes readable.
+///
+/// Naming `observation` here is a ban, not a read: nothing in the backup
+/// queries it, and nothing computed reads it (OBSERVATION_SPEC §3;
+/// `observation_isolation_test` allows this file for that reason only).
 const Set<String> kBackupForbiddenTables = {
   'workout_route',
   'workout_split',

@@ -58,7 +58,16 @@ class _FakePathProvider extends PathProviderPlatform {
 /// A reader that feeds `metric_series`, `day_result`, a `baselines` row, a
 /// rolling window, or any argument to an analytics function is the thing this
 /// whole file exists to stop.
-const _allowedToNameTheTable = {'lib/data/db.dart'};
+///
+/// `lib/backup/backup_guard.dart` names the table only on the private
+/// backup's never-read list (`kBackupForbiddenTables`); the backup reader
+/// refuses any table that is not on `kBackupReadableTables`, and
+/// `private_backup_test` proves the two lists never overlap. Nothing there
+/// reads it, let alone computes from it.
+const _allowedToNameTheTable = {
+  'lib/data/db.dart',
+  'lib/backup/backup_guard.dart',
+};
 
 /// How a Dart file actually reaches a SQLite table: as a quoted table name
 /// handed to sqflite, or named in SQL text. Case-insensitive on the keyword,
