@@ -5,8 +5,9 @@ import '../../l10n/date_text.dart';
 // cost, what the night was made of — three signals worth a glance under them,
 // and the small set of things the app can honestly say are worth doing. The
 // hard part is not the circles: readiness exists on 71 % of days and needs
-// four prior nights before it exists at all, so what a ring does with nothing
-// in it is the design. See [RingTrio]. No insight feed and no general
+// 14 prior nights of its inputs before it exists at all (strain needs three
+// days of her quiet level), so what a ring does with nothing in it is the
+// design — in the first fortnight, an early estimate. See [RingTrio]. No insight feed and no general
 // health-observation card: those are OBSERVATION, and observation lives on
 // Health. A home screen that also observes is a dashboard, and a dashboard is
 // what this rebuild is replacing.
@@ -82,6 +83,7 @@ import 'metric_detail.dart';
 import 'readiness_detail.dart';
 import 'sleep_detail.dart';
 import 'sync_strip.dart';
+import '../../compute/early_estimates.dart' show EarlyFigure;
 import 'today_cards.dart';
 import 'workout_screen.dart'
     show TodayWorkout, activityHost, loadTodaysWorkouts, openTodayWorkout;
@@ -942,11 +944,14 @@ String driverLabel(Object? key, [AppLocalizations? l]) {
 /// The three rings, and what each one does when its metric is not there.
 ///
 /// A ring is a shape that always renders, and this data frequently is not
-/// there: readiness exists on 71 % of days and needs four prior nights before
+/// there: readiness exists on 71 % of days and needs 14 prior nights before
 /// it exists at all. So the absent states ARE the design here rather than an
-/// error branch bolted onto three pretty circles. Each ring has four:
+/// error branch bolted onto three pretty circles. Each ring has five:
 ///
 ///   * MEASURED — an arc, the number, and what the number is out of.
+///   * EARLY ESTIMATE — first fortnight only, while the baseline fills: the
+///     muted arc and number of a provisional figure, "Early estimate · night
+///     3 of 14" under it (see `compute/early_estimates.dart`).
 ///   * CALIBRATING — a muted arc at nights-banked over nights-needed, with the
 ///     count under it. Visibly progress towards a real ring; an arc at zero
 ///     would read as a bad score, which is the lie this exists to avoid. It is
@@ -1474,6 +1479,14 @@ _RingState _ringOf(HomeRingKind k, HomeData d, AppLocalizations? l) {
             frac: (v / 100).clamp(0.0, 1.0),
             provisional: true);
       }
+      if (d.readinessEarly case final e? when v == null) {
+        return _earlyRing(k, l?.homeRingRecovery ?? 'Recovery',
+            LucideIcons.batteryCharging, readinessBand(e.value, l).color,
+            value: '${e.value.round()}',
+            inner: '${e.value.round()}%',
+            sub: TodayCopy.earlyNight(e.step, e.need),
+            frac: (e.value / 100).clamp(0.0, 1.0));
+      }
       return v == null
           ? _gap(k, l?.homeRingRecovery ?? 'Recovery', LucideIcons.batteryCharging,
               C.green, d.readiness, l?.homeReadinessNotScored ?? 'Not scored', l,
@@ -1499,6 +1512,14 @@ _RingState _ringOf(HomeRingKind k, HomeData d, AppLocalizations? l) {
               frac: (v / 100).clamp(0.0, 1.0));
     case HomeRingKind.strain:
       final v = d.strain.value;
+      if (d.strainEarly case final e? when v == null) {
+        return _earlyRing(k, l?.homeRingStrain ?? 'Strain', LucideIcons.zap,
+            C.purple,
+            value: displayFixed(e.value, 1),
+            inner: displayFixed(e.value, 1),
+            sub: TodayCopy.earlyDay(e.step, e.need),
+            frac: (e.value / 21).clamp(0.0, 1.0));
+      }
       // 0–21 is the scale's own ceiling, not a target invented here.
       return v == null
           ? _gap(k, l?.homeRingStrain ?? 'Strain', LucideIcons.zap, C.purple,
@@ -1565,6 +1586,23 @@ _RingState _ringOf(HomeRingKind k, HomeData d, AppLocalizations? l) {
           provisional: d.sleepProvisional);
   }
 }
+
+/// An EARLY ESTIMATE in the first fortnight: a real arc and number, drawn in
+/// the muted ink the app uses for a provisional figure, with "Early estimate
+/// · night 3 of 14" under it. Muted because it can still move a lot once her
+/// own usual exists.
+_RingState _earlyRing(HomeRingKind k, String label, IconData icon, Color color,
+        {required String value,
+        required String inner,
+        required String sub,
+        required double frac}) =>
+    _RingState(k, label, icon, color,
+        value: value,
+        inner: inner,
+        sub: sub,
+        alts: const [TodayCopy.earlyShort],
+        frac: frac,
+        provisional: true);
 
 /// The absent half: calibrating when the note says the gate is a baseline
 /// still filling, otherwise the absence and its reason.
@@ -1886,6 +1924,12 @@ class HomeData {
   /// tab reads. Nothing on this screen computes it.
   final Metric strain;
 
+  /// FIRST-FORTNIGHT EARLY ESTIMATES (`compute/early_estimates.dart`): set
+  /// only while the real [readiness] / [strain] is absent because her own
+  /// baseline is still filling. Worked out when the screen loads and never
+  /// stored; the real figure replaces them the day it exists.
+  final EarlyFigure? readinessEarly, strainEarly;
+
   final int stepGoal;
   final Metric sleepNeedMin;
   final Metric bedtime;
@@ -1963,6 +2007,8 @@ class HomeData {
     this.calories = Metric.empty,
     this.caloriesTotal = Metric.empty,
     this.strain = Metric.empty,
+    this.readinessEarly,
+    this.strainEarly,
     this.stepGoal = kDefaultStepGoal,
     this.sleepNeedMin = Metric.empty,
     this.bedtime = Metric.empty,
@@ -1994,6 +2040,8 @@ class HomeData {
         calories: calories,
         caloriesTotal: caloriesTotal,
         strain: strain,
+        readinessEarly: readinessEarly,
+        strainEarly: strainEarly,
         stepGoal: stepGoal,
         sleepNeedMin: sleepNeedMin,
         bedtime: bedtime,
@@ -2176,6 +2224,16 @@ class HomeData {
       recoveryState: recoveryState,
       readinessUpdate: (head['recovery_update'] as Map?)?.cast<String, dynamic>(),
       strain: metricOf(d('strain')),
+      // Early figures only where the real one is absent, and recovery's only
+      // for the same settled night the real score would be read from (the
+      // repository withholds it while a night is still coming in).
+      readinessEarly: readiness.value == null &&
+              staleOvernightNote(today, l) == null
+          ? EarlyFigure.fromJson(d('readiness_early'))
+          : null,
+      strainEarly: metricOf(d('strain')).value == null
+          ? EarlyFigure.fromJson(d('strain_early'))
+          : null,
       sleepMin: sleepMin,
       sleepStages: stages,
       sleepProvisional: sleepProvisional,

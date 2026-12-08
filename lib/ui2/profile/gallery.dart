@@ -19,6 +19,7 @@
 // Nothing here reads the database, the band or the repository: a gallery that
 // needs data is a gallery nobody opens on a fresh install.
 
+import '../../compute/early_estimates.dart' show EarlyFigure;
 import 'dart:convert';
 import 'dart:math';
 
@@ -125,6 +126,20 @@ const _ringsCalibrating = HomeData(
       value: 401, unit: 'min', confidence: .8, tier: MetricTier.estimate),
 );
 
+/// The first fortnight with EARLY ESTIMATES (compute/early_estimates.dart):
+/// recovery on night 3 of 14 and strain on day 2 of 3, both drawn muted with
+/// "Early estimate" under them, while the real figures are still absent for a
+/// baseline reason.
+const _ringsEarly = HomeData(
+  dayId: '2026-08-16',
+  readiness: Metric(note: 'need_baseline:have=2,need=14'),
+  readinessEarly: EarlyFigure(54, step: 3, need: 14),
+  strain: Metric(note: 'need_baseline:have=1,need=3'),
+  strainEarly: EarlyFigure(8.7, step: 2, need: 3),
+  sleepMin: Metric(
+      value: 452, unit: 'min', confidence: .8, tier: MetricTier.estimate),
+);
+
 /// Nothing measured, three different reasons: one the pipeline named, one it
 /// named differently, and one nothing said anything about at all.
 const _ringsAbsent = HomeData(
@@ -178,6 +193,9 @@ Map<String, Widget> componentCases() => {
       // recovery still filling its baseline (progress, not a bad score), and a
       // real duration with no computed need to draw it against.
       'rings_calibrating': const RingTrio(d: _ringsCalibrating),
+      // The first fortnight: an early recovery and strain in the muted ink of
+      // a provisional figure, labelled, in place of "Learning your usual".
+      'rings_early': const RingTrio(d: _ringsEarly),
       // All three empty. Each one says the absence in words where the number
       // goes and carries the PIPELINE'S reason on the row that opens the
       // screen which can say more — including the one absence nothing

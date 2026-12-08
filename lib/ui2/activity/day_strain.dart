@@ -46,6 +46,7 @@ import '../screens/home_screen.dart'
         unitsOf,
         weekdayShortName;
 import '../screens/metric_detail.dart' show dayNavRow;
+import '../../compute/early_estimates.dart' show EarlyFigure;
 import '../screens/today_cards.dart' show TodayCopy;
 import '../screens/workout_screen.dart'
     show TodayWorkout, loadTodaysWorkouts, openTodayWorkout;
@@ -73,6 +74,11 @@ class DayStrainData {
   final List<double?> curve;
 
   final double? strain;
+
+  /// Today's first-days EARLY ESTIMATE (`compute/early_estimates.dart`), set
+  /// only while [strain] is absent because her quiet waking level is still
+  /// being learnt. Worked out on load and never stored.
+  final EarlyFigure? early;
 
   /// Five zone minutes, or null when the day banked no split.
   final List<int>? zoneMin;
@@ -124,6 +130,7 @@ class DayStrainData {
     this.day,
     this.curve = const [],
     this.strain,
+    this.early,
     this.zoneMin,
     this.maxHrUsed,
     this.zoneSource,
@@ -258,6 +265,7 @@ class DayStrainData {
       day: day,
       curve: grid,
       strain: (s['strain'] as num?)?.toDouble(),
+      early: s['strain'] is num ? null : EarlyFigure.fromJson(s['strain_early']),
       zoneMin: zoneMin,
       maxHrUsed: s['max_hr_used'] as num?,
       zoneSource: s['zone_source'] as String?,
@@ -554,6 +562,7 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
   // ── the blush ring, peak heart rate, band worn ─────────────────────────────
   Widget _hero(BuildContext c, P p, AppLocalizations? l, DayStrainData d) {
     final s = d.strain;
+    final early = s == null ? d.early : null;
     final tiles = <Widget>[
       if (d.peakHr != null)
         EmmaTile(StrainCopy.peakHr, '${d.peakHr}',
@@ -576,11 +585,31 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
             gradient: C.strainHeroGradient, borderRadius: R.rXxl),
         child: Column(children: [
           HeroRing(
-            frac: s == null ? null : (s / 21).clamp(0.0, 1.0),
+            frac: s != null
+                ? (s / 21).clamp(0.0, 1.0)
+                : early == null
+                ? null
+                : (early.value / 21).clamp(0.0, 1.0),
             color: C.strain,
-            value: s == null ? StrainCopy.noStrainYet : displayFixed(s, 1),
+            // An early estimate wears the provisional figure's muted ink.
+            muted: s == null && early != null,
+            value: s != null
+                ? displayFixed(s, 1)
+                : early != null
+                ? displayFixed(early.value, 1)
+                : StrainCopy.noStrainYet,
             caption: StrainCopy.dayStrainScale,
           ),
+          if (early != null) ...[
+            const SizedBox(height: S.x2),
+            Text(TodayCopy.earlyDay(early.step, early.need),
+                textAlign: TextAlign.center,
+                style: F.cap.copyWith(color: p.ink3)),
+            const SizedBox(height: S.x2),
+            Text(TodayCopy.earlyStrainBody,
+                textAlign: TextAlign.center,
+                style: F.copy.copyWith(color: C.heroBody)),
+          ],
           if (tiles.isNotEmpty) ...[
             const SizedBox(height: S.x3 + 2),
             EmmaTileGrid(tiles),

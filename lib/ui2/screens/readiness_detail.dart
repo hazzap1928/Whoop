@@ -29,6 +29,7 @@ import 'home_screen.dart';
 import 'investigate.dart';
 import 'metric_detail.dart';
 import 'sleep_detail.dart' show SleepDetail;
+import '../../compute/early_estimates.dart' show EarlyFigure;
 import 'today_cards.dart' show TodayCopy, TodayVitals;
 
 /// The need [today]'s settled night was judged against: the sleep score
@@ -112,7 +113,13 @@ class ReadinessData {
   /// Her name from the profile, or null.
   final String? name;
 
+  /// The first-fortnight EARLY ESTIMATE (`compute/early_estimates.dart`),
+  /// set only while [readiness] is absent because her baseline is still
+  /// filling, and only for a settled night. Never stored.
+  final EarlyFigure? early;
+
   const ReadinessData({
+    this.early,
     this.day,
     this.head = const {},
     this.readiness = Metric.empty,
@@ -210,6 +217,14 @@ class ReadinessData {
     return ReadinessData(
       head: head,
       readiness: readiness,
+      // Same gate as Home: only in place of an absent score on today's own
+      // settled night, never beside a provisional one.
+      early: readiness.value == null &&
+              head['recovery_state'] != 'provisional' &&
+              staleOvernightNote(today) == null &&
+              daily is Map
+          ? EarlyFigure.fromJson(daily['readiness_early'])
+          : null,
       // `narrative` and the glass-box `score` are DELIBERATELY not read. Both
       // belong to the deprecated percentile score, which bands at 70/40 while
       // the headline composite bands at 61/37/26 (see `readinessBand`) —
@@ -409,6 +424,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
       ({String label, Color color, int tier}) band) {
     final l = AppLocalizations.of(c);
     final learning = v == null ? _learning(d) : null;
+    final early = v == null ? d.early : null;
     final line = v == null ? '' : TodayCopy.recoveryLine(band.tier);
     return GuideBox(
       card: true,
@@ -419,10 +435,19 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
             gradient: C.recoveryHeroGradient, borderRadius: R.rXxl),
         child: Column(children: [
           HeroRing(
-            frac: v == null ? null : d.readiness.normalized(100),
-            color: band.color,
-            muted: d.provisional,
-            value: v == null
+            frac: early != null
+                ? (early.value / 100).clamp(0.0, 1.0)
+                : v == null
+                ? null
+                : d.readiness.normalized(100),
+            color: early != null
+                ? readinessBand(early.value, l).color
+                : band.color,
+            // An early estimate wears the provisional figure's muted ink.
+            muted: d.provisional || early != null,
+            value: early != null
+                ? '${early.value.round()}'
+                : v == null
                 ? (learning != null
                     ? 'Learning'
                     : (l?.homeReadinessNotScored ?? 'Not scored'))
@@ -433,6 +458,12 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
           if (v != null) ...[
             const SizedBox(height: S.x3 + 2),
             BandPill(band.label, d.provisional ? p.ink3 : band.color),
+          ],
+          if (early != null) ...[
+            const SizedBox(height: S.x2),
+            Text(TodayCopy.earlyNight(early.step, early.need),
+                textAlign: TextAlign.center,
+                style: F.cap.copyWith(color: p.ink3)),
           ],
           if (recoveryStateLine(d.head, l) case final note?) ...[
             const SizedBox(height: S.x2),
@@ -446,11 +477,13 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
                 textAlign: TextAlign.center,
                 style: F.copy.copyWith(color: C.heroBody)),
           ],
-          if (learning != null) ...[
+          if (learning != null || early != null) ...[
             const SizedBox(height: S.x4),
             LearningNote(
               title: SleepCopy.learning(d.name),
-              detail: learning == 0
+              detail: early != null
+                  ? TodayCopy.earlyRecoveryBody
+                  : learning == 0
                   ? 'Recovery appears once EmmaFit knows your usual HRV, '
                       'resting heart rate and breathing, which takes about '
                       'two weeks of nights. Wear your band tonight to start.'
@@ -464,7 +497,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
                       'Recovery appears once EmmaFit knows your usual HRV, '
                           'resting heart rate and breathing.',
                     ].join(' '),
-              have: learning,
+              have: learning ?? early!.step - 1,
               need: readinessCompositeMinBaseline,
               color: C.recovery,
             ),

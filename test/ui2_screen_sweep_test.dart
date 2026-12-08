@@ -11,6 +11,7 @@
 // swept from then on; each takes its own preloaded data, so nothing touches
 // the database.
 
+import 'package:openstrap_edge/compute/early_estimates.dart' show EarlyFigure;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -115,6 +116,19 @@ Map<String, Widget Function()> _screens() => {
               anchor: DateTime(2026, 5, 20),
             ),
           ),
+      // First fortnight: the early estimate in place of an absent score.
+      'readiness_early': () => const ReadinessDetail(
+            data: ReadinessData(
+              readiness: Metric(note: 'need_baseline:have=2,need=14'),
+              early: EarlyFigure(54, step: 3, need: 14),
+              absentDiag: {
+                'hrv': {'value': true, 'baseline_n': 2},
+                'rhr': {'value': true, 'baseline_n': 2},
+                'resp': {'value': true, 'baseline_n': 2},
+                'temp': {'value': true, 'baseline_n': 0},
+              },
+            ),
+          ),
       'zones': () => ZonesDetail(
             data: ZonesData(zones: [
               for (var i = 0; i < 5; i++)
@@ -146,6 +160,16 @@ Map<String, Widget Function()> _screens() => {
               coveragePct: 51,
             ),
           ),
+      'day_strain_early': () => DayStrainDetail(
+              data: DayStrainData(
+                day: DateTime(2026, 5, 20),
+                early: const EarlyFigure(8.7, step: 2, need: 3),
+                note: 'need_baseline:have=1,need=3',
+                peakHr: 152,
+                wornMin: 743,
+                coveragePct: 74,
+              ),
+            ),
       'day_steps': () => DayStepsDetail(
             data: DayStepsData(
               spans: [

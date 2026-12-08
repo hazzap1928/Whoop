@@ -66,6 +66,17 @@ class TodayCopy {
   static const notMeasured = 'Not measured last night';
   static const waitingForNight = 'Waiting for last night';
   static const learningUsual = 'Learning your usual ranges';
+  // First-fortnight early estimates (compute/early_estimates.dart).
+  static String earlyNight(int n, int need) =>
+      'Early estimate · night $n of $need';
+  static String earlyDay(int n, int need) => 'Early estimate · day $n of $need';
+  static const earlyShort = 'Early estimate';
+  static const earlyRecoveryBody =
+      'This early estimate compares last night with typical values for your '
+      'age and your nights so far, and gets accurate after about 2 weeks.';
+  static const earlyStrainBody =
+      'This early estimate uses a typical resting level until EmmaFit learns '
+      'yours, and gets accurate after about 2 weeks.';
   static const stillLearning = 'still learning';
   static const tapToUpdate = 'tap to update';
   static const tapForReading = 'Tap to take a reading';

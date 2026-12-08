@@ -22,6 +22,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../compute/staging_provenance.dart';
 import '../compute/derivation_engine.dart';
+import '../compute/early_estimates.dart';
 import '../compute/findings.dart' show servedReadiness;
 import '../compute/hr_max.dart';
 import '../compute/inputs/canonical.dart'
@@ -47,6 +48,7 @@ import '../import/whoop_import.dart' show WhoopImporter;
 import 'journal_fields.dart';
 import '../ble/adapters/_registry.dart' show kBandRegistry;
 import 'local_repository.dart';
+import '../models/metric.dart' show baselineCountsFromNote;
 import 'series_codec.dart';
 import '../gps/route_models.dart';
 import '../gps/route_math.dart' as rmath;
@@ -302,6 +304,76 @@ class LocalRepositoryImpl extends LocalRepository {
       if (cur == null) return null;
     }
     return cur;
+  }
+
+  // ── early estimates (first fortnight; read-time only, never stored) ────────
+
+  /// Early recovery for the settled night in [bundle], dated [day], when the
+  /// real composite abstained with [note] = `need_baseline:have=H,need=14`.
+  /// Her own earlier nights come from `metric_series` — a night with no
+  /// reading for an input has no row there, so it simply does not count.
+  Future<EarlyFigure?> _earlyRecovery(
+      Map<String, dynamic> bundle, String? note, String day) async {
+    final counts = baselineCountsFromNote(note);
+    if (counts == null) return null;
+    try {
+      final p = Profile.fromMap(getProfileMap());
+      final n = counts.need - 1; // only nights before a real score can exist
+      final r = earlyRecovery(
+        lnRmssd: _scalar(bundle, 'ln_rmssd')?.toDouble(),
+        rhr: _scalar(bundle, 'rhr')?.toDouble(),
+        resp: _scalar(bundle, 'resp_rate')?.toDouble(),
+        lnRmssdHistory:
+            await LocalDb.trailingSeriesValues('ln_rmssd', n, before: day),
+        rhrHistory: await LocalDb.trailingSeriesValues('rhr', n, before: day),
+        respHistory:
+            await LocalDb.trailingSeriesValues('resp_rate', n, before: day),
+        age: p.ageYears,
+        sex: p.sex,
+      );
+      if (r == null) return null;
+      return EarlyFigure(r.score,
+          step: math.min(counts.have + 1, counts.need), need: counts.need);
+    } catch (_) {
+      return null; // an estimate that cannot be read is simply not shown
+    }
+  }
+
+  /// Early day strain for [day] when the real strain abstained with [note] =
+  /// `need_baseline:have=H,need=3` (her quiet waking level is not learnt
+  /// yet). Priced over that day's own stored per-minute heart rate minus its
+  /// sleep windows, so it needs the day's own derived row; without one it is
+  /// null and the ring keeps "Learning your usual".
+  Future<EarlyFigure?> _earlyStrain(String day, String? note) async {
+    final counts = baselineCountsFromNote(note);
+    if (counts == null) return null;
+    try {
+      final b = await _bundle(day);
+      if (b == null) return null;
+      final curve = (_sub(b, 'series')?['hr_curve'] as List?) ?? const [];
+      final windows = [
+        ?sleepWindowFromJson(await LocalDb.sleepWindowJsonFor(day)),
+        // Tonight's sleep, when it began before midnight, is not waking time.
+        ?sleepWindowFromJson(await LocalDb.sleepWindowJsonFor(
+            dayLabelOf(DateTime.parse(day).add(const Duration(days: 1))))),
+      ];
+      final p = Profile.fromMap(getProfileMap());
+      final s = earlyStrain(
+        wakeHrPerMin: wakeMinutesFromCurve(curve, windows),
+        // The engine's own resting anchor: last night's, else the typed one.
+        restingHr: _scalar(b, 'rhr_nocturnal')?.toDouble() ??
+            p.restingHrManual?.toDouble(),
+        maxHr: estimatedMaxHr(p.ageYears, b['device_family'] as String?),
+        sex: p.sex,
+        priorQuietLevels: await LocalDb.trailingSeriesValues(
+            'quiet_hrr', ana.quietHrrWindowDays, before: day),
+      );
+      if (s == null) return null;
+      return EarlyFigure(s,
+          step: math.min(counts.have + 1, counts.need), need: counts.need);
+    } catch (_) {
+      return null;
+    }
   }
 
   num? _scalar(Map<String, dynamic>? b, String key) {
@@ -637,6 +709,29 @@ class LocalRepositoryImpl extends LocalRepository {
         note: activityNote('steps'),
       ),
     };
+
+    // EARLY ESTIMATES (first fortnight) — see compute/early_estimates.dart.
+    // Worked out on this read from numbers already stored and put on their
+    // own keys; never written anywhere and never the real `readiness` or
+    // `strain`. Only where the real figure is absent for a BASELINE reason;
+    // any other absence keeps its own state.
+    //
+    // Recovery follows the real score's settled-night rule: `sleepBundle` is
+    // only set for a settled night, and a night still coming in
+    // (`night_in_progress` / `provisional`) gets nothing early either.
+    if (readinessScalar == null &&
+        sleepBundle != null &&
+        recoveryState != 'night_in_progress' &&
+        recoveryState != 'provisional') {
+      final early = await _earlyRecovery(sleepBundle, readinessNote,
+          (sleepBundle['date'] as String?) ?? todayDay);
+      if (early != null) daily['readiness_early'] = early.toJson();
+    }
+    if ((daily['strain'] as Map?)?['value'] is! num) {
+      final early =
+          await _earlyStrain(todayDay, activityNote('strain'));
+      if (early != null) daily['strain_early'] = early.toJson();
+    }
 
     final hrv = rmssd == null
         ? null
@@ -1793,7 +1888,16 @@ class LocalRepositoryImpl extends LocalRepository {
     final zoneMin = <String, int?>{
       for (var i = 1; i <= 5; i++) 'z$i': (zones?['z$i'] as num?)?.toInt(),
     };
+    // Today's early strain while her quiet level is still being learnt — the
+    // same read-time figure Home shows (`getToday`), never stored. Only on
+    // today's own row: a fallen-back older bundle is not today's day.
+    final strainEarly = strain == null &&
+            _isTodayLabel(date) &&
+            b['date'] == date
+        ? await _earlyStrain(date, _absentNote(b, 'strain'))
+        : null;
     return {
+      'strain_early': ?strainEarly?.toJson(),
       // Headline 0–21 strain (the detail screen clamps to 0..21). Raw Banister
       // TRIMP is kept as the secondary "training load" figure.
       'strain': strain,
