@@ -11,7 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../skeleton/guide_plot.dart' show GuideDecoration;
 import '../ui2.dart';
 import 'home_screen.dart' show monthShortName, weekdayShortName;
-import 'metric_detail.dart' show chooseDay;
+import 'metric_detail.dart' show chooseDay, dayNavNeighbours;
 
 /// Copy these two screens add that has no catalogue entry yet. UK English,
 /// like [TodayCopy]; kept in one place so it can move into the ARB files.
@@ -466,12 +466,7 @@ class NightStepperHeader extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final p = P.of(c);
-    final i = days.indexOf(day ?? '');
-    // days is newest first: the OLDER night is further down the list.
-    final older = days.isEmpty
-        ? null
-        : (i < 0 ? days.first : (i + 1 < days.length ? days[i + 1] : null));
-    final newer = i > 0 ? days[i - 1] : null;
+    final (older, newer) = dayNavNeighbours(day, days);
     final middle = Column(mainAxisSize: MainAxisSize.min, children: [
       Semantics(
         header: true,

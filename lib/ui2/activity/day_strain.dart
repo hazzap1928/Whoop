@@ -46,6 +46,7 @@ import '../screens/home_screen.dart'
         unitsOf,
         weekdayShortName;
 import '../screens/metric_detail.dart' show dayNavRow;
+import '../widgets/day_swipe.dart';
 import '../../compute/early_estimates.dart' show EarlyFigure;
 import '../screens/today_cards.dart' show TodayCopy;
 import '../screens/workout_screen.dart'
@@ -227,6 +228,9 @@ class DayStrainData {
 
     if (s.isEmpty) {
       return DayStrainData(
+          // A day with no record at all (the band was off) is still the day
+          // asked for: without this it read as today.
+          day: asked == todayLabel() ? null : DateTime.tryParse(asked),
           days: stepDays,
           history: history,
           anchor: anchor,
@@ -265,7 +269,8 @@ class DayStrainData {
 
     final hr = s['hr'];
     return DayStrainData(
-      day: day,
+      // A past day with a record but no curve is still that day, not today.
+      day: day ?? (asked == todayLabel() ? null : DateTime.tryParse(asked)),
       curve: grid,
       strain: (s['strain'] as num?)?.toDouble(),
       early: s['strain'] is num ? null : EarlyFigure.fromJson(s['strain_early']),
@@ -472,6 +477,7 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
 
     final body = <Widget>[
       ...dayNavRow(_day ?? d.shownDay, d.days, _goDay),
+      if (_swipes(d)) const DaySwipeHint(),
       // While a step loads, the previous day's curve must not sit under
       // the new day's name.
       if (busy) ...[
@@ -528,15 +534,38 @@ class _DayStrainDetailState extends State<DayStrainDetail> {
             child: _header(c, p, d),
           ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x2, S.x4 + 2, S.x8),
-              children: body,
+            // A swipe is a second way to step the day: it lands in [_goDay],
+            // the same as the arrows above.
+            child: DaySwipe(
+              day: _day ?? d.shownDay,
+              first: d.days.isEmpty ? null : d.days.last,
+              last: todayLabel(),
+              enabled: _swipes(d),
+              onDay: _goDay,
+              placeholder: (c, day) => ListView(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: _pagePad,
+                children: [
+                  ...dayNavRow(day, d.days, (_) {}),
+                  const SizedBox(height: S.x8),
+                  const Center(child: CircularProgressIndicator()),
+                ],
+              ),
+              child: ListView(padding: _pagePad, children: body),
             ),
           ),
         ]),
       ),
     );
   }
+
+  static const _pagePad = EdgeInsets.fromLTRB(S.x4 + 2, S.x2, S.x4 + 2, S.x8);
+
+  /// Whether there is another day to swipe to. Not on a preloaded fixture,
+  /// which has no repo to read another day from.
+  bool _swipes(DayStrainData d) =>
+      widget.data == null &&
+      DaySwipe.hasRange(d.days.isEmpty ? null : d.days.last, todayLabel());
 
   /// Back (to Today), "Strain" and when it was last updated, no tab bar.
   Widget _header(BuildContext c, P p, DayStrainData d) {

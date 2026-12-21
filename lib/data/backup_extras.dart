@@ -11,6 +11,7 @@ import 'package:sqflite/sqflite.dart';
 import '../coach/coach_config.dart' show CoachConfig;
 
 const Map<String, String> kPrefsNotBackedUp = {
+  'day_swipe.hint_seen': 'one-time hint marker; it belongs to this phone',
   'install_device_id': 'identifies this install; a restore must not clone it',
   'paired_remote_id': 'BLE address bonded to this phone; pair again',
   'paired_serial': 'identity mirror of the band paired to this phone',

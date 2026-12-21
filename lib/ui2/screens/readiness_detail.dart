@@ -31,6 +31,7 @@ import 'metric_detail.dart';
 import 'sleep_detail.dart' show SleepDetail;
 import '../../compute/early_estimates.dart' show EarlyFigure;
 import 'today_cards.dart' show TodayCopy, TodayVitals;
+import '../widgets/day_swipe.dart';
 
 /// The need [today]'s settled night was judged against: the sleep score
 /// book's need for that night ([SleepScoreBook.needFor]), the same figure Home's
@@ -283,9 +284,24 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
   /// The trend's range: 7 or 30 days, whichever has enough history.
   int _range = 7;
 
+  /// The day being shown, as a label; null is today. Starts as the caller's
+  /// and moves with a swipe.
+  String? _day;
+
+  /// The day a swipe in flight is nearest to, for the header; null at rest.
+  String? _peek;
+
+  /// Every derived day, newest first: how far back a swipe can go.
+  List<String> _days = const [];
+
+  // A second swipe can start a load before the first has finished; only the
+  // newest may paint.
+  int _loadToken = 0;
+
   @override
   void initState() {
     super.initState();
+    _day = widget.day ?? widget.data?.day;
     if (widget.data != null) {
       _d = widget.data;
       _loading = false;
@@ -295,21 +311,55 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
   }
 
   Future<void> _load() async {
+    final token = ++_loadToken;
     final repo = repoOf(context);
     if (repo == null) {
       if (mounted) setState(() => _loading = false);
       return;
     }
+    // The days a swipe can reach, read once. A failed read costs the swipe,
+    // never the screen.
+    var days = _days;
+    if (days.isEmpty) {
+      try {
+        days = await repo.availableDays();
+      } catch (_) {}
+    }
     try {
-      final day = widget.day;
+      final day = _day;
       final d = day == null || day == todayLabel()
           ? await ReadinessData.load(repo)
           : await ReadinessData.loadForDay(repo, day);
-      if (mounted) setState(() => (_d = d, _loading = false));
+      if (mounted && token == _loadToken) {
+        setState(() => (_d = d, _days = days, _loading = false));
+      }
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && token == _loadToken) {
+        setState(() => (_days = days, _loading = false));
+      }
     }
   }
+
+  /// Another day, from a swipe. The day on screen goes with the step, so it
+  /// never sits under the new date while the new one loads.
+  void _goDay(String day) {
+    setState(() {
+      _day = day == todayLabel() ? null : day;
+      _peek = null;
+      _d = null;
+      _pick = null;
+      _loading = true;
+    });
+    _load();
+  }
+
+  /// Whether there is another day to swipe to. Not on a preloaded fixture,
+  /// which has no repo to read another day from.
+  bool get _swipes =>
+      widget.data == null &&
+      DaySwipe.hasRange(_days.isEmpty ? null : _days.last, todayLabel());
+
+  static const _side = S.x4 + 2;
 
   @override
   Widget build(BuildContext c) {
@@ -321,8 +371,6 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
     final today = d.day == null;
 
     final body = <Widget>[
-      _header(c, p, d),
-      const SizedBox(height: S.x4),
       if (_loading && _d == null) ...[
         const SizedBox(height: S.x8),
         const Center(child: CircularProgressIndicator()),
@@ -379,11 +427,37 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
     return Scaffold(
       backgroundColor: p.page,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(S.x4 + 2, S.x3, S.x4 + 2, S.x8),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
-        ),
+        // The header stays put above the scroll, as on Day strain: it names
+        // the day, and the day's page slides under it on a swipe.
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_side, S.x3, _side, 0),
+            child: _header(c, p, d),
+          ),
+          if (_swipes) const DaySwipeHint(),
+          Expanded(
+            child: DaySwipe(
+              day: _day ?? todayLabel(),
+              first: _days.isEmpty ? null : _days.last,
+              last: todayLabel(),
+              enabled: _swipes,
+              onDay: _goDay,
+              onPeek: (day) => setState(() => _peek = day),
+              placeholder: (c, day) => const Padding(
+                padding: EdgeInsets.only(top: S.x4 + S.x8),
+                child: Align(
+                    alignment: Alignment.topCenter,
+                    child: CircularProgressIndicator()),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(_side, S.x4, _side, S.x8),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: body),
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -400,7 +474,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
   /// Back (to Today), "Recovery" and the day, no tab bar (07-RecoveryDetail).
   Widget _header(BuildContext c, P p, ReadinessData d) {
     final l = AppLocalizations.of(c);
-    final day = d.day ?? todayLabel();
+    final day = _peek ?? _day ?? d.day ?? todayLabel();
     return Row(children: [
       const RoundBackButton(),
       Expanded(

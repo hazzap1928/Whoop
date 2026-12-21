@@ -41,6 +41,7 @@ import 'metric_detail.dart';
 import 'naps.dart';
 import 'rough_night.dart';
 import 'sleep_stage_rows.dart';
+import '../widgets/day_swipe.dart';
 
 /// Nights of history before a personal normal is claimed at all. Below this the
 /// quartiles of three or four nights are noise wearing a band's clothing.
@@ -435,7 +436,14 @@ class SleepData {
         ? todayDay
         : heldOverNightOf(today) ?? todayDay;
     final latest = pickDay(days, null, prefer);
-    final day = pickDay(days, want, prefer);
+    // A swipe can ask for a day inside the record that has no row of its own
+    // (the band was off). That is the day to show, with no night, and not a
+    // reason to fall back to the newest one.
+    final inRecord = want != null &&
+        days.isNotEmpty &&
+        want.compareTo(days.last) >= 0 &&
+        want.compareTo(latest ?? days.first) <= 0;
+    final day = inRecord ? want : pickDay(days, want, prefer);
     if (day == null) return SleepData(days: days, latestDay: latest);
 
     final night = await repo.getDaySleepV2(day);
@@ -632,7 +640,43 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
   /// way the body opens with the night stepper ([_header]), which carries the
   /// title on the tab (06-Sleep has no other header).
   Widget _frame(BuildContext c, String title, List<Widget> body) {
-    if (!widget.embedded) return detailScaffold(c, title, body);
+    // A swipe is a second way to step the night: it lands where the arrows
+    // do. The neighbouring night slides in as this screen's own loading
+    // look, the stepper over a spinner.
+    final nav = _d ?? _lastGood;
+    final days = nav?.days ?? const <String>[];
+    final latest = nav?.latestDay ?? (days.isEmpty ? null : days.first);
+    final swipes = widget.data == null &&
+        DaySwipe.hasRange(days.isEmpty ? null : days.last, latest);
+    if (swipes && body.isNotEmpty) {
+      body = [body.first, const DaySwipeHint(), ...body.skip(1)];
+    }
+    Widget swipe(Widget list, EdgeInsets padding) => DaySwipe(
+          day: _day ?? latest ?? nav?.day,
+          first: days.isEmpty ? null : days.last,
+          last: latest,
+          enabled: swipes && !_saving,
+          onDay: _goSwipe,
+          placeholder: (c, day) => ListView(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: padding,
+            children: [
+              _header(c, nav ?? const SleepData(), day),
+              const SizedBox(height: S.x8),
+              const Center(child: CircularProgressIndicator()),
+            ],
+          ),
+          child: list,
+        );
+    if (!widget.embedded) {
+      return detailScaffold(c, title, body,
+          wrapList: (list) => swipe(list, kDetailListPadding));
+    }
+    const pad = EdgeInsets.fromLTRB(S.x4 + 2, S.x4, S.x4 + 2, S.x16);
+    return swipe(_tabList(body), pad);
+  }
+
+  Widget _tabList(List<Widget> body) {
     // Built whole, not lazily: the corrections (Change the times, Not sleep)
     // sit below the mock-up's cards now, and a guide looks for its button in
     // the built tree without scrolling.
@@ -823,6 +867,17 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
     }
   }
 
+  /// Another night, from a swipe. Unlike an arrow tap, the night on screen
+  /// goes at once: the page that slid in was the stepper over a spinner, and
+  /// the old night must not reappear under it while the new one loads.
+  void _goSwipe(String day) {
+    setState(() {
+      _lastGood = _d ?? _lastGood;
+      _d = null;
+    });
+    _goDay(day);
+  }
+
   /// Another night. The scrub cursor belongs to the night it was placed on, so
   /// it goes with it.
   void _goDay(String day) {
@@ -845,7 +900,9 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
     final title = l?.sleepDetailNavTitle ?? 'Sleep';
     if (_loading && _d == null) {
       return _frame(c, title, [
-        _header(c, d, _day),
+        // Mid-swipe the last night read still knows the days and which is
+        // the latest; on first open there is none and this is as before.
+        _header(c, _lastGood ?? d, _day ?? _lastGood?.latestDay),
         const SizedBox(height: S.x8),
         Center(child: CircularProgressIndicator()),
       ]);

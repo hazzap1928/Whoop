@@ -2026,13 +2026,21 @@ class _StepGoalGaugeState extends State<_StepGoalGauge> {
   }
 }
 
+/// The padding of a [detailScaffold] scroll.
+const kDetailListPadding = EdgeInsets.fromLTRB(S.x4, 0, S.x4, S.x12);
+
+Widget _asIs(Widget w) => w;
+
 // ═══════════════════ shared detail chrome ═══════════════════
 
 /// Every detail screen is the same frame: a back bar, then a scroll. Keeping it
 /// in one function is the reason the back affordance is in the same place on
 /// all of them.
+///
+/// [wrapList] goes round the scroll alone, under the bar: a `DaySwipe`, so the
+/// day's page slides and the bar stays put.
 Widget detailScaffold(BuildContext c, String title, List<Widget> body,
-    {String sub = '', Widget? trailing}) {
+    {String sub = '', Widget? trailing, Widget Function(Widget list)? wrapList}) {
   final p = P.of(c);
   return Scaffold(
     backgroundColor: p.page,
@@ -2046,9 +2054,8 @@ Widget detailScaffold(BuildContext c, String title, List<Widget> body,
               onBack: () => Navigator.of(c).maybePop()),
         ),
         Expanded(
-          child: ListView(
-              padding: const EdgeInsets.fromLTRB(S.x4, 0, S.x4, S.x12),
-              children: body),
+          child: (wrapList ?? _asIs)(ListView(
+              padding: kDetailListPadding, children: body)),
         ),
       ]),
     ),
@@ -2109,6 +2116,36 @@ Future<String?> chooseDay(
   return picked == null ? null : dayLabelOf(picked);
 }
 
+/// The days the stepper's arrows lead to from [day]: (older, newer), null
+/// where there is none. [days] is newest first.
+///
+/// A swipe can land on a day with no record (the band was off), which is not
+/// in [days]. From there the arrows lead to the nearest recorded day on each
+/// side, so a gap is a day you walk off in either direction.
+(String?, String?) dayNavNeighbours(String? day, List<String> days) {
+  if (days.isEmpty) return (null, null);
+  final i = days.indexOf(day ?? '');
+  if (i >= 0) {
+    return (i + 1 < days.length ? days[i + 1] : null, i > 0 ? days[i - 1] : null);
+  }
+  // Off the record altogether (before its first day, after its last, or no
+  // day at all): back takes you onto it, as it always has.
+  if (day == null ||
+      day.compareTo(days.last) < 0 ||
+      day.compareTo(days.first) > 0) {
+    return (days.first, null);
+  }
+  String? older, newer;
+  for (final d in days) {
+    if (d.compareTo(day) > 0) newer = d; // the last one seen is the nearest
+    if (d.compareTo(day) < 0) {
+      older = d;
+      break;
+    }
+  }
+  return (older, newer);
+}
+
 /// The day stepper every single-day screen wears under its nav bar.
 ///
 /// [days] is `availableDays()` — NEWEST FIRST, and only days that derived. Both
@@ -2132,10 +2169,7 @@ class DayNav extends StatelessWidget {
     if (days.length < 2) return const SizedBox.shrink();
     final p = P.of(c);
     final l = AppLocalizations.of(c);
-    final i = days.indexOf(day ?? '');
-    // days is newest first: the OLDER day is further down the list.
-    final older = i < 0 ? days.first : (i + 1 < days.length ? days[i + 1] : null);
-    final newer = i > 0 ? days[i - 1] : null;
+    final (older, newer) = dayNavNeighbours(day, days);
 
     Widget arrow(IconData icon, String label, String? to) => Opacity(
           opacity: to == null ? .35 : 1,

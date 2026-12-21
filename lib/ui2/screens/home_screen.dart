@@ -93,6 +93,7 @@ import '../activity/catalogue.dart' show Activity;
 import '../activity/start_workout.dart' show StartWorkoutScreen;
 import '../activity/live.dart' show ActivityHost;
 import '../profile/alarm.dart' show AlarmScreen;
+import '../widgets/day_swipe.dart';
 
 // ═══════════════════ shared plumbing ═══════════════════
 
@@ -2830,6 +2831,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
         onAvatar: () => openProfile(c),
         onDate: () => setState(() => _showDays = !_showDays),
       ),
+      if (_swipes) const DaySwipeHint(),
 
       // The day switcher, folded behind the date: the mock-up has no row for
       // it, and stepping back through the record is a rarer act than reading
@@ -3055,8 +3057,34 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
   /// asks the band for its backlog (today only, and only with a band), shows
   /// the one-line sync strip at the top while it does, and re-reads when the
   /// sync returns. A past day just re-reads.
-  Widget _refreshable(Widget list) =>
-      RefreshIndicator(onRefresh: _pullToSync, child: list);
+  /// Whether there is another day to swipe to. Not on a preloaded fixture,
+  /// which has no repo to read another day from.
+  bool get _swipes =>
+      widget.data == null &&
+      DaySwipe.hasRange(
+          _days.isEmpty ? null : _days.last, todayLabel(widget.now));
+
+  /// Pull to sync, and a sideways swipe as a second way to step the day: it
+  /// lands in [_goDay], the same as the switcher's arrows. The neighbouring
+  /// day slides in as its date over a spinner, which is what [_goDay] shows
+  /// while it loads.
+  Widget _refreshable(Widget list) => DaySwipe(
+        day: _day ?? todayLabel(widget.now),
+        first: _days.isEmpty ? null : _days.last,
+        last: todayLabel(widget.now),
+        enabled: _swipes,
+        onDay: _goDay,
+        placeholder: (c, day) => Padding(
+          padding: const EdgeInsets.only(top: S.x8),
+          child: Column(children: [
+            Text(prettyDay(day, AppLocalizations.of(c)),
+                style: F.body.copyWith(color: P.of(c).ink2)),
+            const SizedBox(height: S.x4),
+            const CircularProgressIndicator(),
+          ]),
+        ),
+        child: RefreshIndicator(onRefresh: _pullToSync, child: list),
+      );
 
   Future<void> _pullToSync() async {
     AppState? app;

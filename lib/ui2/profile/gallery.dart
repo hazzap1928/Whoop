@@ -67,6 +67,7 @@ import '../onboarding/welcome.dart' show ImportOutcome, ImportReport;
 // barrel test), so their components are imported by path.
 import '../screens/screens.dart';
 import '../ui2.dart';
+import '../widgets/day_swipe.dart';
 import 'devices.dart';
 import 'profile.dart';
 import 'wearable_numbers.dart';
@@ -637,6 +638,24 @@ Map<String, Widget> componentCases() => {
       // this one, and saying so beats a live arrow that does nothing.
       'day_nav_today': DayNav(
           day: _navDays.first, days: _navDays, onDay: (_) {}),
+      // Swipe between days: the page it wraps, at rest, under the one-time
+      // hint. A sideways drag here slides the neighbouring day's page in.
+      'day_swipe': SizedBox(
+        height: 120,
+        child: Column(children: [
+          const DaySwipeHint(always: true),
+          Expanded(
+            child: DaySwipe(
+              day: _navDays[2],
+              first: _navDays.last,
+              last: _navDays.first,
+              onDay: (_) {},
+              placeholder: (c, day) => Center(child: Text(day)),
+              child: Center(child: Text(_navDays[2])),
+            ),
+          ),
+        ]),
+      ),
       'section': const Section('Recovery', StatusCard('Nothing yet today',
           'The first sync of the day has not landed.'),
           action: 'History'),

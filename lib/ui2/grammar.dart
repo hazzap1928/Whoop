@@ -38,7 +38,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/rendering.dart'
+    show RenderAbstractViewport, RenderProxyBox;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -342,7 +343,8 @@ class Scrubber extends StatelessWidget {
           // Raw recognizers don't inherit the device's touch slop the way
           // GestureDetector does, so hand it over explicitly.
           final gs = MediaQuery.maybeGestureSettingsOf(c);
-          return RawGestureDetector(
+          // A drag across the chart reads the chart; it never changes day.
+          return DaySwipeShield(child: RawGestureDetector(
             behavior: HitTestBehavior.opaque,
             gestures: {
               TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
@@ -375,7 +377,7 @@ class Scrubber extends StatelessWidget {
               ),
             },
             child: child,
-          );
+          ));
         },
       ),
     );
@@ -404,6 +406,99 @@ class _ScrubDragRecognizer extends HorizontalDragGestureRecognizer {
   bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind kind, double? slop) =>
       super.hasSufficientGlobalDistanceToAccept(kind, slop) &&
       _pending.dx.abs() > 1.5 * _pending.dy.abs();
+}
+
+/// Marks a region that reads its own horizontal drags: a drag-to-read chart.
+/// A touch that starts inside one never changes day (see `DaySwipe`).
+class DaySwipeShield extends SingleChildRenderObjectWidget {
+  const DaySwipeShield({super.key, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderDaySwipeShield();
+}
+
+class RenderDaySwipeShield extends RenderProxyBox {}
+
+/// A sideways drag over a whole page, for `DaySwipe`. Not a control: it has
+/// no hit area or semantics of its own because the date switcher's arrows
+/// are the discrete, spoken way to do the same thing.
+///
+/// It claims a touch only when the move is clearly sideways, so a diagonal
+/// or mostly-vertical drag stays the page's scroll, and [allows] lets the
+/// caller turn a touch away before it enters the contest at all.
+class SidewaysDrag extends StatelessWidget {
+  final bool Function(PointerDownEvent) allows;
+  final GestureDragStartCallback onStart;
+  final GestureDragUpdateCallback onUpdate;
+  final GestureDragEndCallback onEnd;
+  final VoidCallback onCancel;
+  final Widget child;
+
+  const SidewaysDrag({
+    super.key,
+    required this.allows,
+    required this.onStart,
+    required this.onUpdate,
+    required this.onEnd,
+    required this.onCancel,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext c) {
+    final gs = MediaQuery.maybeGestureSettingsOf(c);
+    return RawGestureDetector(
+      behavior: HitTestBehavior.translucent,
+      gestures: {
+        _SidewaysRecognizer:
+            GestureRecognizerFactoryWithHandlers<_SidewaysRecognizer>(
+          () => _SidewaysRecognizer(),
+          (r) => r
+            ..gestureSettings = gs
+            // Alone on a short page it would win the touch by default and
+            // take a diagonal drag; this holds it to the same test.
+            ..onlyAcceptDragOnThreshold = true
+            ..allows = allows
+            ..onStart = onStart
+            ..onUpdate = onUpdate
+            ..onEnd = onEnd
+            ..onCancel = onCancel,
+        ),
+      },
+      child: child,
+    );
+  }
+}
+
+/// A horizontal drag that only claims the touch when it is clearly sideways:
+/// a diagonal or mostly-vertical move stays the page's scroll.
+class _SidewaysRecognizer extends HorizontalDragGestureRecognizer {
+  bool Function(PointerDownEvent)? allows;
+  Offset _moved = Offset.zero;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      super.isPointerAllowed(event) &&
+      (event is! PointerDownEvent || (allows?.call(event) ?? true));
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _moved = Offset.zero;
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) _moved += event.delta;
+    super.handleEvent(event);
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+          PointerDeviceKind kind, double? slop) =>
+      super.hasSufficientGlobalDistanceToAccept(kind, slop) &&
+      _moved.dx.abs() > 1.5 * _moved.dy.abs();
 }
 
 /// One cell of a [ChartPanel]: a label and what the series reads at the shown
