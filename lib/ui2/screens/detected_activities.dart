@@ -27,6 +27,10 @@ class _DetectedActivitiesScreenState extends State<DetectedActivitiesScreen>
     with RevisionReload {
   List<ActivitySuggestion>? _items;
   String? _error;
+
+  /// A plain note after an action that needed no fixing (a nap the night
+  /// already covers). Not an error: no "Could not finish", no retry.
+  String? _note;
   bool _busy = false;
   final _focusKey = GlobalKey();
   bool _focused = false;
@@ -83,7 +87,7 @@ class _DetectedActivitiesScreenState extends State<DetectedActivitiesScreen>
     if (repo == null) return;
     final l = AppLocalizations.of(context);
     setState(() => _busy = true);
-    String? error;
+    String? error, note;
     try {
       if (discard) {
         await repo.discardActivity(s);
@@ -95,6 +99,9 @@ class _DetectedActivitiesScreenState extends State<DetectedActivitiesScreen>
           workoutType: activityByName(s.sport)?.typeKey ?? 'other',
         );
       }
+    } on NapCoveredBySleep catch (e) {
+      // Already retired by the store; the list reloads without it.
+      note = l?.activityNapPartOfNight ?? e.message;
     } on ActivityReviewException catch (e) {
       error = e.message;
     } on ManualWindowException catch (e) {
@@ -108,7 +115,11 @@ class _DetectedActivitiesScreenState extends State<DetectedActivitiesScreen>
     setState(() => _busy = false);
     bumpInsights(context);
     await _load();
-    if (mounted && error != null) setState(() => _error = error);
+    if (!mounted) return;
+    setState(() {
+      if (error != null) _error = error;
+      _note = note;
+    });
   }
 
   Future<void> _edit(ActivitySuggestion s) async {
@@ -159,6 +170,15 @@ class _DetectedActivitiesScreenState extends State<DetectedActivitiesScreen>
                       _error!,
                       fix: l?.homeTryAgain ?? 'Try again',
                       onFix: _load,
+                    ),
+                  if (_note != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: S.x3),
+                      child: StatusCard(
+                        l?.activityNapPartOfNightTitle ?? 'Already counted',
+                        _note!,
+                        icon: LucideIcons.moon,
+                      ),
                     ),
                   if (items == null && _error == null)
                     const Center(child: CircularProgressIndicator()),

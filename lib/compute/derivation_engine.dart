@@ -42,6 +42,7 @@ import 'package:flutter/foundation.dart';
 import 'findings.dart';
 import 'nap_overlap_cleanup.dart';
 import 'nap_edits.dart';
+import 'nap_rules.dart';
 import 'package:openstrap_analytics/onehz.dart' as ana;
 import '../data/live_coverage_policy.dart' show CoverageSpan;
 import '../data/step_calibration.dart';
@@ -4067,6 +4068,15 @@ class DerivationEngine {
           _log('[derive] nap cleanup failed (will retry): $e');
         }
       }
+      // Nap suggestions a saved night already covers: cleared on the first
+      // pass of a build that retires them, and kept clear after.
+      try {
+        final n = await ActivityStore(await LocalDb.instance)
+            .retireNapsInsideSavedNights();
+        if (n > 0) _log('[derive] nap suggestions inside a night: $n retired');
+      } catch (e) {
+        _log('[derive] nap suggestion sweep failed (will retry): $e');
+      }
       _diag['stage'] = 'scope';
       final scope = await _deriveScope(heavy: heavy, force: force);
       _diag
@@ -7018,6 +7028,44 @@ class DerivationEngine {
 
   // ── derive one day ──────────────────────────────────────────────────────────
 
+  /// Sorts a day's nap candidates into what is offered for review, asked
+  /// about and logged without asking (see [planNapReview]).
+  Future<NapReviewPlan> _napReviewPlan(
+    PreparedDerivationDay day,
+    List<Map<String, dynamic>> candidates,
+    int dataNowSec,
+  ) async {
+    if (candidates.isEmpty) {
+      return const NapReviewPlan(offer: [], notify: [], autoLog: []);
+    }
+    final history = (await _storedSleepHistory(days: 21))
+        .where((n) => n.dayKey.compareTo(day.date) <= 0)
+        .toList()
+      ..sort((a, b) => a.dayKey.compareTo(b.dayKey));
+    final usual = usualNight([
+      for (final n in history)
+        (
+          onset: DateTime.fromMillisecondsSinceEpoch(n.startSec * 1000),
+          wake: DateTime.fromMillisecondsSinceEpoch(n.endSec * 1000),
+        ),
+    ]);
+    // An evening bout's night is the NEXT day's main sleep; one after
+    // midnight belongs to this day's own.
+    final nextKnown = storedWindowSpan(await LocalDb.sleepWindowJsonFor(
+            localDateLabel(_localNextDayLabelToSec(day.date)))) !=
+        null;
+    final ownKnown = day.sleepOffsetSec > day.sleepOnsetSec;
+    return planNapReview(
+      candidates,
+      usual: usual,
+      nightKnown: (startSec) =>
+          DateTime.fromMillisecondsSinceEpoch(startSec * 1000).hour >= 12
+              ? nextKnown
+              : ownKnown,
+      dataNowSec: dataNowSec,
+    );
+  }
+
   Future<void> _deriveDay(
     Substrate sub,
     PhysioDay day,
@@ -7858,8 +7906,11 @@ class DerivationEngine {
       final activityStore = ActivityStore(await LocalDb.instance);
       final newSuggestions = [
         ...await activityStore.reconcile(ActivityKind.workout, blocks.suggestionsToPersist),
-        ...await activityStore.reconcile(ActivityKind.nap, blocks.napSuggestions),
       ];
+      // Naps: held back around bedtime, and only asked about once she has
+      // clearly been up (nap_rules.dart).
+      final napPlan = await _napReviewPlan(day, blocks.napSuggestions, dataNowSec);
+      await activityStore.reconcile(ActivityKind.nap, napPlan.offer);
       // Opt-in (#625): a clear, settled nap is logged without asking. Never
       // on an import pass, which has no user at the other end of "just now".
       // Inside its own try, like the prompts below: an optional convenience
@@ -7876,7 +7927,11 @@ class DerivationEngine {
             sinceSec: (since ?? 0) > 0 ? since : null,
             dataEdgeSec: dataNowSec,
             settleSec: ana.napBridgeSec,
-            current: blocks.napSuggestions,
+            // Only naps she has clearly got up from (or that nothing can
+            // be joined to any more), never one from around bedtime: at five
+            // minutes this logged the first half of a nap before the second
+            // arrived, and a still stretch in bed before the night was known.
+            current: napPlan.autoLog,
           );
         } catch (e) {
           _log('nap auto-log failed for ${day.date}: $e');
@@ -7898,6 +7953,30 @@ class DerivationEngine {
           ), allowPermissionPrompt: false);
         } catch (e) {
           _log('activity prompt failed for ${suggestion.id}: $e');
+        }
+      }
+
+      for (final c in forceFinalize
+          ? const <Map<String, dynamic>>[]
+          : napPlan.notify) {
+        try {
+          final suggestion = await activityStore.pendingNapOverlapping(
+              (c['start'] as num).toInt(), (c['end'] as num).toInt());
+          if (suggestion == null ||
+              !await activityStore.mayNotifyNew(suggestion)) {
+            continue;
+          }
+          // The key is the suggestion's, so a nap that grows after it was
+          // asked about is not asked about twice.
+          await NotificationCenter.instance.emit(NotificationEvent(
+            dedupeKey: '${day.date}:activity:${suggestion.id}',
+            category: NotifCategory.reminders, priority: NotifPriority.normal,
+            title: 'Did you nap?',
+            body: 'Spotted a possible nap. Tap to review it.',
+            date: day.date, route: activitySuggestionRoute(suggestion.id, suggestion.kind.name),
+          ), allowPermissionPrompt: false);
+        } catch (e) {
+          _log('nap prompt failed for ${day.date}: $e');
         }
       }
 
@@ -11979,6 +12058,8 @@ class DerivationEngine {
     int tonightSleepOnsetSec = 0,
     int tonightSleepOffsetSec = 0,
     List<List<int>> rejectedSleep = const [],
+    // Saved workouts ([startSec, endSec]): bouts are never joined across one.
+    List<List<int>> sessions = const [],
   }) {
     try {
       final n = s.length;
@@ -12081,27 +12162,69 @@ class DerivationEngine {
       // it here on every derivation, so a better detector later still respects
       // "there was no nap here" instead of the edit being baked into a stale
       // detection.
-      final detected = <Map<String, dynamic>>[
+      // A bout under one of the user's edits is already decided, so it is
+      // left out before anything is joined: a joined nap that reached over a
+      // confirmed one would be dropped whole, taking the undecided part with
+      // it.
+      final undecided = <NapBout>[
         for (final nap in naps)
-          {
-            'start': t0 + nap.startSec,
-            'end': t0 + nap.endSec,
+          if (!napEdits
+              .any((e) => e.overlaps(t0 + nap.startSec, t0 + nap.endSec)))
+            NapBout(
+              startSec: t0 + nap.startSec,
+              endSec: t0 + nap.endSec,
+              tstSec: nap.tstSec,
+              confidence: nap.confidence,
+            ),
+      ];
+      final detected = <Map<String, dynamic>>[];
+      if (undecided.isNotEmpty) {
+        // ONE NAP, NOT FRAGMENTS (nap_rules.dart). The detector bridges only
+        // five-minute arousals, so a long nap with some tossing and turning
+        // came back as several short ones. Bouts with a calm gap between
+        // them are joined here; the gap counts as in bed but awake.
+        final mask = ana.immobilityMask(accel);
+        final record = NapDayRecord(
+          tsSec: s.tsSec,
+          hr: hr,
+          moving: [
+            for (final d in mask.deltaDeg)
+              d.isNaN ? null : d >= mask.thresholdDeg,
+          ],
+          stepCount: s.stepCount,
+        );
+        final joined = mergeNapBouts(undecided, record, blocked: [
+          ...wristOff,
+          ...charging,
+          ...sessions,
+          for (final e in napEdits) [e.startSec, e.endSec],
+        ]);
+        final recordEnd = s.tsSec.last + 1;
+        for (var i = 0; i < joined.length; i++) {
+          final b = joined[i];
+          final tib = b.endSec - b.startSec;
+          detected.add({
+            'start': b.startSec,
+            'end': b.endSec,
             // Minutes ASLEEP. `duration_min` kept as the asleep figure so
             // existing readers do not silently switch to in-bed minutes.
-            'duration_min': (nap.tstSec / 60).round(),
-            'in_bed_min': (nap.tibSec / 60).round(),
-            'efficiency': nap.efficiency,
-            'confidence': nap.confidence,
-          },
-      ];
+            'duration_min': (b.tstSec / 60).round(),
+            'in_bed_min': (tib / 60).round(),
+            'efficiency': tib <= 0 ? 0.0 : b.tstSec / tib,
+            'confidence': b.confidence,
+            if (b.pieces > 1) 'pieces': b.pieces,
+            // For the derive pass, which strips it before anything is stored:
+            // "Did you nap?" waits until the wearer has clearly been up.
+            kNapUpAfterKey: napClearlyUpAfter(b, record,
+                i + 1 < joined.length ? joined[i + 1].startSec : recordEnd),
+          });
+        }
+      }
       // A nap longer than kMaxNapSec (3 h) is a sleep, not a nap — drop it
-      // before it can reach the suggestions, `nap_min`, sleep need or the
-      // timeline. Entry-time paths share the same constant via
-      // manualNapWindowIsValid; stored edits are capped again at the merge
-      // below so pre-cap rows cannot survive a re-derive.
-      final capped = dropOversizedNaps(detected);
-      candidates?.addAll(capped.where((n) => !napEdits.any((e) =>
-        e.overlaps(n['start'] as int, n['end'] as int))));
+      // before it can reach the suggestions. Joining never passes the cap;
+      // this catches a single detected bout that does. Entry-time paths share
+      // the same constant via manualNapWindowIsValid.
+      candidates?.addAll(dropOversizedNaps(detected));
       // Cap stored edits too: a manual nap logged before the 3 h cap must not
       // survive a re-derive as a counted nap.
       final merged = dropOversizedNaps(applyNapEdits(const [], napEdits));
@@ -12388,6 +12511,11 @@ class DerivationEngine {
       tonightSleepOnsetSec: inp.tonightSleepOnsetSec,
       tonightSleepOffsetSec: inp.tonightSleepOffsetSec,
       rejectedSleep: inp.rejectedSleepSpans,
+      sessions: [
+        for (final w in inp.savedSessions)
+          if (w['start_ts'] is num && w['end_ts'] is num)
+            [(w['start_ts'] as num).toInt(), (w['end_ts'] as num).toInt()],
+      ],
     );
     bundlePatch['sleep_periods'] = _sleepPeriods(
       onset,
@@ -13030,6 +13158,7 @@ class DerivationEngine {
     int tonightSleepOnsetSec = 0,
     int tonightSleepOffsetSec = 0,
     List<List<int>> rejectedSleep = const [],
+    List<List<int>> sessions = const [],
   }) =>
       _attachNaps(
         bundle,
@@ -13047,6 +13176,7 @@ class DerivationEngine {
         tonightSleepOnsetSec: tonightSleepOnsetSec,
         tonightSleepOffsetSec: tonightSleepOffsetSec,
         rejectedSleep: rejectedSleep,
+        sessions: sessions,
       );
 
   void _log(String m) {

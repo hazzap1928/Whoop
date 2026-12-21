@@ -13288,6 +13288,14 @@
   "activityEmptyBody": "Possible naps and workouts will appear here.",
   "activityLoadFailed": "Could not load activities. Try again.",
   "activityReviewProblem": "Could not finish",
+  "activityNapPartOfNightTitle": "Already counted",
+  "@activityNapPartOfNightTitle": {
+    "description": "Title of the note shown when a confirmed nap suggestion turned out to be inside the night's sleep."
+  },
+  "activityNapPartOfNight": "This was part of your night's sleep, so it's already counted.",
+  "@activityNapPartOfNight": {
+    "description": "Note shown instead of an error when a nap suggestion being confirmed lies inside the main sleep. The suggestion is removed."
+  },
   "activityReview": "Review",
   "activityLoading": "Loading…",
   "activityPending": "{count} to review",

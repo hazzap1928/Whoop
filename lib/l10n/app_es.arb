@@ -3339,6 +3339,8 @@
   "activityEmptyBody": "Las posibles siestas y entrenamientos aparecerán aquí.",
   "activityLoadFailed": "No se pudieron cargar las actividades. Inténtalo de nuevo.",
   "activityReviewProblem": "No se pudo terminar",
+  "activityNapPartOfNightTitle": "Ya contado",
+  "activityNapPartOfNight": "Esto formaba parte de tu sueño nocturno, así que ya está contado.",
   "activityReview": "Revisar",
   "activityLoading": "Cargando…",
   "activityPending": "{count} por revisar",

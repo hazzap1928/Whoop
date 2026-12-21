@@ -2768,6 +2768,8 @@
   "activityEmptyBody": "Mögliche Nickerchen und Trainings erscheinen hier.",
   "activityLoadFailed": "Aktivitäten konnten nicht geladen werden. Versuch es erneut.",
   "activityReviewProblem": "Konnte nicht abgeschlossen werden",
+  "activityNapPartOfNightTitle": "Bereits gezählt",
+  "activityNapPartOfNight": "Das war Teil deines Nachtschlafs und ist daher bereits gezählt.",
   "activityReview": "Prüfen",
   "activityLoading": "Wird geladen…",
   "activityPending": "{count} zu prüfen",

@@ -10328,6 +10328,23 @@ class LocalDb {
         reviewedPayload = jsonEncode(bundle);
         reviewedSeries = {...series, 'nap_min': ((bundle['scalars'] as Map?)?['nap_min'] as num?)?.toDouble()};
       }
+      // A night saved or moved takes any pending nap suggestion it covers
+      // off the review list in the same transaction (a still stretch at
+      // bedtime, offered before the night was known).
+      if (!skipped) {
+        try {
+          final w = jsonDecode(windowJson);
+          final v = w is Map && w['value'] is Map ? w['value'] as Map : w;
+          final on = v is Map ? v['onset_ms'] : null;
+          final off = v is Map ? v['offset_ms'] : null;
+          if (on is num && off is num && off > on) {
+            await ActivityStore.retireNapsCoveredBySleep(
+                txn, on ~/ 1000, (off / 1000).ceil());
+          }
+        } on FormatException {
+          // No readable window, so no night to retire against.
+        }
+      }
       final encodedPayload = SeriesCodec.encodePayloadJson(reviewedPayload);
       await txn.insert('day_result', {
         'day_id': dayId,

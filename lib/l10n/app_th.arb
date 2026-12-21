@@ -12938,6 +12938,8 @@
   "activityEmptyBody": "การงีบและการออกกำลังกายที่อาจตรวจพบจะปรากฏที่นี่",
   "activityLoadFailed": "โหลดกิจกรรมไม่ได้ ลองอีกครั้ง",
   "activityReviewProblem": "ดำเนินการไม่เสร็จ",
+  "activityNapPartOfNightTitle": "นับแล้ว",
+  "activityNapPartOfNight": "ช่วงนี้เป็นส่วนหนึ่งของการนอนตอนกลางคืน จึงนับไปแล้ว",
   "activityReview": "ตรวจสอบ",
   "activityLoading": "กำลังโหลด…",
   "activityPending": "รอตรวจสอบ {count} รายการ",

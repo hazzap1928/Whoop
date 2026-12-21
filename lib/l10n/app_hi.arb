@@ -3342,6 +3342,8 @@
   "activityEmptyBody": "संभावित झपकियाँ और वर्कआउट यहाँ दिखेंगे।",
   "activityLoadFailed": "गतिविधियाँ लोड नहीं हो सकीं। फिर से कोशिश करें।",
   "activityReviewProblem": "पूरा नहीं हो सका",
+  "activityNapPartOfNightTitle": "पहले से गिना गया",
+  "activityNapPartOfNight": "यह आपकी रात की नींद का हिस्सा था, इसलिए यह पहले से गिना जा चुका है।",
   "activityReview": "समीक्षा करें",
   "activityLoading": "लोड हो रहा है…",
   "activityPending": "समीक्षा के लिए {count}",

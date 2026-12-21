@@ -6044,6 +6044,8 @@
   "activityEmptyBody": "Здесь появятся возможные периоды дневного сна и тренировки.",
   "activityLoadFailed": "Не удалось загрузить активности. Повторите попытку.",
   "activityReviewProblem": "Не удалось завершить",
+  "activityNapPartOfNightTitle": "Уже учтено",
+  "activityNapPartOfNight": "Это было частью ночного сна, поэтому уже учтено.",
   "activityReview": "Проверить",
   "activityLoading": "Загрузка…",
   "activityPending": "На проверку: {count}",

@@ -102,9 +102,15 @@ class LocalRepositoryImpl extends LocalRepository {
       // running per-day export must not read the pre-confirm state and write
       // the nap after a removal, and vice versa.
       await HealthNapExporter.shared.synchronized(() async {
-        await ActivityStore(await LocalDb.instance).confirm(suggestion,
-          startTs: start, endTs: end,
-          edited: start != suggestion.startTs || end != suggestion.endTs);
+        try {
+          await ActivityStore(await LocalDb.instance).confirm(suggestion,
+            startTs: start, endTs: end,
+            edited: start != suggestion.startTs || end != suggestion.endTs);
+        } on NapCoveredBySleep {
+          // Retired, not saved: the count on Home still has to drop.
+          await onActivitiesChanged?.call();
+          rethrow;
+        }
         // A nap the user just confirmed goes to Apple Health right away (iOS);
         // the exporter re-checks the row and the main-sleep overlap itself.
         await HealthNapExporter.exportConfirmedNap(

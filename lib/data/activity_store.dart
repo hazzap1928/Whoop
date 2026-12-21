@@ -404,6 +404,70 @@ class ActivityStore {
     );
   }
 
+  /// Retires every pending nap suggestion that overlaps the main sleep
+  /// [onsetSec, offsetSec). Called whenever a night is saved or updated, so a
+  /// still stretch at bedtime that the night turned out to cover leaves the
+  /// review list at once: derivation carves the night out, so nothing would
+  /// re-detect it, and confirming it could only be refused. Never touches a
+  /// nap that was confirmed or logged. Returns how many were retired.
+  static Future<int> retireNapsCoveredBySleep(
+    DatabaseExecutor tx,
+    int onsetSec,
+    int offsetSec,
+  ) async {
+    if (offsetSec <= onsetSec) return 0;
+    return tx.rawUpdate(
+      "UPDATE activity_suggestions SET status = 'superseded', updated_at = ? "
+      "WHERE kind = 'nap' AND status = 'pending' "
+      "AND start_ts < ? AND end_ts > ?",
+      [DateTime.now().millisecondsSinceEpoch, offsetSec, onsetSec],
+    );
+  }
+
+  /// The same retirement over every pending nap suggestion, against the
+  /// nights already in the history. Clears suggestions left stuck by a build
+  /// that did not retire them when the night was saved, and covers any writer
+  /// of a night that does not go through the save hook. Cheap: the pending
+  /// list is a handful of rows. Returns how many were retired.
+  Future<int> retireNapsInsideSavedNights() async {
+    await migrateLegacy();
+    final rows = await db.query(
+      'activity_suggestions',
+      columns: ['id', 'start_ts', 'end_ts'],
+      where: "kind = 'nap' AND status = 'pending'",
+    );
+    var retired = 0;
+    for (final r in rows) {
+      if (!await overlapsMainSleep(
+          db, r['start_ts'] as int, r['end_ts'] as int)) {
+        continue;
+      }
+      retired += await db.update(
+        'activity_suggestions',
+        {
+          'status': 'superseded',
+          'updated_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        where: "id = ? AND status = 'pending'",
+        whereArgs: [r['id']],
+      );
+    }
+    return retired;
+  }
+
+  /// The pending nap suggestion overlapping [s, e), if any.
+  Future<ActivitySuggestion?> pendingNapOverlapping(int s, int e) async {
+    final rows = await db.query(
+      'activity_suggestions',
+      where: "kind = 'nap' AND status = 'pending' "
+          "AND start_ts < ? AND end_ts > ?",
+      whereArgs: [e, s],
+      orderBy: 'start_ts ASC, id ASC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : ActivitySuggestion.fromRow(rows.first);
+  }
+
   Future<void> discard(ActivitySuggestion expected) =>
       db.transaction((tx) async {
         final row = await _check(tx, expected, 'discarded');
@@ -453,6 +517,8 @@ class ActivityStore {
     return row;
   }
 
+  /// Throws [NapCoveredBySleep] (after retiring the suggestion) for a nap
+  /// that sits inside a night already in the history.
   Future<void> confirm(
     ActivitySuggestion expected, {
     required int startTs,
@@ -460,9 +526,50 @@ class ActivityStore {
     Map<String, dynamic>? session,
     bool edited = false,
     bool auto = false,
+  }) async {
+    final coveredBySleep = await _confirm(
+      expected,
+      startTs: startTs,
+      endTs: endTs,
+      session: session,
+      edited: edited,
+      auto: auto,
+    );
+    // Thrown only once the retirement has committed: a throw inside the
+    // transaction would roll it back and leave the dead end in the list.
+    if (coveredBySleep) throw const NapCoveredBySleep();
+  }
+
+  Future<bool> _confirm(
+    ActivitySuggestion expected, {
+    required int startTs,
+    required int endTs,
+    Map<String, dynamic>? session,
+    bool edited = false,
+    bool auto = false,
   }) => db.transaction((tx) async {
+    // The suggestion itself lies inside a saved night: the night was worked
+    // out after it was offered (the list was already open, say). That is not
+    // a mistake of hers and there is nothing to fix, so retire it and say so
+    // plainly. Ahead of [_check], because saving the night has usually
+    // retired the row already, and "no longer available" is the dead end
+    // this replaces. Judged on the suggestion's OWN window: times she edited
+    // onto the night are still refused below.
+    if (expected.kind == ActivityKind.nap &&
+        await overlapsMainSleep(tx, expected.startTs, expected.endTs)) {
+      await tx.update(
+        'activity_suggestions',
+        {
+          'status': 'superseded',
+          'updated_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        where: "id = ? AND status = 'pending'",
+        whereArgs: [expected.id],
+      );
+      return true;
+    }
     final row = await _check(tx, expected, 'confirmed');
-    if (row == null) return;
+    if (row == null) return false;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (endTs > now ~/ 1000) {
       throw const ActivityReviewException('The end time is in the future.');
@@ -502,6 +609,7 @@ class ActivityStore {
           'A nap must last between 5 minutes and 3 hours.',
         );
       }
+      // Genuine double-logging: another nap or a workout over the same time.
       if (await _overlapsSleep(tx, startTs, endTs)) {
         throw const ActivityReviewException(
           'That overlaps sleep or a workout already in your history.',
@@ -534,6 +642,7 @@ class ActivityStore {
       whereArgs: [expected.id],
     );
     await _changed(tx, row['day_id'] as String);
+    return false;
   });
 
   /// The bar for logging a nap without asking (#625). The detector's

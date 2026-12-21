@@ -3212,6 +3212,8 @@
   "activityEmptyBody": "Les siestes et séances possibles apparaîtront ici.",
   "activityLoadFailed": "Impossible de charger les activités. Réessayez.",
   "activityReviewProblem": "Impossible de terminer",
+  "activityNapPartOfNightTitle": "Déjà compté",
+  "activityNapPartOfNight": "Cela faisait partie de votre nuit de sommeil, c’est donc déjà compté.",
   "activityReview": "Vérifier",
   "activityLoading": "Chargement…",
   "activityPending": "{count} à vérifier",

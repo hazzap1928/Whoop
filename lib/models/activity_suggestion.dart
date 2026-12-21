@@ -44,3 +44,11 @@ class ActivityReviewException implements Exception {
   @override
   String toString() => message;
 }
+
+/// Confirming a nap suggestion that sits inside a night already in the
+/// history. Not a failure: the time is already counted, and the suggestion has
+/// been retired. Screens show [message] as a plain note, not as an error.
+class NapCoveredBySleep extends ActivityReviewException {
+  const NapCoveredBySleep()
+      : super("This was part of your night's sleep, so it's already counted.");
+}

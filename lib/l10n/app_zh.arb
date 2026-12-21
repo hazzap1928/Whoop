@@ -3340,6 +3340,8 @@
   "activityEmptyBody": "可能的小睡和训练会显示在这里。",
   "activityLoadFailed": "无法加载活动。请重试。",
   "activityReviewProblem": "无法完成",
+  "activityNapPartOfNightTitle": "已计入",
+  "activityNapPartOfNight": "这是夜间睡眠的一部分，所以已经计入。",
   "activityReview": "查看",
   "activityLoading": "正在加载…",
   "activityPending": "{count} 项待查看",
