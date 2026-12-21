@@ -854,6 +854,8 @@ Map<String, dynamic> _deriveDayBundle(Map<String, dynamic> inputJson,
   final bandOffsetTrimSec = (d.sleepJson['band_offset_trim_sec'] as num?)?.toInt();
   final morningWakeTrimSec =
       (d.sleepJson['morning_wake_trim_sec'] as num?)?.toInt();
+  final morningWakeResumed =
+      (d.sleepJson['morning_wake_resumed'] as num?)?.toInt();
   // A night whose stages carry no wake (a device that never reports it, see
   // vendor_sleep.dart) has no awakenings to count: a 0 there would be
   // construction, not a measurement. Such a night serialises wake_sec as
@@ -1685,6 +1687,9 @@ Map<String, dynamic> _deriveDayBundle(Map<String, dynamic> inputJson,
     // Absent, not null, on a night it left alone: those nights' stored output
     // stays byte-identical to v142's.
     'morning_wake_trim_sec': ?morningWakeTrimSec,
+    // How many times the night was kept open because the wearer went back to
+    // sleep after a morning wake (v144). Provenance; absent when it never was.
+    'morning_wake_resumed': ?morningWakeResumed,
     'stager': _envelope(
       hasSleep
           ? {

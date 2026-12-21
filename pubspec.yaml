@@ -554,7 +554,9 @@ dependencies:
       # Same branch @ 781e1d7: plus the morning-wake rule -- a night ends at
       # the first sustained morning wake instead of being re-opened by later
       # stillness. kAlgoVersion 143.
-      ref: 781e1d78d09318329ab6a8fd26a4a8ec23bce323
+      # Same branch @ 43dc4e4: going back to sleep within two hours of a
+      # morning wake keeps the night open. kAlgoVersion 144.
+      ref: 43dc4e48af4d5f8dba47e28a681f6d07daaa5a2a
 
   # BLE — flutter_blue_plus is the maintained cross-platform GATT client.
   flutter_blue_plus: ^1.36.8

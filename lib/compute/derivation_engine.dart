@@ -2013,7 +2013,20 @@ import 'vendor_sleep.dart';
 // stretches after it no longer re-open it. Nights without such a spell are
 // the same. The bump also retires the nights banked at 142, which the
 // keep-the-longer-night guard would otherwise hold over the shorter ones.
-const int kAlgoVersion = 143;
+// 143 → 144 (analytics change, EmmaFit fork): going back to sleep keeps the
+// night open (hazzap1928/analytics `emmafit` @ 43dc4e4, morning_wake.dart).
+// Before a morning wake ends the night the rule looks ahead: 30 minutes of
+// sleep starting within 2 hours of the wake and before 11:00, at no more than
+// 3 bpm above the night's sleeping heart rate and with a still wrist, means
+// the wake stays inside the night as an awakening and the night runs on to
+// the next such wake (two returns at most). `sleep.morning_wake_resumed`
+// counts them. A night can therefore GROW after its first cut: the longer
+// night replaces the banked one through the ordinary comparison, and
+// `isRicherSleep` does not let a later, thinner pass undo it. Unchanged:
+// nights with no morning wake, a quiet morning with a raised heart rate
+// (still cut where v143 cut it), forced windows, naps and their exclusion
+// window, which still runs to the untrimmed end.
+const int kAlgoVersion = 144;
 /// The sibling SHAs this version was derived against, asserted against
 /// pubspec.yaml in test/db_serve_version_and_reads_test.dart.
 ///
@@ -2212,7 +2225,8 @@ const int kAlgoVersion = 143;
 // REPIN @ fbf99de: EmmaFit fork (hazzap1928/analytics, branch `emmafit`),
 // b92686a plus the 48 -> 44 bpm breathing-rate floor, for v142.
 // REPIN @ 781e1d7: same fork, plus the morning-wake rule, for v143.
-const String kAnalyticsPin = '781e1d78d09318329ab6a8fd26a4a8ec23bce323';
+// REPIN @ 43dc4e4: same fork, plus its back-to-sleep exception, for v144.
+const String kAnalyticsPin = '43dc4e48af4d5f8dba47e28a681f6d07daaa5a2a';
 // Repinned to analytics main's tip, which carries BOTH PR #72 (hrv_freq
 // Welch gap guard) and PR #73 (overreachingConjunction rhr quantum guard) —
 // the two independent kAlgoVersion bumps above (93 and 94). Verified both
@@ -8658,6 +8672,12 @@ class DerivationEngine {
   /// end covers the banked end, and whose TST loss does not exceed what was
   /// removed from the banked window (+60 s), replaces the banked night — that is
   /// a corrected wake time, not less substrate.
+  ///
+  /// That exception does not reach a banked night the morning-wake rule kept
+  /// open more often than the fresh one (`morning_wake_resumed`, v144). The
+  /// wearer going back to sleep is judged on rows already in the record, so a
+  /// later pass that no longer sees it is looking at less of the night, not at
+  /// a corrected wake.
   @visibleForTesting
   static bool isRicherSleep(
     SleepSessionCandidate prev,
@@ -8677,6 +8697,8 @@ class DerivationEngine {
       if (band == null && morning == null) return null;
       return (band ?? 0) + (morning ?? 0);
     }
+    int resumedOf(SleepSessionCandidate c) =>
+        (c.sleepJson['morning_wake_resumed'] as num?)?.toInt() ?? 0;
     final sameOnset = (next.sleepOnsetSec - prev.sleepOnsetSec).abs() <= 60;
     final nextTrim = trimOf(next);
     // A band END correction is not "less substrate" — but only for the part of
@@ -8687,6 +8709,7 @@ class DerivationEngine {
     // pass banks a night whose awake tail is still < 10 min; a later pass trims.
     if (sameOnset &&
         nextTrim != null &&
+        resumedOf(prev) <= resumedOf(next) &&
         next.sleepOffsetSec < prev.sleepOffsetSec &&
         prev.sleepOffsetSec <= next.sleepOffsetSec + nextTrim + 60 &&
         p - n <= (prev.sleepOffsetSec - next.sleepOffsetSec) + 60) {
