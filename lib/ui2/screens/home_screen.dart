@@ -136,6 +136,16 @@ UnitsController? unitsOf(BuildContext c) {
   }
 }
 
+/// The unit setting as it is now, for a loader (outside build, so no watch).
+/// Null with no controller above (golden, gallery): the caller shows metric.
+UnitsController? unitsNow(BuildContext c) {
+  try {
+    return c.read<UnitsController>();
+  } catch (_) {
+    return null;
+  }
+}
+
 /// "72.4 kg" → `('72.4', 'kg')`. [UnitsController] owns every conversion and
 /// hands back one string; this only puts the two halves in the two slots a
 /// row has. Never convert in a screen.
@@ -759,6 +769,8 @@ String metricValue(String unit, num? value) {
       return v.round().toString();
     case 'br/min':
     case '°':
+    case '°C':
+    case '°F':
       return displayFixed(v, 1);
   }
   if (v.abs() >= 100) return v.round().toString();
@@ -2129,7 +2141,8 @@ class HomeData {
     );
   }
 
-  static Future<HomeData> load(LocalRepository repo, [AppLocalizations? l]) async {
+  static Future<HomeData> load(LocalRepository repo,
+      [AppLocalizations? l, UnitsController? units]) async {
     // getToday and the night's stage read decode the same stored day bundle:
     // read both in one scope, so the UI isolate decodes it once per reload.
     final (today, stages, nightSleep, heart, nightDay) =
@@ -2219,7 +2232,8 @@ class HomeData {
     // rings down with it.
     var vitals = TodayVitals.empty;
     try {
-      vitals = await TodayVitals.load(repo, today, rhr, nightSleep, heart, l);
+      vitals = await TodayVitals.load(
+          repo, today, rhr, nightSleep, heart, l, units);
     } catch (_) {}
 
     return HomeData(
@@ -2532,8 +2546,9 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
     try {
       final day = _day;
       final l = AppLocalizations.of(context);
+      final units = unitsNow(context);
       final d = day == null || day == todayLabel()
-          ? await HomeData.load(repo, l)
+          ? await HomeData.load(repo, l, units)
           : await HomeData.loadForDay(repo, day, l);
       final days = await repo.availableDays();
       if (stillNewest(#home, t)) {

@@ -126,7 +126,8 @@ Map<String, dynamic> _bundle(Substrate sub) {
       if (holes.contains(i)) continue;
       final ts = _start + i;
       frames.add({'rec_ts': ts, 'device_family': 'gen4', 'hr': 60 + ts % 7,
-        'ax': 0.0, 'ay': 0.0, 'az': 1.0, 'skin_temp_raw': 30000 + ts % 11});
+        'ax': 0.0, 'ay': 0.0, 'az': 1.0, 'skin_temp_raw': 30000 + ts % 11,
+        'skin_temp_cand': 340 + ts % 11});
       rr.add({'rec_ts': ts, 'rr_ms': 1000 - ts % 5 * 10});
     }
   }
@@ -241,7 +242,7 @@ void main() {
       markTestSkipped('committed golden is UTC; run this test with TZ=UTC');
       return;
     }
-    expect(kAlgoVersion, 144, reason: 'ED-2b repins analytics; transfer remains exact');
+    expect(kAlgoVersion, 145, reason: 'ED-2b repins analytics; transfer remains exact');
     final fixture = _fixture();
     final baseline = substrateFromDecodedPage(fixture.frames, fixture.rr);
     final transferred = Substrate.fromTransfer(baseline.toJson());

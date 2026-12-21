@@ -19,6 +19,7 @@ import 'package:openstrap_analytics/onehz.dart' as ana;
 import 'package:openstrap_protocol/openstrap_protocol.dart' as proto;
 
 import '../data/day_label.dart';
+import '../data/v24_skin_temp.dart';
 import 'vendor_sleep.dart';
 
 /// Minimum fraction of a nocturnal search window that must carry a REAL
@@ -717,8 +718,11 @@ Substrate decodeSubstrate(List<String> hexes) {
   final decoder = proto.FirmwareAwareR24Decoder();
   for (final hex in hexes) {
     proto.R24? r;
+    int? cand;
     try {
-      r = decoder.decode(proto.hexToBytes(hex));
+      final bytes = proto.hexToBytes(hex);
+      r = decoder.decode(bytes);
+      cand = v24SkinTempCand(bytes);
     } catch (_) {
       r = null;
     }
@@ -733,7 +737,7 @@ Substrate decodeSubstrate(List<String> hexes) {
     // nothing this path can use. Same refusal as `LocalDb._decodeOneHzSample`.
     if (r != null && r.histVersion == 25) continue;
     if (r != null && r.tsEpoch > 0) {
-      recs.add(_Rec(r));
+      recs.add(_Rec(r, cand));
       continue;
     }
     final live = proto.realtimeRr(hex);
@@ -769,12 +773,10 @@ Substrate decodeSubstrate(List<String> hexes) {
     }
     spo2Red[i] = r.spo2RedRaw;
     spo2Ir[i] = r.spo2IrRaw;
-    // both deprecated: neither field is what its name says. still filled here so
-    // the substrate keeps round-tripping, but _daySkinTempCurve and the
-    // fit_quality diagnostic both derive from them and shouldn't — separate fix,
-    // it moves user-facing output and needs an algo version bump.
-    // ignore: deprecated_member_use
-    skinTemp[i] = r.skinTempRaw;
+    // WHOOP 4 skin temperature is the v24 u16@72 (tenths of a degree C),
+    // 0 = absent. R24.skinTempRaw (u16@68) is not a temperature and is never
+    // read here, not even as a fallback.
+    skinTemp[i] = recs[i].cand ?? 0;
     // ignore: deprecated_member_use
     skinContact[i] = r.skinContact;
     // RR beats: placed at their MEASURED instant (`beatTimesMs` — the record's
@@ -1113,7 +1115,10 @@ int _localHourStart(int ts) {
 class _Rec {
   final proto.R24 r;
   final int ts;
-  _Rec(this.r) : ts = r.tsEpoch;
+  // v24 u16 @72 (skin temperature, tenths of a degree C); null without the
+  // v24 tail.
+  final int? cand;
+  _Rec(this.r, [this.cand]) : ts = r.tsEpoch;
 }
 
 class _Beat {

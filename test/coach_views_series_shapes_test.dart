@@ -19,6 +19,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:openstrap_edge/compute/derivation_engine.dart'
+    show kSkinTempDayCelsiusFrom;
 import 'package:openstrap_edge/data/db.dart';
 import 'package:openstrap_edge/data/series_codec.dart';
 
@@ -80,7 +82,8 @@ Future<void> insertDay(
 ) async {
   await db.insert('day_result', {
     'day_id': dayId,
-    'algo_version': 47,
+    // skin_temp_day is served only from the version it became °C.
+    'algo_version': kSkinTempDayCelsiusFrom,
     'payload_json': jsonEncode(bundle),
     'window_json': '{}',
     'computed_at': 0,

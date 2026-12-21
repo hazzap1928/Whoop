@@ -945,8 +945,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "43dc4e48af4d5f8dba47e28a681f6d07daaa5a2a"
-      resolved-ref: "43dc4e48af4d5f8dba47e28a681f6d07daaa5a2a"
+      ref: "5ba68c94bff4d619a72fd7b8bf349bb868fb7c5c"
+      resolved-ref: "5ba68c94bff4d619a72fd7b8bf349bb868fb7c5c"
       url: "https://github.com/hazzap1928/analytics.git"
     source: git
     version: "1.0.0"

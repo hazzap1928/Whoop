@@ -33,6 +33,7 @@ import '../coach/coach_db.dart' show CoachDb;
 import '../compute/derivation_engine.dart'
     show
         kAlgoVersion,
+        kSkinTempDayCelsiusFrom,
         runCancellableIsolate,
         kOvernightGiveUpSec,
         kPinWakeToleranceSec,
@@ -47,6 +48,7 @@ import '../ble/adapters/signals.dart' show InputSignal;
 import '../import/import_container.dart';
 import 'coverage_resolver.dart' show CoverageInterval;
 import 'day_label.dart';
+import 'v24_skin_temp.dart';
 import 'json_fallback.dart';
 import 'activity_store.dart';
 import 'attach_copy.dart';
@@ -2016,6 +2018,16 @@ class LocalDb {
       // report it.
       'dev_rmssd_ms': 'REAL',
       'dev_resp_brpm': 'REAL',
+      // WHOOP 4 v24 u16 @inner[72]: skin temperature in tenths of a degree C
+      // (see Sample.skinTempCand). The channel WHOOP 4's nightly skin
+      // temperature is built from. `skin_temp_raw` (u16 @68) stays as stored
+      // and is never read as a temperature. Rows written before this column
+      // read NULL, which is the truth for them: the value was never kept.
+      //
+      // LAST, and not in the CREATE TABLE above: an upgraded database gets
+      // it appended after every other column, so a fresh one must too (the
+      // fresh-versus-upgraded schema check compares column order).
+      'skin_temp_cand': 'INTEGER',
     };
     final have = await _columnsOf(db, 'decoded_onehz');
     if (have.isEmpty) return; // table not created yet — the DDL carries them
@@ -4351,7 +4363,7 @@ class LocalDb {
       'hr1Hz': 'hr IS NOT NULL AND hr > 0',
       'accel1Hz': 'ax IS NOT NULL AND ay IS NOT NULL AND az IS NOT NULL',
       'ppgRedIr': 'spo2_red_raw IS NOT NULL OR spo2_ir_raw IS NOT NULL',
-      'skinTempRaw': 'skin_temp_raw IS NOT NULL',
+      'skinTempRaw': 'skin_temp_cand IS NOT NULL',
     };
 
     final batch = db.batch();
@@ -4389,6 +4401,10 @@ class LocalDb {
     }
 
     for (final e in specs.entries) {
+      // This runs on a ladder rung, before the open-time repair hands
+      // `skin_temp_cand` back: a table without the column has no temperature
+      // to claim, and naming it would throw inside onUpgrade's transaction.
+      if (e.key == 'skinTempRaw' && !cols.contains('skin_temp_cand')) continue;
       // ORDER BY device THEN bucket: the coalescer is a single pass and must
       // see one device's buckets contiguously.
       final rows = await db.rawQuery(
@@ -4469,7 +4485,7 @@ class LocalDb {
       if (s.spo2RedRaw != null || s.spo2IrRaw != null) {
         observe('ppgRedIr', sec);
       }
-      if (s.skinTempRaw != null) observe('skinTempRaw', sec);
+      if (s.skinTempCand != null) observe('skinTempRaw', sec);
       if (s.rrIntervalsMs.isNotEmpty) observe('rrIntervals', sec);
     }
     // A wearable storing HR a minute or more apart covers `hrSparse`, never
@@ -5779,6 +5795,33 @@ class LocalDb {
     };
   }
 
+  /// ONE-TIME, at the u16@72 cutover: remove the nightly skin-temperature
+  /// rows ([keys]) this app derived for WHOOP 4 (or unstamped-family) days
+  /// under a version below [cutover]. They are u16@68 counts and a z against
+  /// them, not a temperature, and every reader of `metric_series` (trend
+  /// charts, the coach's views, the doctor report, the backup) would
+  /// otherwise have to know that. Only `metric_series` / `metric_method`
+  /// rows go: `decoded_onehz.skin_temp_raw` and the stored `day_result`
+  /// payloads are not touched. An imported day (a vendor `source`) is left
+  /// alone. Returns the number of series rows removed.
+  static Future<int> dropLegacyGen4SkinTempSeries(
+      int cutover, Set<String> keys) async {
+    final db = await instance;
+    final marks = List.filled(keys.length, '?').join(',');
+    const days = 'SELECT date FROM metric_series_version '
+        'WHERE algo_version < ? '
+        "AND (device_family IS NULL OR device_family = 'gen4') "
+        "AND (source IS NULL OR source = 'band')";
+    return db.transaction((txn) async {
+      await txn.rawDelete(
+          'DELETE FROM metric_method WHERE key IN ($marks) AND date IN ($days)',
+          [...keys, cutover]);
+      return txn.rawDelete(
+          'DELETE FROM metric_series WHERE key IN ($marks) AND date IN ($days)',
+          [...keys, cutover]);
+    });
+  }
+
   /// The algo version behind each day's `metric_series` scalars, oldest first.
   /// Days with no stamp are simply absent — never guessed at.
   static Future<List<Map<String, dynamic>>> metricSeriesVersions({DatabaseExecutor? executor}) async {
@@ -6514,6 +6557,8 @@ class LocalDb {
         MAX(CASE WHEN key='calories' THEN value END)       AS active_calories,
         MAX(CASE WHEN key='calories_total' THEN value END) AS total_calories,
         MAX(CASE WHEN key='skin_temp_z' THEN value END)    AS skin_temp_z,
+        MAX(CASE WHEN key='skin_temp_night_c' THEN value END) AS skin_temp_c,
+        MAX(CASE WHEN key='skin_temp_dev_c' THEN value END) AS skin_temp_dev_c,
         MAX(CASE WHEN key='lf_hf' THEN value END)          AS lf_hf,
         MAX(CASE WHEN key='hrv_cv' THEN value END)         AS hrv_cv,
         MAX(CASE WHEN key='dip_pct' THEN value END)        AS dip_pct,
@@ -6563,10 +6608,13 @@ class LocalDb {
     // shorter than `v` would gain rows with a NULL `t`. Pinned by a query-plan
     // assertion in test/coach_views_series_shapes_test.dart: two nested virtual
     // table scans in this branch is the regression.
+    // `skin_temp_day` is served only from the version that stores it in °C
+    // ([kSkinTempDayCelsiusFrom]): older curves are sensor counts minus the
+    // day's median, and the coach would read them as degrees.
     await db.execute('''
       CREATE VIEW IF NOT EXISTS v_series AS
       WITH latest AS (
-        SELECT r.day_id, r.payload_json FROM day_result r
+        SELECT r.day_id, r.payload_json, r.algo_version AS av FROM day_result r
         $_servedDayJoin
         WHERE json_valid(r.payload_json)
       ),
@@ -6586,6 +6634,7 @@ class LocalDb {
       FROM latest l JOIN curve c
       JOIN json_each(json_extract(l.payload_json, c.pth)) e
       WHERE json_type(json_extract(l.payload_json, c.pth)) = 'array'
+        AND (c.sk <> 'skin_temp_day' OR l.av >= $kSkinTempDayCelsiusFrom)
       UNION ALL
       SELECT l.day_id, c.sk,
              json_extract(l.payload_json, c.pth||'.t0')
@@ -6594,6 +6643,7 @@ class LocalDb {
       FROM latest l JOIN curve c
       JOIN json_each(json_extract(l.payload_json, c.pth||'.v')) e
       WHERE json_extract(l.payload_json, c.pth||'.dt') IS NOT NULL
+        AND (c.sk <> 'skin_temp_day' OR l.av >= $kSkinTempDayCelsiusFrom)
       UNION ALL
       SELECT l.day_id, c.sk,
              json_extract(l.payload_json, c.pth||'.t0')
@@ -6604,6 +6654,7 @@ class LocalDb {
       WHERE json_extract(l.payload_json, c.pth||'.dt') IS NULL
         AND json_extract(l.payload_json, c.pth||'.to') IS NOT NULL
         AND e.key < json_array_length(json_extract(l.payload_json, c.pth||'.to'))
+        AND (c.sk <> 'skin_temp_day' OR l.av >= $kSkinTempDayCelsiusFrom)
     ''');
     // Sleep stage segments (different element shape from the {t,v} curves).
     // Same json_valid guard as v_series and for the same reason: without it one
@@ -7795,6 +7846,9 @@ class LocalDb {
             // gen4 ambient-light ADC. 0 (unconfirmed optical block) is turned
             // into NULL at the write, not here — see _queueDecodedOneHz.
             ambientRaw: r.ambientRaw,
+            // WHOOP 4 skin temperature (v24 u16 @72). Null without the v24
+            // tail; never filled from skinTempRaw.
+            skinTempCand: v24SkinTempCand(bytes),
             tsSubsec: r.tsSubsec,
           );
         }
@@ -7925,6 +7979,12 @@ class LocalDb {
       // as device_family) so the mid-ladder backfill can't name a column a
       // pre-v42 rebuild has not handed back yet.
       'ambient_raw': ?ambient,
+      // WHOOP 4 skin temperature (v24 u16 @72). NULL stays absent: a record
+      // without the v24 tail writes no value. NOT NAMED on the mid-ladder
+      // replay at all: the column does not exist yet there (it is handed
+      // back by `_ensureDecodedOneHzBandFields` on open, after the ladder),
+      // and naming it would throw inside onUpgrade's one transaction.
+      if (!preDeviceKey) 'skin_temp_cand': ?decoded.skinTempCand,
       // Which strap measured this second. Stamped from the live link; unknown
       // provenance is NULL, never a guess. See _ensureDeviceFamilyColumns.
       //
@@ -10015,7 +10075,7 @@ class LocalDb {
   }) async {
     final db = await instance;
     const cols = 'SELECT counter, rec_ts, hr, ax, ay, az, '
-        'spo2_red_raw, spo2_ir_raw, skin_temp_raw, '
+        'spo2_red_raw, spo2_ir_raw, skin_temp_raw, skin_temp_cand, '
         'step_count, step_cadence, activity_class, skin_temp_c, '
         'on_wrist, hr_valid, hr_alt, device_family, device_id, ts_ms, '
         'band_sleep_state '
@@ -10280,6 +10340,11 @@ class LocalDb {
     double? readiness,
     Map<String, double?> series = const {},
     Set<String> clearIfAbsent = const {},
+    // Series rows to remove whether or not the row is partial. A partial row
+    // writes no series, but a value that must not outlive this write (a
+    // legacy quantity on a day just re-stamped) has to go with it, or the new
+    // version stamp makes it look current.
+    Set<String> dropSeries = const {},
     // WHO produced these scalars — 'band' for a day this app derived from 1 Hz
     // records, a vendor tag for an importer. NULL is the default and means
     // UNKNOWN; it is never filled in with a guess, because the whole point of
@@ -10359,6 +10424,12 @@ class LocalDb {
         'rmssd': rmssd,
         'readiness': readiness,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
+      for (final key in dropSeries) {
+        await txn.delete('metric_series',
+            where: 'date = ? AND key = ?', whereArgs: [dayId, key]);
+        await txn.delete('metric_method',
+            where: 'date = ? AND key = ?', whereArgs: [dayId, key]);
+      }
       // A `partial` row already doesn't count as "derived" for the raw-pruning
       // guard (see above) — extend the same caution to the rolling baselines:
       // don't let a day whose second-half compute failed/timed out overwrite
@@ -10481,7 +10552,7 @@ class LocalDb {
   /// The result row for one day_id at the highest version this build serves
   /// (see [_servedAlgoCeiling]), with a normalized `date` alias for callers.
   /// Null if absent.
-  /// Minute means of `skin_temp_raw` and `ambient_raw` over the band's own
+  /// Minute means of `skin_temp_cand` and `ambient_raw` over the band's own
   /// rows in [fromSec, toSec), oldest first, minutes holding both only. Feeds
   /// the WHOOP 4 ambient check ([skinTempAmbientR]).
   static Future<List<(int, double, double)>> skinTempAmbientMinutes(
@@ -10490,9 +10561,9 @@ class LocalDb {
   ) async {
     final db = await instance;
     final rows = await db.rawQuery(
-      'SELECT rec_ts / 60 AS m, AVG(skin_temp_raw) AS t, AVG(ambient_raw) AS a '
+      'SELECT rec_ts / 60 AS m, AVG(skin_temp_cand) AS t, AVG(ambient_raw) AS a '
       'FROM decoded_onehz WHERE rec_ts >= ? AND rec_ts < ? '
-      'AND skin_temp_raw > 0 AND ambient_raw > 0 '
+      'AND skin_temp_cand > 0 AND ambient_raw > 0 '
       // The primary band's own rows only: the same sensor the night's
       // skin_temp_z comes from, never a second band or a wearable's mix.
       'AND $kPrimaryBandSourceSql AND device_id = ? GROUP BY m ORDER BY m',

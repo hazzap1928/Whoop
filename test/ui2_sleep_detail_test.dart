@@ -12,6 +12,7 @@ import 'package:openstrap_edge/data/day_label.dart';
 import 'package:openstrap_edge/data/local_repository.dart';
 import 'package:openstrap_edge/l10n/app_localizations.dart';
 import 'package:openstrap_edge/models/metric.dart';
+import 'package:openstrap_edge/state/units_controller.dart';
 import 'package:openstrap_edge/ui2/screens/screens.dart';
 import 'package:openstrap_edge/ui2/ui2.dart';
 
@@ -544,15 +545,15 @@ void main() {
     });
   });
 
-  group('sleepScrubTempDelta', () {
-    test('a relative sensor delta is signed and keeps its one decimal', () {
-      expect(sleepScrubTempDelta(-12.4), '−12.4');
-      expect(sleepScrubTempDelta(3.1), '+3.1');
+  group('sleepScrubTemp', () {
+    test('the scrub readout is the actual temperature, in °C', () {
+      expect(sleepScrubTemp(34.12), '34.1 °C');
+      expect(sleepScrubTemp(34), '34.0 °C');
     });
 
-    test('zero carries no sign it does not have', () {
-      expect(sleepScrubTempDelta(0), '±0.0');
-      expect(sleepScrubTempDelta(-0.04), '±0.0');
+    test('an imperial user reads the same moment in °F', () {
+      expect(sleepScrubTemp(34, UnitsController.seed(UnitSystem.imperial)),
+          '93.2 °F');
     });
   });
 

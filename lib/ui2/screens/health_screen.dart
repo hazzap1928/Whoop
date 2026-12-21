@@ -418,7 +418,7 @@ const _catalogue = <_Cat>[
     _CatRow('trimp', 'trimp', 'Heart points with no cap; Strain is the 0–21 view'),
   ]),
   _Cat('Body & wear', [
-    _CatRow('skin_temp', 'skin_temp_z', 'Distance from your own recent nights'),
+    _CatRow('skin_temp', 'skin_temp_night_c', 'Measured at your wrist while you sleep'),
     _CatRow('wear', 'worn_min', 'Minutes with a band record present'),
   ]),
 ];
@@ -1250,6 +1250,10 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
     final units = unitsOf(c);
     final tempDevShown =
         tempDevC == null ? null : (units?.tempDeltaValue(tempDevC) ?? tempDevC);
+    // WHOOP 4 reads the night itself in °C: the row is the temperature, and
+    // the line under it is the difference from her usual.
+    final tempNightC = SkinTempNight.of(d.today['skin_temp']);
+    final onNight = tempNight == null ? null : prettyDay(tempNight, l);
     final rmssd = v.hrv['rmssd'] as num?;
     // MetricRow, not a private copy of it. The one this screen used to grow
     // stacked the value over its qualifier in a shrink-wrapped column, so
@@ -1266,7 +1270,20 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
         MetricRow(LucideIcons.wind, C.teal, l?.healthRowRespRate ?? 'Respiratory rate',
             resp.toStringAsFixed(1),
             sub: l?.healthSubAsleep ?? 'Asleep', unit: 'br/min'),
-      if (skinTemp.value != null || tempDevC != null)
+      if (tempNightC != null)
+        MetricRow(
+          LucideIcons.thermometer,
+          C.orange,
+          l?.healthRowSkinTemp ?? 'Skin temperature',
+          skinTempNumber(tempNightC.tempC, units),
+          sub: [
+            skinTempCompareText(tempNightC, units),
+            ?onNight,
+          ].where((s) => s.isNotEmpty).join(' · '),
+          unit: skinTempUnit(units),
+          onTap: () => go(c, const MetricDetail('skin_temp')),
+        )
+      else if (skinTemp.value != null || tempDevC != null)
         // NAME THE QUANTITY. This is `skin_temp_z` — standard deviations from
         // the user's own baseline. It printed signed and unitless beside a
         // heart rate in bpm, so it read as °C; and the sleep scrub's

@@ -7178,7 +7178,7 @@
   "@healthBlurbTrimp": {
     "description": "Explore catalogue one-line description for TRIMP"
   },
-  "healthBlurbSkinTemp": "Distance from your own recent nights",
+  "healthBlurbSkinTemp": "Measured at your wrist while you sleep",
   "@healthBlurbSkinTemp": {
     "description": "Explore catalogue one-line description for skin temperature"
   },
@@ -9183,10 +9183,6 @@
   "sleepDetailTemp": "Temp",
   "@sleepDetailTemp": {
     "description": "Short label for skin temperature in the scrub readout card."
-  },
-  "sleepDetailTempRelative": "Temp (rel.)",
-  "@sleepDetailTempRelative": {
-    "description": "Short label for the scrub readout card's skin-temperature value, which is a relative sensor deviation from that day's median, not degrees. Keep the 'relative' meaning."
   },
   "sleepDetailNotMeasuredCap": "Not measured",
   "@sleepDetailNotMeasuredCap": {
@@ -13943,10 +13939,6 @@
       }
     }
   },
-  "supplementADeviationNotATemperaturefc109f": "A deviation, not a temperature. Imported nights carry different units, so they are not charted together.",
-  "@supplementADeviationNotATemperaturefc109f": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
   "supplementADoseIsDue1543e3": "A dose is due.",
   "@supplementADoseIsDue1543e3": {
     "description": "Presentation-only text for existing interface, exports or notifications."
@@ -14411,10 +14403,6 @@
   "@supplementRecordPresenceNotHeartRate83be2e": {
     "description": "Presentation-only text for existing interface, exports or notifications."
   },
-  "supplementRelativeOnlyUncalibratedADC306a93": "Relative only — uncalibrated ADC",
-  "@supplementRelativeOnlyUncalibratedADC306a93": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
   "supplementRemMin0d0cd5": "Rem min",
   "@supplementRemMin0d0cd5": {
     "description": "Presentation-only text for existing interface, exports or notifications."
@@ -14437,10 +14425,6 @@
   },
   "supplementSetStepGoalb12cf1": "Set step goal",
   "@supplementSetStepGoalb12cf1": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
-  "supplementShownTonightOnVitalsa1d4ef": "Shown tonight on Vitals",
-  "@supplementShownTonightOnVitalsa1d4ef": {
     "description": "Presentation-only text for existing interface, exports or notifications."
   },
   "supplementSkinTemperatureElevated8165c1": "Skin temperature elevated",
@@ -14553,14 +14537,6 @@
   },
   "supplementTheLowestSustainedSleepingHeart72e5dd": "The lowest sustained sleeping heart rate of the night, taken over a rolling window of the overnight series. Not a spot reading, and not a daytime minimum.",
   "@supplementTheLowestSustainedSleepingHeart72e5dd": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
-  "supplementTheNightSMeanRaw25e383": "The night's mean raw sensor reading, expressed as distance from your own recent nights. There is no conversion to degrees anywhere in the path.",
-  "@supplementTheNightSMeanRaw25e383": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
-  "supplementSkinTempMethodTrend": "The night's mean raw sensor reading, expressed as distance from your own recent nights. The charted trend is that uncalibrated ADC distance, with no conversion to degrees. (A WHOOP 5 reads in real degrees; its nightly deviation is shown on Vitals in your temperature unit instead.)",
-  "@supplementSkinTempMethodTrend": {
     "description": "Presentation-only text for existing interface, exports or notifications."
   },
   "supplementTheRatioOfLowTo817781": "The ratio of low- to high-frequency power in beat-interval variability, from a Lomb–Scargle periodogram (the series is unevenly sampled, so an FFT would be wrong).",
@@ -19489,5 +19465,17 @@
   "settingsDataToolsRowSub": "Phone import, raw readings, compacting and re-analysing",
   "@settingsDataToolsRowSub": {
     "description": "Subtitle of the Storage and rebuild row."
+  },
+  "skinTempExplainer": "Measured at your wrist while you sleep. Wrist skin is usually cooler than your core temperature, so this isn't a fever reading. The change from your usual matters more than the exact number.",
+  "@skinTempExplainer": {
+    "description": "Plain-English caveat shown with the skin temperature figure."
+  },
+  "skinTempMethod": "The band's own skin temperature reading, averaged over the settled part of the night. A night counts only when the band stayed on and the reading is between 25 and 42 °C. Your usual is the middle value of up to 28 earlier nights.",
+  "@skinTempMethod": {
+    "description": "How the nightly skin temperature is computed (metric detail, Nerd stats)."
+  },
+  "skinTempCitation": "Wrist skin temperature against your own nights",
+  "@skinTempCitation": {
+    "description": "Short source line under the skin temperature method."
   }
 }

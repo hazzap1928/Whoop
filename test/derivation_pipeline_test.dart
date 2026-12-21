@@ -247,7 +247,8 @@ void main() {
         sleepRrMs: const [],
         // One temp sample every `tempEvery` seconds; 0 is the absent sentinel.
         sleepSkinTemp: <int>[
-          for (var i = 0; i < n; i++) i % tempEvery == 0 ? 3000 : 0,
+          // 340 = 34.0 °C on the WHOOP 4 field (tenths of a degree).
+          for (var i = 0; i < n; i++) i % tempEvery == 0 ? 340 : 0,
         ],
         sleepJson: {
           'tst_sec': n,

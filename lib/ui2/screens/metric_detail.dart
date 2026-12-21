@@ -23,6 +23,7 @@ import '../../data/db.dart' show LocalDb;
 import '../../data/local_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../../state/units_controller.dart';
 import '../ui2.dart';
 import 'advanced.dart';
 import 'day_steps.dart';
@@ -88,6 +89,10 @@ class MetricSpec {
   final String? suppress;
   final String? suppressFix;
 
+  /// A short plain-English caveat shown above the chart, for a figure that
+  /// is easy to misread (wrist skin temperature is not a fever reading).
+  final String? note;
+
   /// How it is computed, and who published the method. Rendered by Nerd stats.
   final String method;
   final String citation;
@@ -115,10 +120,27 @@ class MetricSpec {
     this.higherBetter = true,
     this.suppress,
     this.suppressFix,
+    this.note,
     this.method = '',
     this.citation = '',
     this.requires = const {},
   });
+
+  /// This spec printed in another unit (°F for an imperial user).
+  MetricSpec withUnit(String unit) => MetricSpec(
+        chartKey: chartKey,
+        title: title,
+        unit: unit,
+        color: color,
+        icon: icon,
+        higherBetter: higherBetter,
+        suppress: suppress,
+        suppressFix: suppressFix,
+        note: note,
+        method: method,
+        citation: citation,
+        requires: requires,
+      );
 }
 
 const _specs = <String, MetricSpec>{
@@ -412,22 +434,21 @@ const _specs = <String, MetricSpec>{
     requires: {InputSignal.accel1Hz},
   ),
 
-  // ── charted nowhere, on purpose ──
+  // The night's wrist skin temperature in °C (WHOOP 4). Stored in °C;
+  // MetricData.load converts the series for an imperial user.
   'skin_temp': MetricSpec(
     chartKey: 'skin_temp',
     title: 'Skin temperature',
+    unit: '°C',
     color: C.orange,
     icon: LucideIcons.thermometer,
     higherBetter: false,
-    suppress: 'A deviation, not a temperature. Imported nights carry different '
-              'units, so they are not charted together.',
-    suppressFix: 'Shown tonight on Vitals',
-    method: 'The night\'s mean raw sensor reading, expressed as distance from '
-        'your own recent nights. The charted trend is that uncalibrated ADC '
-        'distance, with no conversion to degrees. (A WHOOP 5 reads in real '
-        'degrees; its nightly deviation is shown on Vitals in your temperature '
-        'unit instead.)',
-    citation: 'Relative only — uncalibrated ADC',
+    note: kSkinTempExplainer,
+    method: 'The band\'s own skin temperature reading, averaged over the '
+        'settled part of the night. A night counts only when the band stayed '
+        'on and the reading is between 25 and 42 °C. Your usual is the middle '
+        'value of up to 28 earlier nights.',
+    citation: 'Wrist skin temperature against your own nights',
     requires: {InputSignal.skinTempRaw},
   ),
   // `odi_per_hour` and `strain_effort` used to live here as cards that
@@ -547,11 +568,19 @@ class MetricData {
     this.sources = const [],
     this.viewingDeviceId,
     this.baselines,
+    this.unit,
   });
+
+  /// The unit [series] was converted to when it is not the spec's own (°F
+  /// for skin temperature on an imperial install). Null: the spec's unit.
+  final String? unit;
 
   static Future<MetricData> load(
     LocalRepository repo,
     String key, {
+    /// The unit setting, for the one metric stored in °C.
+    UnitsController? units,
+
     /// Registry-only candidates, from `signalCandidates(app, requires: …)`.
     /// Const-empty default so every existing caller and every test compiles
     /// unchanged and gets today's screen.
@@ -594,8 +623,13 @@ class MetricData {
     }
     final coverage = _coverageOf(chart['coverage_devices']);
     final recording = _coverageOf(chart['coverage_recording']);
+    final toF = key == 'skin_temp' && (units?.isImperial ?? false);
     return MetricData(
-      series: pointsOf(chart),
+      series: [
+        for (final pt in pointsOf(chart))
+          toF ? (t: pt.t, v: units!.tempValue(pt.v)) : pt,
+      ],
+      unit: toF ? units!.tempUnit : null,
       wear: pointsOf({'points': chart['wear']}),
       percentile: pct,
       movers: movers,
@@ -895,7 +929,7 @@ class _MetricDetailState extends State<MetricDetail> {
               requires: spec.requires)
           : const <DeviceOption>[];
       final d = await MetricData.load(repo, widget.metricKey,
-          candidates: candidates);
+          candidates: candidates, units: unitsNow(context));
       // A newer load owns the screen now; this answer is history.
       if (!mounted || gen != _loadGen) return;
       var winners = const <InputSignal, String?>{};
@@ -933,8 +967,10 @@ class _MetricDetailState extends State<MetricDetail> {
   @override
   Widget build(BuildContext c) {
     final l = AppLocalizations.of(c);
-    final spec = specOf(widget.metricKey);
     final d = _d ?? const MetricData();
+    final spec = d.unit == null
+        ? specOf(widget.metricKey)
+        : specOf(widget.metricKey).withUnit(d.unit!);
 
     final all = d.series;
     final win = _windows[_range.clamp(0, _offered(d) - 1)];
@@ -956,6 +992,12 @@ class _MetricDetailState extends State<MetricDetail> {
         const SizedBox(height: S.x2),
         const LiveHrCard(),
         const SizedBox(height: S.x5),
+      ],
+      if (spec.note != null) ...[
+        const SizedBox(height: S.x2),
+        Text(uiText(context, spec.note!),
+            style: F.hint.copyWith(color: P.of(c).ink2, height: 1.45)),
+        const SizedBox(height: S.x3),
       ],
       if (spec.suppress != null) ...[
         const SizedBox(height: S.x2),

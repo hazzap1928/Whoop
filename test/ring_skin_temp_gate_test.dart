@@ -55,10 +55,10 @@ void main() {
   });
 
   test('a band still needs sixty samples, and is never provisional', () {
-    expect(scalars(bundle('gen4', 36, 805))['skin_temp_adc'], isNull);
-    expect(scalars(bundle('gen4', 59, 805))['skin_temp_adc'], isNull);
-    final b = bundle('gen4', 60, 805);
-    expect(scalars(b)['skin_temp_adc'], 805);
+    expect(scalars(bundle('gen4', 36, 345))['skin_temp_adc'], isNull);
+    expect(scalars(bundle('gen4', 59, 345))['skin_temp_adc'], isNull);
+    final b = bundle('gen4', 60, 345);
+    expect(scalars(b)['skin_temp_adc'], 345);
     final env = (b['wellness'] as Map)['skin_temp'] as Map;
     expect(env.containsKey('provisional'), isFalse);
     expect(env['confidence'], 0.5);

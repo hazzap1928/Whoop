@@ -1,7 +1,8 @@
-// M0 §5.4: the skin-temperature unit gate. gen4's `skin_temp_raw` is a
-// ~30 000-count thermistor ADC reading; gen5's/the ring's `skin_temp_c` is
-// centi-°C (~3 300). Mixing both in one positional skinTemp[] array is a ~10x
-// step change that renders as a fever (spec-m0-m2.md §5.1).
+// M0 §5.4: the skin-temperature unit gate. WHOOP 4's `skin_temp_cand` is
+// tenths of a degree (~340); gen5's/the ring's `skin_temp_c` is centi-°C
+// (~3 300). Mixing both in one positional skinTemp[] array is a 10x step
+// change that renders as a fever (spec-m0-m2.md §5.1). `skin_temp_raw`
+// (byte 68) is not a temperature and never enters the array.
 
 import 'dart:io';
 
@@ -11,13 +12,18 @@ import 'package:openstrap_edge/compute/derive_prepare.dart';
 void main() {
   group('_skinTempFor via substrateFromDecodedPage (raw-only / c-only / mixed)',
       () {
-    test('a raw-only day carries the raw ADC counts through unchanged', () {
+    test('a WHOOP 4-only day carries its counts through unchanged', () {
       final frames = [
         for (var t = 0; t < 5; t++)
-          {'rec_ts': 1000 + t, 'hr': 60, 'skin_temp_raw': 30000 + t},
+          {
+            'rec_ts': 1000 + t,
+            'hr': 60,
+            'skin_temp_raw': 30000 + t, // byte 68: never read
+            'skin_temp_cand': 340 + t,
+          },
       ];
       final sub = substrateFromDecodedPage(frames, const []);
-      expect(sub.skinTemp, [30000, 30001, 30002, 30003, 30004]);
+      expect(sub.skinTemp, [340, 341, 342, 343, 344]);
     });
 
     test('a c-only day converts to centi-°C unchanged', () {
@@ -33,12 +39,12 @@ void main() {
         'a mixed day keeps the FIRST row\'s unit and lands the other unit\'s '
         'rows on the absent sentinel (0)', () {
       final frames = [
-        {'rec_ts': 3000, 'hr': 60, 'skin_temp_raw': 30000}, // establishes raw
+        {'rec_ts': 3000, 'hr': 60, 'skin_temp_cand': 340}, // establishes it
         {'rec_ts': 3001, 'hr': 60, 'skin_temp_c': 33.0}, // minority unit
-        {'rec_ts': 3002, 'hr': 60, 'skin_temp_raw': 30002},
+        {'rec_ts': 3002, 'hr': 60, 'skin_temp_cand': 342},
       ];
       final sub = substrateFromDecodedPage(frames, const []);
-      expect(sub.skinTemp, [30000, 0, 30002],
+      expect(sub.skinTemp, [340, 0, 342],
           reason:
               'the centi-°C row must read as absent, never as a fabricated '
               '~10x-smaller raw ADC count');

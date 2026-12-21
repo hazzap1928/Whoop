@@ -37,6 +37,7 @@ import 'cycle_screen.dart';
 import 'home_screen.dart'
     show
         envValue,
+        unitsNow,
         hm,
         metricOf,
         staleInsightsCard,
@@ -170,6 +171,7 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
   Future<void> _load() async {
     final t = beginRead(#wellness);
     final app = context.read<AppState>();
+    final units = unitsNow(context);
     final repo = app.repo;
     // Ten reads, any of which can throw (a malformed med schedule row, a
     // locked database mid-migration). Uncaught, `_loading` never cleared and
@@ -213,6 +215,8 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
               ? (heart['baselines'] as Map).cast<String, dynamic>()
               : null,
           charts: charts,
+          skinTemp: SkinTempNight.of(heart['skin_temp']),
+          units: units,
         );
         fields = await repo.getJournalMetrics(_date);
         specs = await repo.getJournalFields();

@@ -6,10 +6,11 @@ import 'package:openstrap_edge/compute/derivation_engine.dart';
 void main() {
   // WHY: finalized days need a new version when the analytics pin changes outputs.
   test('ED-2b adoption and workout rest repin name their output changes', () {
-    expect(kAlgoVersion, 144);
-    // EmmaFit fork: b92686a plus the 44 bpm breathing-rate floor (v142) and
-    // the morning-wake rule (v143) and its back-to-sleep exception (v144).
-    expect(kAnalyticsPin, '43dc4e48af4d5f8dba47e28a681f6d07daaa5a2a');
+    expect(kAlgoVersion, 145);
+    // EmmaFit fork: b92686a plus the 44 bpm breathing-rate floor (v142),
+    // the morning-wake rule (v143), its back-to-sleep exception (v144) and
+    // the WHOOP 4 temperature settle band (v145).
+    expect(kAnalyticsPin, '5ba68c94bff4d619a72fd7b8bf349bb868fb7c5c');
     final src = File('lib/compute/derivation_engine.dart').readAsStringSync();
     final at = src.indexOf('// 121 → 122');
     expect(at, isNonNegative);

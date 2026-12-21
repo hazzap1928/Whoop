@@ -29,6 +29,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/metric.dart' show whyFromNote;
+import '../../state/units_controller.dart';
 import '../ui2.dart';
 import 'home_screen.dart'
     show denseDays, driverLabel, metricValue, pointsOf, unitBeside;
@@ -122,17 +123,22 @@ class DriverFacts {
     required this.delta,
     required this.mdcMultiples,
     required this.series,
+    this.inDegrees = false,
   });
+
+  /// Skin temperature only: [value], [usual], [delta] and [series] are in
+  /// the user's temperature unit (see [driverFacts]).
+  final bool inDegrees;
 
   /// The plain name. `driverLabel`, not `spec.title` — this row says "Breathing
   /// rate", and its own chart must not be headed "Respiratory rate".
   String get label => driverLabel(key);
 
-  /// Skin temperature is a raw uncalibrated ADC deviation. Its spec suppresses
-  /// the chart for that reason, and the same flag suppresses the NUMBERS: a row
-  /// reading "32411, 31 above your usual 32380" is arithmetic nobody can use,
-  /// and printing it would dress a sensor count as a measurement.
-  bool get numeric => spec.suppress == null;
+  /// Skin temperature's `baselines` block is in the sensor's own counts
+  /// (tenths or hundredths of a degree, by device), so its row prints numbers
+  /// only when [driverFacts] was handed the night in degrees: a row reading
+  /// "341, 3 above your usual 338" is arithmetic nobody can use.
+  bool get numeric => (key != 'temp' || inDegrees) && spec.suppress == null;
 
   /// Is there a history worth opening.
   bool get chartable => numeric && series.any((v) => v != null);
@@ -153,6 +159,8 @@ List<DriverFacts> driverFacts({
   required List<Map<String, dynamic>> breakdown,
   Map<String, dynamic>? baselines,
   Map<String, Object?> charts = const {},
+  SkinTempNight? skinTemp,
+  UnitsController? units,
 }) {
   // The weight ACTUALLY carried, over the usable inputs only — the same sum
   // `ReadinessDetail` takes. With skin temperature missing, HRV's catalogue
@@ -175,6 +183,35 @@ List<DriverFacts> driverFacts({
     final weight = (r['weight'] as num?)?.toDouble();
     final used = r['used'] == true;
     final spread = (base['spread'] as num?)?.toDouble();
+    if (key == 'temp' && skinTemp != null) {
+      // The night and its difference from her usual, in degrees, from the
+      // same block every other screen prints. No band: the spread in the
+      // baselines block is in sensor counts.
+      final dev = skinTemp.devC;
+      double deg(double c) => units?.tempValue(c) ?? c;
+      out.add(DriverFacts(
+        key: key,
+        spec: spec.withUnit(skinTempUnit(units)),
+        used: used,
+        contribution: (r['weighted_contribution'] as num?)?.toDouble(),
+        weightShare:
+            !used || weight == null || wsum <= 0 ? null : weight / wsum,
+        beyondUsualSpread: r['past_mdc'] == true,
+        note: r['note']?.toString(),
+        value: deg(skinTemp.tempC),
+        usual: dev == null ? null : deg(skinTemp.tempC - dev),
+        halfBand: null,
+        delta: dev == null ? null : (units?.tempDeltaValue(dev) ?? dev),
+        mdcMultiples: (base['mdc_multiples'] as num?)?.toDouble(),
+        series: [
+          for (final v
+              in denseDays(pointsOf(charts[spec.chartKey]), kDriverChartDays))
+            v == null ? null : deg(v),
+        ],
+        inDegrees: true,
+      ));
+      continue;
+    }
     out.add(DriverFacts(
       key: key,
       spec: spec,
@@ -231,8 +268,8 @@ String? driverValueLine(BuildContext c, DriverFacts f) {
   final unit = unitBeside(f.spec.unit);
   final suffix = unit.isEmpty ? '' : ' $unit';
   if (!f.numeric) {
-    // Direction only, and only when a direction was measured. "Higher than
-    // usual" is the whole honest content of a raw ADC deviation.
+    // Direction only, and only when a direction was measured: the numbers
+    // are not in a unit a person can read.
     final d = f.delta;
     if (d == null || d == 0) return null;
     return d > 0
@@ -283,8 +320,9 @@ List<String> driverQualifiers(BuildContext c, DriverFacts f,
     if (!f.used) l?.driverBreakdownNotAvailable ?? 'not available',
     if (f.used && f.contribution == null)
       l?.driverBreakdownContributionNotReported ?? 'contribution not reported',
-    // A raw sensor deviation says so, every time it appears.
-    if (!f.numeric)
+    // A raw sensor deviation says so, every time it appears. Skin
+    // temperature is a real temperature, so it never carries this.
+    if (f.spec.suppress != null)
       l?.driverBreakdownRelativeUncalibrated ?? 'relative, uncalibrated',
     if (detail && f.used && !f.beyondUsualSpread)
       l?.driverBreakdownWithinUsualSpread ?? 'within your usual spread'

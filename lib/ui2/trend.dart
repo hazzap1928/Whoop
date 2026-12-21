@@ -16,6 +16,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../compute/findings.dart' show kReadinessEasyBelow, kReadinessGoodFrom;
 import '../l10n/app_localizations.dart';
 import 'charts.dart';
+import 'skin_temp_text.dart' show skinTempUsualRange;
 import 'theme.dart';
 
 /// Days of your own history before a usual range is drawn.
@@ -279,6 +280,9 @@ UsualRange? usualRangeFor(
 ) {
   final b = kBaselineKeyOf[key];
   if (b != null) return UsualRange.fromBaseline(baselines?[b]);
+  // Skin temperature (nightly °C) has its own rule, the one the Today card
+  // and the Health monitor use, so every screen draws the same range.
+  if (key == 'skin_temp') return skinTempUsualRange(stored);
   // Recovery is already a percentile of your own history (50 is your median
   // night), and its ring bands say what usual is: "Steady". The chart band is
   // that band, so the history and the ring cannot disagree.
@@ -321,7 +325,7 @@ const kNonNegativeKeys = {
 };
 
 /// Metrics where neither direction is good news: more load is not better load,
-/// and a ratio or an uncalibrated deviation has no better side. Their verdict
+/// and a ratio or a skin temperature has no better side. Their verdict
 /// and their month-grid cells carry no good/bad colour.
 const kNoBetterDirection = {'strain', 'trimp', 'lf_hf', 'skin_temp'};
 

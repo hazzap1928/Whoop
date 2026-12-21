@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openstrap_edge/ui2/screens/driver_breakdown.dart';
+import 'package:openstrap_edge/ui2/skin_temp_text.dart';
 
 /// The bug this pins: "What charged and drained you" printed two bare words —
 /// "hrv", "rhr" — because it read `readiness_glassbox.drivers`, which is
@@ -140,5 +141,40 @@ void main() {
     expect(find.textContaining('57% weight'), findsOneWidget);
     expect(find.textContaining('within your usual spread'), findsWidgets);
     expect(find.textContaining('Measurement noise'), findsOneWidget);
+  });
+
+  test('skin temperature prints degrees, never sensor counts or "uncalibrated"',
+      () {
+    List<DriverFacts> rows({SkinTempNight? night}) => driverFacts(
+          breakdown: const [
+            {
+              'label': 'temp',
+              'used': true,
+              'weight': 0.15,
+              'weighted_contribution': -1.4,
+              'past_mdc': true,
+            },
+          ],
+          baselines: const {
+            'skin_temp': {'value': 345.0, 'baseline': 341.0, 'delta': 4.0},
+          },
+          skinTemp: night,
+        );
+    // The night in degrees: the numbers come from it, not the counts.
+    final f = rows(night: const SkinTempNight(34.5, devC: 0.4, priorN: 9))
+        .single;
+    expect(f.numeric, isTrue);
+    expect(f.spec.unit, '°C');
+    expect(f.value, 34.5);
+    expect(f.delta, 0.4);
+    expect(f.usual, closeTo(34.1, 1e-9));
+    // Before there is a usual: the night alone.
+    final first = rows(night: const SkinTempNight(34.5)).single;
+    expect(first.value, 34.5);
+    expect(first.usual, isNull);
+    expect(first.delta, isNull);
+    // No night in degrees (an old night): no numbers at all.
+    final old = rows().single;
+    expect(old.numeric, isFalse);
   });
 }

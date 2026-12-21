@@ -25,6 +25,7 @@ import '../activity/emma_widgets.dart' show RoundBackButton;
 import '../ui2.dart';
 import 'driver_breakdown.dart' show driverAbsenceCard;
 import 'emma_detail.dart';
+import '../../state/units_controller.dart';
 import 'home_screen.dart';
 import 'investigate.dart';
 import 'metric_detail.dart';
@@ -176,7 +177,8 @@ class ReadinessData {
     );
   }
 
-  static Future<ReadinessData> load(LocalRepository repo) async {
+  static Future<ReadinessData> load(LocalRepository repo,
+      [UnitsController? units]) async {
     final today = await repo.getToday();
     final cd = await repo.getInsights();
     final chart = await repo.getChart('recovery');
@@ -193,7 +195,8 @@ class ReadinessData {
       if (todayDay != null) heart = await repo.getDayHeart(todayDay);
       final rhr = overnightMetric(
           today, daily is Map ? daily['resting_hr'] : null);
-      vitals = await TodayVitals.load(repo, today, rhr, null, heart);
+      vitals = await TodayVitals.load(
+          repo, today, rhr, null, heart, null, units);
     } catch (_) {}
     final sleep = today['sleep'];
     num? lastNightNeed;
@@ -313,6 +316,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
   Future<void> _load() async {
     final token = ++_loadToken;
     final repo = repoOf(context);
+    final units = unitsNow(context);
     if (repo == null) {
       if (mounted) setState(() => _loading = false);
       return;
@@ -328,7 +332,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
     try {
       final day = _day;
       final d = day == null || day == todayLabel()
-          ? await ReadinessData.load(repo)
+          ? await ReadinessData.load(repo, units)
           : await ReadinessData.loadForDay(repo, day);
       if (mounted && token == _loadToken) {
         setState(() => (_d = d, _days = days, _loading = false));
@@ -690,7 +694,11 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
         if (band != null)
           r!.usualText ?? TodayCopy.yourUsual(r.withUnit(r.rangeText!))
         else
-          TodayCopy.yourUsual('still learning ($kUsualMinDays nights needed)'),
+          // A reading with its own wording for the wait (skin temperature:
+          // "2 more nights to compare with your usual") says that instead.
+          (r?.words == null ? r?.usualText : null) ??
+              TodayCopy.yourUsual(
+                  'still learning ($kUsualMinDays nights needed)'),
         // PE-1: the HRV ranked here was the wearable's own readings.
         if (b?['source'] == 'device_rmssd')
           l?.readinessDetailFromDeviceReadings ??

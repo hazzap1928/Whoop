@@ -45,6 +45,7 @@ import 'package:openstrap_protocol/openstrap_protocol.dart';
 
 import '../data/db.dart';
 import '../data/models.dart';
+import '../data/v24_skin_temp.dart';
 import '../platform/tasker_bridge.dart';
 import '../sync/paired_device.dart' show cleanDeviceLabel;
 import '../sync/sync_policy.dart';
@@ -6067,6 +6068,10 @@ class BleEngine {
           // : 0` for unconfirmed versions) and is mapped to NULL at the write
           // in `_queueDecodedOneHz` — do not "fix" it by zero-filling here.
           ambientRaw: r.ambientRaw,
+          // WHOOP 4 skin temperature, v24 u16 @inner[72]. Read from the
+          // record as the band sent it (never the padded v12 copy). Null for
+          // any record without the v24 tail; never filled from skinTempRaw.
+          skinTempCand: v24SkinTempCand(frame.inner),
           // Same field, same offset, same omission on this side: the record's
           // sub-second was decoded and thrown away here too.
           tsSubsec: r.tsSubsec,

@@ -102,8 +102,9 @@ final _galleryVitals = TodayVitals(ownNight: true, rows: [
       'br/min', const UsualRange(13.8, 15.4), (x) => x.toStringAsFixed(1)),
   VitalReading('spo2', 'Blood oxygen', LucideIcons.droplet, null, '%', null,
       (x) => '${x.round()}'),
-  VitalReading('skin_temp', 'Skin temperature', LucideIcons.thermometer, 1.9,
-      'SD', const UsualRange(-0.8, 0.9), (x) => x.toStringAsFixed(2)),
+  VitalReading('skin_temp', 'Skin temperature', LucideIcons.thermometer, 34.5,
+      '°C', const UsualRange(33.8, 34.4), (x) => x.toStringAsFixed(1),
+      verdict: 'Slightly above usual'),
 ]);
 
 /// All three measured. Sleep has a computed need behind it, so its ring has a
@@ -1098,6 +1099,7 @@ Map<String, Widget> extraCases() => {
             'past_mdc': true,
           },
         ],
+        skinTemp: const SkinTempNight(34.5, devC: 0.4, priorN: 9),
         baselines: const {
           'hrv': {
             'value': 41.2,
@@ -1114,12 +1116,12 @@ Map<String, Widget> extraCases() => {
             'mdc_multiples': -0.7,
           },
           // Deliberately present and deliberately not printed — see
-          // DriverFacts.numeric.
+          // DriverFacts.numeric. Sensor counts (tenths of a degree).
           'skin_temp': {
-            'value': 32411.0,
-            'baseline': 32380.0,
-            'spread': 12.0,
-            'delta': 31.0,
+            'value': 345.0,
+            'baseline': 341.0,
+            'spread': 2.0,
+            'delta': 4.0,
             'mdc_multiples': 1.9,
           },
         },

@@ -401,8 +401,6 @@ String localizedText(AppLocalizations? l, String text) {
     "Polar sensor" => l.presentationPolarSensor,
     "Garmin watch" => l.presentationGarminWatch,
     "Bluetooth heart rate sensor" => l.presentationBluetoothHeartRateSensor,
-    "A deviation, not a temperature. Imported nights carry different units, so they are not charted together." =>
-      l.supplementADeviationNotATemperaturefc109f,
     "A dose is due." => l.supplementADoseIsDue1543e3,
     "A local model can take a while to load before its first reply. Default is 5 minutes (300s). Cloud providers always use 2 minutes." =>
       l.supplementALocalModelCanTake62d4a8,
@@ -586,8 +584,6 @@ String localizedText(AppLocalizations? l, String text) {
     "Record-presence, not heart-rate validity" =>
       l.supplementRecordPresenceNotHeartRate83be2e,
     "Recovery" => l.homeRingRecovery,
-    "Relative only — uncalibrated ADC" =>
-      l.supplementRelativeOnlyUncalibratedADC306a93,
     "Rem min" => l.supplementRemMin0d0cd5,
     "Reps" => l.supplementReps702045,
     "Request timeout (seconds)" => l.supplementRequestTimeoutSeconds1c1975,
@@ -597,8 +593,12 @@ String localizedText(AppLocalizations? l, String text) {
     "Rounds" => l.activitySetupRoundsLabel,
     "Save step goal" => l.supplementSaveStepGoalf99049,
     "Set step goal" => l.supplementSetStepGoalb12cf1,
-    "Shown tonight on Vitals" => l.supplementShownTonightOnVitalsa1d4ef,
     "Skin temperature" => l.signalSkinTempRaw,
+    "Measured at your wrist while you sleep. Wrist skin is usually cooler than your core temperature, so this isn't a fever reading. The change from your usual matters more than the exact number." =>
+      l.skinTempExplainer,
+    "The band's own skin temperature reading, averaged over the settled part of the night. A night counts only when the band stayed on and the reading is between 25 and 42 °C. Your usual is the middle value of up to 28 earlier nights." =>
+      l.skinTempMethod,
+    "Wrist skin temperature against your own nights" => l.skinTempCitation,
     "Skin temperature elevated" => l.supplementSkinTemperatureElevated8165c1,
     "Sleep debt min" => l.supplementSleepDebtMin0cdfc7,
     "Sleep efficiency" => l.supplementSleepEfficiency9c3cbc,
@@ -643,10 +643,6 @@ String localizedText(AppLocalizations? l, String text) {
       l.supplementTheHighestHeartRateHeldc1c878,
     "The lowest sustained sleeping heart rate of the night, taken over a rolling window of the overnight series. Not a spot reading, and not a daytime minimum." =>
       l.supplementTheLowestSustainedSleepingHeart72e5dd,
-    "The night's mean raw sensor reading, expressed as distance from your own recent nights. There is no conversion to degrees anywhere in the path." =>
-      l.supplementTheNightSMeanRaw25e383,
-    "The night's mean raw sensor reading, expressed as distance from your own recent nights. The charted trend is that uncalibrated ADC distance, with no conversion to degrees. (A WHOOP 5 reads in real degrees; its nightly deviation is shown on Vitals in your temperature unit instead.)" =>
-      l.supplementSkinTempMethodTrend,
     "The ratio of low- to high-frequency power in beat-interval variability, from a Lomb–Scargle periodogram (the series is unevenly sampled, so an FFT would be wrong)." =>
       l.supplementTheRatioOfLowTo817781,
     "There is no resting heart rate from a scored night to measure against." =>

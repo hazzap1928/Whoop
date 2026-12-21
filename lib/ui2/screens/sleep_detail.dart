@@ -29,6 +29,7 @@ import '../../state/app_state.dart';
 import '../../state/locale_controller.dart';
 import '../../state/clock_format.dart' show formatClockOf;
 import '../../state/prefs.dart';
+import '../../state/units_controller.dart';
 import '../../models/metric.dart';
 import '../profile/alarm.dart' show AlarmScreen, alarmArmOf;
 import '../profile/devices.dart' show DeviceFilter;
@@ -563,18 +564,13 @@ String? sleepDayAfterOverride(
         String? current, String edited, String? latestDay) =>
     current == edited ? sleepStepperDay(edited, latestDay) : current;
 
-/// The scrub card's skin-temperature reading. The timeline value is the
-/// sensor's raw count minus the day's median, already rounded to one decimal:
-/// there is no °C behind it. Printed bare as "-12.40" beside "52 bpm" it read
-/// as a twelve-degree drop, so it carries an explicit sign and no padding
-/// past the precision it actually has, with the display locale's decimal mark
-/// like the readings beside it.
+/// The scrub card's skin-temperature reading: the actual temperature at that
+/// moment, "34.1 °C". The timeline value is already in °C (a night stored
+/// before it was is not served at all, see `withoutLegacySkinTemp`); this
+/// only converts to the user's unit.
 @visibleForTesting
-String sleepScrubTempDelta(num v) {
-  final s = displayFixed(v.abs(), 1);
-  if ((v.abs() * 10).round() == 0) return '±$s';
-  return v < 0 ? '−$s' : '+$s';
-}
+String sleepScrubTemp(num celsius, [UnitsController? units]) =>
+    skinTempText(celsius.toDouble(), units);
 
 /// The line under the sleep score: how far over or under the need the night
 /// was, to the minute, or "Right on your need" within five minutes. Against
@@ -2430,11 +2426,11 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
         ChartPanelCell(l?.sleepDetailBreathing ?? 'Breathing',
             color: p.on(C.teal), value: reading('resp', 1, 'br/min')),
       if (recorded('skin_temp'))
-        ChartPanelCell(l?.sleepDetailTempRelative ?? 'Temp (rel.)',
+        ChartPanelCell(l?.sleepDetailSkinTemp ?? 'Skin temp',
             color: p.on(C.orange),
             value: at('skin_temp') == null
                 ? null
-                : sleepScrubTempDelta(at('skin_temp')!)),
+                : sleepScrubTemp(at('skin_temp')!, unitsOf(c))),
     ];
   }
 
@@ -2836,8 +2832,13 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
     final n = d.night;
     final hr = stamped('hr'),
         hrv = stamped('hrv'),
-        resp = stamped('resp'),
-        temp = stamped('skin_temp');
+        resp = stamped('resp');
+    // Stored in °C; drawn in the user's unit.
+    final tempUnits = unitsOf(c);
+    final temp = [
+      for (final (t, v) in stamped('skin_temp'))
+        (t, tempUnits?.tempValue(v) ?? v),
+    ];
     final all = [...hr, ...hrv, ...resp, ...temp];
 
     // The night's own nocturnal summary — measured, and until now shown
@@ -2979,11 +2980,10 @@ class _SleepDetailState extends State<SleepDetail> with RevisionReload {
     lane(hr, loc?.sleepDetailHeartRate ?? 'Heart rate', 'bpm', p.on(C.red));
     lane(hrv, loc?.sleepDetailHrv ?? 'HRV', 'ms', p.on(C.green));
     lane(resp, loc?.sleepDetailBreathing ?? 'Breathing', 'br/min', p.on(C.teal));
-    // Skin temperature is ADC-relative — a deviation, never a °C. The unit
-    // says so rather than implying a thermometer. No low–high: sensor counts
-    // like "-206.6–68.2" read as impossible temperatures.
-    lane(temp, loc?.sleepDetailSkinTemp ?? 'Skin temp', 'rel', p.on(C.orange),
-        format: axisFixed, range: false);
+    // The actual wrist temperature through the night, with its low and high.
+    lane(temp, loc?.sleepDetailSkinTemp ?? 'Skin temp',
+        skinTempUnit(tempUnits), p.on(C.orange),
+        format: (v) => displayFixed(v, 1));
 
     if (series.isEmpty) {
       return summary.isEmpty

@@ -21,6 +21,7 @@ const _decodedOneHzDdl = '''
     spo2_red_raw INTEGER,
     spo2_ir_raw INTEGER,
     skin_temp_raw INTEGER,
+    skin_temp_cand INTEGER,
     PRIMARY KEY (device_id, ts_ms)
   )
 ''';
@@ -107,7 +108,9 @@ Future<void> _insertOneHz(
     'az': ax == null ? null : 0.9,
     'spo2_red_raw': spo2Red,
     'spo2_ir_raw': spo2Red,
-    'skin_temp_raw': skinTemp,
+    // The WHOOP 4 temperature field (byte 72). `skin_temp_raw` (byte 68) is
+    // not a temperature and earns no skinTempRaw coverage.
+    'skin_temp_cand': skinTemp,
   });
 }
 
@@ -160,9 +163,9 @@ void main() {
               recTs: base + t,
               hr: 60,
               ax: 0.1,
-              // skin_temp_raw present only in the FIRST 150 seconds, to
-              // prove per-signal absence produces no skinTempRaw row there.
-              skinTemp: t < 150 ? 30000 : null,
+              // A temperature only in the FIRST 150 seconds, to prove
+              // per-signal absence produces no skinTempRaw row there.
+              skinTemp: t < 150 ? 340 : null,
             );
           }
           for (var t = 0; t < 60; t++) {
@@ -193,7 +196,7 @@ void main() {
       expect(hrRows[0]['end_ts'], base + 300);
       expect(hrRows[1]['start_ts'], gapStart);
 
-      // skin_temp_raw only covers the first 150 seconds — absent input
+      // The temperature only covers the first 150 seconds — absent input
       // produces no claim for the rest.
       final tempRows = await db.query(
         'device_coverage',

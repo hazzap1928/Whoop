@@ -29,7 +29,12 @@ import '../compute/inputs/canonical.dart'
     show deviceFlagOn, withoutWearableEstimates;
 import '../compute/inputs/garmin_inputs.dart' show kHrCadenceSec;
 import '../compute/manual_session.dart';
-import '../compute/onehz_pipeline.dart' show kUnknownAbsenceNote, needInputNote;
+import '../compute/onehz_pipeline.dart'
+    show
+        kGen4SkinTempDevMinNights,
+        kSkinTempDevSettledNights,
+        kUnknownAbsenceNote,
+        needInputNote;
 import '../compute/profile.dart';
 import '../compute/quiet_level.dart';
 import '../compute/vendor_sleep.dart'
@@ -159,7 +164,12 @@ class LocalRepositoryImpl extends LocalRepository {
     if (row == null) return null;
     bundleDecodes++;
     final b = _decode(row['payload_json']);
-    return b == null ? null : withoutWearableEstimates(b);
+    // Every screen's bundle comes through here, so this is where a night
+    // stored before the skin-temperature cutover loses its old numbers.
+    return b == null
+        ? null
+        : withoutWearableEstimates(
+            withoutLegacySkinTemp(b, row['algo_version'] as num?));
   }
 
   /// The most-recent COMPLETE derived day to show on Today. With the calendar-day
@@ -1034,11 +1044,36 @@ class LocalRepositoryImpl extends LocalRepository {
     };
   }
 
-  /// Relative skin-temp deviation block. Present once a value exists; otherwise
-  /// a `need_baseline:have=H,need=3` note so the card shows "Need N more nights"
-  /// instead of a bare "—" (skin-temp z needs ≥3 nights of ADC baseline).
+  /// The night's skin-temperature block.
+  ///
+  /// WHOOP 4 (`skin_temp_night_c` present): `temp_c` is the night in °C, `prior_n`
+  /// the prior good nights it can be compared with, `dev_c` the difference
+  /// from her usual once there are [kGen4SkinTempDevMinNights] of them, and
+  /// `dev_early` while there are fewer than [kSkinTempDevSettledNights].
+  /// `value` stays the z-score (it may be null on the first nights).
+  ///
+  /// Other devices: the relative deviation block as before. With no reading
+  /// at all the note says the night was not measured; `need_baseline` is only
+  /// for a night that HAS a reading and too few nights to compare it with.
   Future<Map<String, dynamic>> _skinTempBlock(Map<String, dynamic> b) async {
     final z = _scalar(b, 'skin_temp_z');
+    final tempC = _scalar(b, 'skin_temp_night_c');
+    if (tempC != null) {
+      final env = _sub(b, 'wellness.skin_temp');
+      final priorN = _scalar(b, 'skin_temp_prior_n')?.toInt() ?? 0;
+      final devC = _scalar(b, 'skin_temp_dev_c');
+      return {
+        'value': z,
+        'confidence': 0.5,
+        'tier': (env?['tier'] as String?) ?? ana.Tier.relative,
+        'inputs_used': env?['inputs_used'] ?? const ['skin_temp_cand'],
+        'temp_c': tempC,
+        'prior_n': priorN,
+        'dev_c': ?devC,
+        if (devC != null && priorN < kSkinTempDevSettledNights)
+          'dev_early': true,
+      };
+    }
     if (z != null) {
       // The ENVELOPE, not a bare `{'value': z}`. `Metric.isEmpty` is
       // `value == null || confidence <= 0`, so a block with no confidence read
@@ -1051,7 +1086,7 @@ class LocalRepositoryImpl extends LocalRepository {
         'value': z,
         'confidence': (env?['confidence'] as num?) ?? 0.5,
         'tier': (env?['tier'] as String?) ?? ana.Tier.relative,
-        'inputs_used': env?['inputs_used'] ?? const ['skin_temp_raw'],
+        'inputs_used': env?['inputs_used'] ?? const ['skin_temp_cand'],
         'note': ?env?['note'],
         // A ring's deviation rests on a settle band not yet measured on one:
         // the row says so rather than read as a settled figure.
@@ -1060,7 +1095,17 @@ class LocalRepositoryImpl extends LocalRepository {
         'dev_c': ?_scalar(b, 'skin_temp_dev_c'),
       };
     }
-    final have = (await LocalDb.metricSeries('skin_temp_adc')).length;
+    // No nightly reading at all (an old WHOOP 4 night, a night the band was
+    // off): not measured. Never "need more nights", which wearing the band
+    // cannot fix for a night that is already over.
+    if (_scalar(b, 'skin_temp_adc') == null) {
+      return {
+        'value': null,
+        'note': needInputNote('skin_temp'),
+        'dev_c': ?_scalar(b, 'skin_temp_dev_c'),
+      };
+    }
+    final have = await skinTempBaselineNights();
     return {
       'value': null,
       'note': 'need_baseline:have=$have,need=3',
@@ -2246,8 +2291,8 @@ class LocalRepositoryImpl extends LocalRepository {
         return 'readiness';
       case 'resting_hr': // series key is `rhr`
         return 'rhr';
-      case 'skin_temp': // series key is the relative z-score
-        return 'skin_temp_z';
+      case 'skin_temp': // the night in °C (WHOOP 4, from v145)
+        return 'skin_temp_night_c';
       case 'wear': // worn-minutes trend
         return 'worn_min';
       case 'efficiency': // sleep-efficiency % trend

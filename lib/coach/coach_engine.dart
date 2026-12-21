@@ -1369,7 +1369,8 @@ class CoachEngine {
         // is always NULL. Advertising a column that can never hold a
         // value makes the model query it, get nothing, and reason about the
         // hole. A column that can never have data is a lie to the model.
-        'active_calories,total_calories,skin_temp_z,lf_hf,hrv_cv,dip_pct,'
+        'active_calories,total_calories,skin_temp_z,skin_temp_c,'
+        'skin_temp_dev_c,lf_hf,hrv_cv,dip_pct,'
         'worn_min,hrr_bpm,brv_cv,irregular_flag); '
         'v_series(date,series,t,v) — series ∈ hr_curve,strain_curve,hrv_timeline,'
         'hrv_day,resp_day,skin_temp_day,zone_timeline,activity_curve; ALWAYS filter '

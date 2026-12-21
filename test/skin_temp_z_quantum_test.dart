@@ -25,7 +25,8 @@ void main() {
         sleepRrTsMs: const [],
         sleepRrMs: const [],
         // 60+ valid samples ⇒ today's raw skin-temp ADC mean is computable.
-        sleepSkinTemp: List<int>.filled(60, 30005),
+        // WHOOP 4 counts are tenths of a degree C (byte 72): 34.5 °C.
+        sleepSkinTemp: List<int>.filled(60, 345),
         sleepJson: const {},
         hypnoStages: const [],
         sleepOnsetSec: 0,
@@ -41,7 +42,7 @@ void main() {
     'a baseline oscillating between two adjacent ADC counts (SD < 1) '
     'abstains rather than reporting an inflated z',
     () {
-      final b = bundle([30000, 30001, 30000]); // SD ≈ 0.577
+      final b = bundle([340, 341, 340]); // SD ≈ 0.577
       expect((b['scalars'] as Map)['skin_temp_z'], isNull);
     },
   );
@@ -49,7 +50,7 @@ void main() {
   test(
     'a baseline with a real ADC spread (SD ≥ 1) still computes z',
     () {
-      final b = bundle([29990, 30000, 30010]); // SD = 10
+      final b = bundle([330, 340, 350]); // SD = 10
       expect((b['scalars'] as Map)['skin_temp_z'], isNotNull);
     },
   );
@@ -57,7 +58,7 @@ void main() {
   test(
     'boundary: SD exactly at the 1-ADC-count quantum still computes',
     () {
-      final b = bundle([29999, 30000, 30001]); // SD = 1.0 exactly
+      final b = bundle([339, 340, 341]); // SD = 1.0 exactly
       expect((b['scalars'] as Map)['skin_temp_z'], isNotNull);
     },
   );

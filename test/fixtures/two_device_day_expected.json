@@ -253,7 +253,7 @@
         "n_valid": 0,
         "nights_since_update": 0,
         "status": "calibrating",
-        "value": 30005.0,
+        "value": 345.0,
         "z": null,
         "delta": null,
         "ratio": null,
@@ -1442,10 +1442,10 @@
         "confidence": 0,
         "tier": "RELATIVE",
         "inputs_used": [
-          "skin_temp_raw",
+          "skin_temp_cand",
           "skin_temp_c"
         ],
-        "note": "relative deviation (z) vs your baseline; raw sensor units, never an absolute °C"
+        "note": "deviation (z) from your own nights; wrist skin temperature, not a core or fever reading"
       }
     },
     "stress": {
@@ -3892,7 +3892,9 @@
       "ln_rmssd": 2.9907163251902045,
       "resp_rate": 12.265550239234448,
       "skin_temp_z": null,
-      "skin_temp_adc": 30005.0,
+      "skin_temp_adc": 345.0,
+      "skin_temp_night_c": 34.5,
+      "skin_temp_prior_n": 0,
       "skin_temp_coverage_frac": 1.0,
       "skin_temp_settled_frac": 1.0,
       "sdnn": 14.142135555515845,

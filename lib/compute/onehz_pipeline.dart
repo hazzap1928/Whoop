@@ -48,6 +48,7 @@ import 'step_cadence.dart' show cadenceSpmForMinutes;
 // and a second copy here would be the exact drift SLP-09's timezone guard is
 // about.
 import 'substrate.dart' show tzOffsetSecondsAt;
+import '../data/v24_skin_temp.dart';
 
 const MetricCfg _skinTempAdcCfg = MetricCfg(
   minVal: 1.0,
@@ -99,10 +100,23 @@ const int rhrFallbackMinNights = 3;
 /// Prior nights a WHOOP 5 skin-temperature deviation needs.
 const int kSkinTempDevMinNights = 14;
 
-/// WHOOP 4's `skin_temp_raw` moves with the band's ambient channel: across the
-/// contributed nights their minute-to-minute changes correlated at about 0.95.
-/// A night whose changes track ambient this closely says more about the room
-/// than the wrist, so it does not feed the illness watch.
+/// Prior good nights before a WHOOP 4 night is compared with the usual one
+/// (shown as an early estimate until [kSkinTempDevSettledNights]).
+const int kGen4SkinTempDevMinNights = 3;
+
+/// Prior nights from which a WHOOP 4 comparison is no longer "early".
+const int kSkinTempDevSettledNights = 14;
+
+/// The family name WHOOP 4's skin temperature is handed to analytics under:
+/// its u16@72 field has its own settle band there (20 counts, 2.0 °C). The
+/// old 'gen4' band was measured on u16@68 and is not borrowed.
+const String kGen4SkinTempFamily = 'gen4_u16_72';
+
+/// A WHOOP 4 night whose skin temperature (`skin_temp_cand`, u16@72) moves
+/// with the band's ambient channel minute by minute says more about the room
+/// than the wrist, so it does not feed the illness watch. The 0.8 below was
+/// set when the app read u16@68, whose changes tracked ambient at about 0.95
+/// on the contributed nights; it is kept unchanged for u16@72.
 /// ponytail: one population threshold; personalise once a labelled night set
 /// (thermometer or cycle log) says where real wrist warming sits.
 const double kSkinTempAmbientMaxR = 0.8;
@@ -1093,9 +1107,11 @@ Map<String, dynamic> _deriveDayBundle(Map<String, dynamic> inputJson,
   // Ts is not read by `nightlySkinTemp` (it is a median + a mean over the
   // night's samples), and `tempValid` has no parallel timestamp series, so 0
   // is passed rather than a fabricated clock.
+  final isGen4 = d.deviceFamily == 'gen4';
   final settledTemp = nightlySkinTemp(
     [for (final v in tempValid) AdcSample(0, v)],
-    deviceFamily: d.deviceFamily,
+    // WHOOP 4's array is the u16@72 field, so it gets that field's band.
+    deviceFamily: isGen4 ? kGen4SkinTempFamily : d.deviceFamily,
     minSettledFraction: 0.0,
     minSamples: minTempSamples,
   );
@@ -1111,7 +1127,17 @@ Map<String, dynamic> _deriveDayBundle(Map<String, dynamic> inputJson,
   // cold against a ~6.5-count between-night SD, which readiness reads as a
   // cool night and the baseline banks as an outlier. A family with no band
   // (gen5) has no settled mean and keeps the raw one.
-  final double? skinTempNightly = settledTemp.value?.mean ?? skinTempAdc;
+  final double? skinTempMeasured = settledTemp.value?.mean ?? skinTempAdc;
+  // WHOOP 4 reads in tenths of a degree, so the night has a °C value. One
+  // outside 25-42 °C is not a wrist asleep (the band on a table or a
+  // charger): the night is treated as NOT MEASURED, for the screens, the
+  // baseline and readiness alike.
+  final double? gen4NightC = isGen4 && skinTempMeasured != null
+      ? skinTempMeasured / kGen4SkinTempCountsPerC
+      : null;
+  final gen4Implausible = gen4NightC != null &&
+      (gen4NightC < kSkinTempNightMinC || gen4NightC > kSkinTempNightMaxC);
+  final double? skinTempNightly = gen4Implausible ? null : skinTempMeasured;
   // The nightly mean every LATER night is measured against. A night the strap
   // spent partly warming up (or half off the wrist) reads hundreds of counts
   // low; readiness already refuses it as tonight's input, but banking it as
@@ -1150,7 +1176,24 @@ Map<String, dynamic> _deriveDayBundle(Map<String, dynamic> inputJson,
       skinTempAdc != null &&
       d.skinTempAdcHistory.length >= kSkinTempDevMinNights) {
     final usual = median(d.skinTempAdcHistory);
-    if (usual != null) skinTempDevC = (skinTempAdc - usual) / 100;
+    if (usual != null) {
+      skinTempDevC = (skinTempAdc - usual) / kCentiCSkinTempCountsPerC;
+    }
+  }
+  // WHOOP 4: the same comparison on its tenths-of-a-degree field, from
+  // [kGen4SkinTempDevMinNights] prior good nights (the screens mark it as an
+  // early estimate below [kSkinTempDevSettledNights]). The night's value is
+  // the banked one: the settled mean of a night that passed the settle check
+  // and the plausible range. The history is already the trailing window of up
+  // to 28 admitted nights, none of them from before the u16@72 cutover.
+  final double? skinTempNightC =
+      isGen4 && skinTempBanked != null && !gen4Implausible ? gen4NightC : null;
+  if (skinTempNightC != null &&
+      d.skinTempAdcHistory.length >= kGen4SkinTempDevMinNights) {
+    final usual = median(d.skinTempAdcHistory);
+    if (usual != null) {
+      skinTempDevC = (skinTempBanked! - usual) / kGen4SkinTempCountsPerC;
+    }
   }
 
   // ── READINESS (the canonical composite, baseline-dependent) ───────────────
@@ -1733,14 +1776,14 @@ Map<String, dynamic> _deriveDayBundle(Map<String, dynamic> inputJson,
       'confidence': skinTempZ == null ? 0 : (tempProvisional ? 0.25 : 0.5),
       if (skinTempZ != null && tempProvisional) 'provisional': true,
       'tier': Tier.relative,
-      // Both columns: gen4 stores a raw ADC count, gen5 centi-°C. Either way
-      // this is only ever a deviation from the user's OWN baseline. The two
+      // Both columns: WHOOP 4's u16@72 (tenths of a degree), gen5 centi-°C.
+      // This value is the deviation (z) from the user's OWN nights. The two
       // never mix within one day's array — see derive_prepare.dart's
       // _skinTempFor / _skinTempUnit for the read-side gate.
-      'inputs_used': const ['skin_temp_raw', 'skin_temp_c'],
+      'inputs_used': const ['skin_temp_cand', 'skin_temp_c'],
       'note':
-          'relative deviation (z) vs your baseline; raw sensor units, '
-          'never an absolute °C',
+          'deviation (z) from your own nights; wrist skin temperature, '
+          'not a core or fever reading',
     },
   };
 
@@ -2111,6 +2154,13 @@ Map<String, dynamic> _deriveDayBundle(Map<String, dynamic> inputJson,
       // WHOOP 5 only: °C above (+) or below (-) the user's usual night.
       // Key only when present: no new key on every other night.
       if (skinTempDevC != null) 'skin_temp_dev_c': _round(skinTempDevC, 2),
+      // WHOOP 4 only: the night itself in °C (mean of its settled part), and
+      // how many prior good nights the comparison above had to go on. Keys
+      // only when present.
+      if (skinTempNightC != null) ...{
+        'skin_temp_night_c': _round(skinTempNightC, 2),
+        'skin_temp_prior_n': d.skinTempAdcHistory.length,
+      },
       // WH-11a — the fraction of the sleep window the temp channel actually
       // covered. Emitted, NOT gated on: no floor is defensible until we have
       // looked at what this reads on real nights.

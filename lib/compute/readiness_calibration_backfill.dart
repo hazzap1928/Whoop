@@ -29,7 +29,12 @@ import 'dart:isolate';
 import 'package:openstrap_analytics/onehz.dart' as ana;
 
 import '../data/db.dart';
-import 'derivation_engine.dart' show kAlgoVersion, rawRetentionDays;
+import 'derivation_engine.dart'
+    show
+        kAlgoVersion,
+        kLegacyGen4TempSeries,
+        rawRetentionDays,
+        stripLegacyGen4Temp;
 
 /// `compute_freshness` key marking the backfill as applied. Re-keyed at v125
 /// so devices that finished the v112 pass also repair days the strain rescale
@@ -255,6 +260,10 @@ Future<({int seeded, int rescored, int forced})> backfillReadinessCalibration({
     // the next pass redoes both (same inputs, same values). The other order
     // left a v112 bundle beside the old trend value, never revisited.
     await LocalDb.putMetricSeriesValue(day, 'readiness', score);
+    // Re-stamped at the current version below: a WHOOP 4 night from before
+    // the u16@72 cutover leaves its u16@68 temperature behind.
+    final legacyTemp =
+        stripLegacyGen4Temp(payload, row['algo_version'] as num?);
     // `series: {}` + no `source`: the stored payload is rewritten as-is apart
     // from readiness, and the day's metric_series_version / metric_method rows
     // (its family stamp) are left untouched.
@@ -267,6 +276,7 @@ Future<({int seeded, int rescored, int forced})> backfillReadinessCalibration({
       rhr: (row['rhr'] as num?)?.toDouble(),
       rmssd: (row['rmssd'] as num?)?.toDouble(),
       readiness: score,
+      dropSeries: legacyTemp ? kLegacyGen4TempSeries : const {},
     );
     rescored++;
     if (raw) forced++;

@@ -6867,10 +6867,6 @@
   "@healthBlurbTrimp": {
     "description": "Explore catalogue one-line description for TRIMP"
   },
-  "healthBlurbSkinTemp": "ความต่างจากคืนล่าสุด ๆ ของคุณ",
-  "@healthBlurbSkinTemp": {
-    "description": "Explore catalogue one-line description for skin temperature"
-  },
   "healthBlurbWear": "นาทีที่มีข้อมูลจากสายรัด",
   "@healthBlurbWear": {
     "description": "Explore catalogue one-line description for wear time"
@@ -8843,10 +8839,6 @@
   "sleepDetailTemp": "อุณหภูมิ",
   "@sleepDetailTemp": {
     "description": "Short label for skin temperature in the scrub readout card."
-  },
-  "sleepDetailTempRelative": "อุณหภูมิ (สัมพัทธ์)",
-  "@sleepDetailTempRelative": {
-    "description": "Short label for the scrub readout card's skin-temperature value, which is a relative sensor deviation from that day's median, not degrees. Keep the 'relative' meaning."
   },
   "sleepDetailNotMeasuredCap": "ยังไม่ได้วัด",
   "@sleepDetailNotMeasuredCap": {
@@ -13587,10 +13579,6 @@
       }
     }
   },
-  "supplementADeviationNotATemperaturefc109f": "เป็นค่าความเบี่ยงเบน ไม่ใช่อุณหภูมิ คืนที่นำเข้าใช้หน่วยต่างกัน จึงไม่แสดงรวมในกราฟเดียวกัน",
-  "@supplementADeviationNotATemperaturefc109f": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
   "supplementADoseIsDue1543e3": "ถึงเวลาใช้ยาแล้ว",
   "@supplementADoseIsDue1543e3": {
     "description": "Presentation-only text for existing interface, exports or notifications."
@@ -14055,10 +14043,6 @@
   "@supplementRecordPresenceNotHeartRate83be2e": {
     "description": "Presentation-only text for existing interface, exports or notifications."
   },
-  "supplementRelativeOnlyUncalibratedADC306a93": "ค่าเชิงสัมพัทธ์เท่านั้น — ADC ที่ยังไม่ปรับเทียบ",
-  "@supplementRelativeOnlyUncalibratedADC306a93": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
   "supplementRemMin0d0cd5": "นาที REM",
   "@supplementRemMin0d0cd5": {
     "description": "Presentation-only text for existing interface, exports or notifications."
@@ -14081,10 +14065,6 @@
   },
   "supplementSetStepGoalb12cf1": "ตั้งเป้าหมายก้าว",
   "@supplementSetStepGoalb12cf1": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
-  "supplementShownTonightOnVitalsa1d4ef": "แสดงคืนนี้ในสัญญาณชีพ",
-  "@supplementShownTonightOnVitalsa1d4ef": {
     "description": "Presentation-only text for existing interface, exports or notifications."
   },
   "supplementSkinTemperatureElevated8165c1": "อุณหภูมิผิวสูงขึ้น",
@@ -14197,11 +14177,6 @@
   },
   "supplementTheLowestSustainedSleepingHeart72e5dd": "อัตราการเต้นหัวใจขณะนอนต่ำสุดต่อเนื่องของคืน จากหน้าต่างเลื่อนของข้อมูลระหว่างคืน ไม่ใช่ค่าชั่วขณะหรือต่ำสุดตอนกลางวัน",
   "@supplementTheLowestSustainedSleepingHeart72e5dd": {
-    "description": "Presentation-only text for existing interface, exports or notifications."
-  },
-  "supplementTheNightSMeanRaw25e383": "ค่าเฉลี่ยเซ็นเซอร์ดิบของคืน แสดงเป็นความต่างจากคืนล่าสุด ๆ ของคุณ ไม่มีขั้นตอนใดแปลงเป็นองศา",
-  "supplementSkinTempMethodTrend": "ค่าเฉลี่ยดิบของเซ็นเซอร์ตลอดคืน แสดงเป็นระยะห่างจากคืนล่าสุดของคุณเอง แนวโน้มในกราฟคือระยะห่าง ADC ที่ยังไม่สอบเทียบนั้น โดยไม่แปลงเป็นองศา (WHOOP 5 วัดเป็นองศาจริง ค่าเบี่ยงเบนรายคืนของมันจะแสดงในหน้าสัญญาณชีพตามหน่วยอุณหภูมิของคุณแทน)",
-  "@supplementTheNightSMeanRaw25e383": {
     "description": "Presentation-only text for existing interface, exports or notifications."
   },
   "supplementTheRatioOfLowTo817781": "อัตราส่วนกำลังความถี่ต่ำต่อสูงของความแปรปรวนช่วงเวลาจังหวะหัวใจ จาก Lomb–Scargle periodogram ข้อมูลมีระยะห่างไม่เท่ากัน การใช้ FFT จึงไม่ถูกต้อง",
@@ -17950,5 +17925,9 @@
   "settingsLoggingRemindersRowTitle": "การเตือนให้บันทึก",
   "settingsLoggingRemindersRowSub": "ยา เช็กอินประจำวัน และน้ำ",
   "settingsDataToolsRowTitle": "พื้นที่จัดเก็บและคำนวณใหม่",
-  "settingsDataToolsRowSub": "นำเข้าจากโทรศัพท์ ค่าดิบ บีบอัด และวิเคราะห์ใหม่"
+  "settingsDataToolsRowSub": "นำเข้าจากโทรศัพท์ ค่าดิบ บีบอัด และวิเคราะห์ใหม่",
+  "healthBlurbSkinTemp": "วัดที่ข้อมือขณะคุณหลับ",
+  "skinTempExplainer": "วัดที่ข้อมือขณะคุณหลับ ผิวที่ข้อมือมักเย็นกว่าอุณหภูมิแกนกลางของร่างกาย จึงไม่ใช่ค่าวัดไข้ การเปลี่ยนแปลงจากค่าปกติของคุณสำคัญกว่าตัวเลขที่แน่นอน",
+  "skinTempMethod": "ค่าอุณหภูมิผิวจากสายรัดเอง เฉลี่ยในช่วงที่ค่านิ่งแล้วของคืนนั้น คืนหนึ่งจะนับก็ต่อเมื่อสวมสายรัดไว้และค่าอยู่ระหว่าง 25 ถึง 42 °C ค่าปกติของคุณคือค่ากลางของคืนก่อนหน้าไม่เกิน 28 คืน",
+  "skinTempCitation": "อุณหภูมิผิวที่ข้อมือเทียบกับคืนของคุณเอง"
 }

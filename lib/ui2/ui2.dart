@@ -12,6 +12,7 @@ export 'grammar.dart';
 export 'day_stress_book.dart';
 export 'day_stress_model.dart';
 export 'live_hr.dart';
+export 'skin_temp_text.dart';
 export 'ecg_widgets.dart';
 export 'nudges.dart';
 export 'paint_activity.dart';

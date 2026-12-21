@@ -23,6 +23,7 @@ import '../../models/metric.dart';
 import '../../state/app_state.dart';
 import '../../state/clock_format.dart' show formatClockOf;
 import '../activity/catalogue.dart' show Activity, activityByName;
+import '../../state/units_controller.dart';
 import '../skeleton/guide_plot.dart' show GuideDecoration;
 import '../ui2.dart';
 import 'home_screen.dart'
@@ -139,9 +140,14 @@ class VitalReading {
   /// person can read.
   final String? usualText;
 
+  /// The reading in plain words, shown AFTER the usual line beside a real
+  /// number and unit (skin temperature in °C: "Slightly above usual").
+  /// Replaces the generic above/below word.
+  final String? verdict;
+
   const VitalReading(this.key, this.label, this.icon, this.raw, this.unit,
       this.band, this.fmt,
-      {this.words, this.usualText});
+      {this.words, this.usualText, this.verdict});
 
   bool get measured => raw != null;
 
@@ -215,7 +221,7 @@ class TodayVitals {
       Metric rhr,
       Map<String, dynamic>? sleep,
       Map<String, dynamic>? heart,
-      [AppLocalizations? l]) async {
+      [AppLocalizations? l, UnitsController? units]) async {
     final own = heldOverNightOf(today) == null;
     final day = (today['status'] as Map?)?['today_day']?.toString();
 
@@ -257,21 +263,41 @@ class TodayVitals {
         '${x >= 0 ? '+' : '−'}${displayFixed(x.abs(), 2)}';
 
     // Skin temperature in words, judged only against the same usual range the
-    // dot uses: inside it is "Normal"; outside it, "Slightly above/below
-    // usual" within half a range-width of the edge, else "Above/Below usual".
-    String skinWords(double x, UsualRange? b) {
-      if (b == null) return TodayCopy.stillLearning;
-      final side = b.side(x);
-      if (side == Side.inside) return TodayCopy.skinNormal;
-      final half = (b.hi - b.lo) / 2;
-      final past = side == Side.above ? x - b.hi : b.lo - x;
-      final dir = side == Side.above ? 'above' : 'below';
-      return past <= half
-          ? 'Slightly $dir usual'
-          : '${dir[0].toUpperCase()}${dir.substring(1)} usual';
-    }
+    // dot uses (see [skinTempWords]).
+    String skinWords(double x, UsualRange? b) =>
+        b == null ? TodayCopy.stillLearning : skinTempWords(x, b);
 
-    final skinSeries = await series('skin_temp');
+    // WHOOP 4 reads in °C: the night's temperature as a number, judged
+    // against the usual range of her own earlier nights, also in °C.
+    final skinNight = own ? SkinTempNight.of(today['skin_temp']) : null;
+    VitalReading? skinCelsius;
+    if (skinNight != null) {
+      final nights = await series('skin_temp_night_c');
+      // The stored series ends with this night once it is banked; if it is
+      // not there yet, it is added so the range is still "the nights before".
+      if (nights.isEmpty || (nights.last - skinNight.tempC).abs() > 0.006) {
+        nights.add(skinNight.tempC);
+      }
+      final band =
+          skinNight.nightsNeeded > 0 ? null : skinTempUsualRange(nights);
+      skinCelsius = VitalReading(
+          'skin_temp',
+          l?.healthRowSkinTemp ?? 'Skin temperature',
+          LucideIcons.thermometer,
+          skinNight.tempC,
+          skinTempUnit(units),
+          band,
+          (x) => skinTempNumber(x, units),
+          usualText: band == null && skinNight.nightsNeeded > 0
+              ? skinTempNightsNeededText(skinNight.nightsNeeded)
+              : null,
+          verdict: band == null
+              ? null
+              : '${skinTempWords(skinNight.tempC, band)}'
+                  '${skinNight.early ? ' · $kSkinTempEarly' : ''}');
+    }
+    final skinSeries =
+        skinCelsius != null ? const <double>[] : await series('skin_temp_z');
     final spo2Series = await series('spo2');
     final stressSeries = await series('stress');
 
@@ -305,15 +331,16 @@ class TodayVitals {
           '%',
           usualRangeFor('spo2', spo2Series, null),
           whole),
-      // A deviation from her own nights in SDs, not degrees: the band reports
-      // an uncalibrated sensor reading (see MetricDetail('skin_temp')).
+      // Another device's deviation from her own nights is in SDs, not
+      // degrees, and is shown in words.
+      skinCelsius ??
       VitalReading(
           'skin_temp',
           l?.healthRowSkinTemp ?? 'Skin temperature',
           LucideIcons.thermometer,
           own ? v(today['skin_temp']) : null,
           'SD',
-          usualRangeFor('skin_temp', skinSeries, null),
+          usualRangeFor('skin_temp_z', skinSeries, null),
           signed,
           words: skinWords,
           usualText: TodayCopy.skinUsual),
@@ -841,9 +868,11 @@ class _VitalRow extends StatelessWidget {
             range == null ? TodayCopy.stillLearning : r.withUnit(range));
     // A numeric reading outside her usual says which way, in words, so the
     // dot's colour is never the only signal. Skin temperature already does.
-    final usual = side == null || side == Side.inside || r.words != null
-        ? usualBase
-        : '$usualBase · ${usualWord(AppLocalizations.of(c), side)}';
+    final usual = r.verdict != null
+        ? '$usualBase · ${r.verdict}'
+        : side == null || side == Side.inside || r.words != null
+            ? usualBase
+            : '$usualBase · ${usualWord(AppLocalizations.of(c), side)}';
     // Mint inside; amber only in the direction worth watching; grey otherwise.
     final dot = side == null
         ? const Color(0x00000000)
