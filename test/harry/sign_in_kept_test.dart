@@ -11,7 +11,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:openstrap_edge/backup/backup_remote.dart';
 import 'package:openstrap_edge/backup/supabase_gateway.dart';
+import 'package:openstrap_edge/harry/harry_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _Memory extends LocalStorage {
@@ -135,6 +137,63 @@ void main() {
       }
     }
   }
+
+  group('a phone already signed in for the backup, then Harry is used', () {
+    /// Whose token this is, read from the token itself.
+    String userOf(String jwt) {
+      final body = jwt.split('.')[1];
+      final map = jsonDecode(utf8.decode(
+          base64Url.decode(body.padRight((body.length + 3) ~/ 4 * 4, '='))));
+      return (map as Map)['sub'] as String;
+    }
+
+    /// A new launch of the app: a new client that knows only what the last
+    /// one saved on the phone.
+    SupabaseGateway relaunched() {
+      final again = GoTrueClient(
+          url: 'https://example.test/auth/v1',
+          httpClient: server.client,
+          autoRefreshToken: false);
+      addTearDown(again.dispose);
+      final ga = GoTrueGatewayAuth(
+          again, KeptSession(disk), const Duration(milliseconds: 400));
+      return SupabaseGateway(auth: () async => ga);
+    }
+
+    for (final expired in [false, true]) {
+      test(
+          'Harry asks first after a restart and gets the backup\'s account'
+          '${expired ? ', renewing a sign-in that had run out' : ''}',
+          () async {
+        // Before Harry existed: the backup signed this phone in and the
+        // sign-in was saved.
+        server.issueExpired = expired;
+        expect(await SupabaseBackupRemote(gateway: gateway).ensureSignedIn(),
+            'user-1');
+        server.issueExpired = false;
+        await pumpEventQueue();
+        expect(disk.saved, contains('user-1'));
+
+        // The app is updated and opened again. Harry is the first to ask.
+        final next = relaunched();
+        final token = await GatewayHarryLink(next).accessToken();
+        expect(userOf(token), 'user-1', reason: "Harry's token is hers");
+        expect(server.usersMade, ['user-1'], reason: 'no second account');
+        expect(server.refreshes, expired ? 1 : 0);
+
+        // The backup still finds the same account afterwards, and so does
+        // Harry when the server asks him to renew.
+        expect(await SupabaseBackupRemote(gateway: next).ensureSignedIn(),
+            'user-1');
+        expect(
+            userOf(await GatewayHarryLink(next).accessToken(refresh: true)),
+            'user-1');
+        expect(server.usersMade, ['user-1']);
+        await pumpEventQueue();
+        expect(disk.saved, contains('user-1'));
+      });
+    }
+  });
 
   group('kept: a refresh that fails for any other reason', () {
     final cases = <String, FutureOr<http.Response> Function()>{
