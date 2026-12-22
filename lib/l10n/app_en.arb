@@ -156,9 +156,9 @@
   "@stateOff": {
     "description": "On/off toggle state: off."
   },
-  "pillLocalNoCloud": "Local · no cloud",
+  "pillLocalNoCloud": "On your phone",
   "@pillLocalNoCloud": {
-    "description": "Pill badge: everything computed on-device."
+    "description": "Pill badge: everything is computed on-device. Shown while the private backup is off; with it on the app shows PrivacyCopy.pillBackupOn instead."
   },
   "pairingSkipForNow": "Skip for now",
   "@pairingSkipForNow": {
@@ -510,7 +510,7 @@
   "@bandNotifPermissionTitle": {
     "description": "Status card: needs permission."
   },
-  "bandNotifPermissionBody": "The permission says which app posted, and that is all this uses it for. The names stay on this phone and nothing leaves it.",
+  "bandNotifPermissionBody": "The permission says which app posted, and that is all this uses it for. The names stay on this phone and are never sent anywhere.",
   "@bandNotifPermissionBody": {
     "description": "Status card body: needs permission."
   },
@@ -1766,7 +1766,7 @@
   "@welcomePassphrase": {
     "description": "Dialog title / field label."
   },
-  "welcomePassphraseCreateNote": "The file can’t be opened without it. There is no account or server holding a copy, so a forgotten passphrase means the backup is lost.",
+  "welcomePassphraseCreateNote": "The file can’t be opened without it. Nobody else has the passphrase, so if you forget it the file can’t be opened again.",
   "@welcomePassphraseCreateNote": {
     "description": "Dialog body: creating."
   },
@@ -3763,7 +3763,7 @@
   "@logFoodConsentTitle": {
     "description": "Heading of the barcode-lookup consent sheet"
   },
-  "logFoodConsentBody1": "A scan sends the barcode to openfoodfacts.org, a free, open food database. They see the barcode and your IP address. Nothing about you, your meals or your health leaves this phone, and a barcode you have scanned before is answered from your own copy without asking them again.",
+  "logFoodConsentBody1": "A scan sends the barcode to openfoodfacts.org, a free, open food database. They see the barcode and your IP address. Nothing about you, your meals or your health is sent to them, and a barcode you have scanned before is answered from your own copy without asking them again.",
   "@logFoodConsentBody1": {
     "description": "First paragraph of the barcode-lookup consent sheet, explaining what data leaves the phone"
   },
@@ -11969,7 +11969,7 @@
   "@settingsStepsRowTitle": {
     "description": "Settings row title for the phone's own step counter"
   },
-  "settingsStepsRowSub": "This phone’s own step counter, for the hours the band doesn’t cover. Nothing leaves the device",
+  "settingsStepsRowSub": "This phone’s own step counter, for the hours the band doesn’t cover",
   "@settingsStepsRowSub": {
     "description": "Settings row subtitle explaining the phone step counter"
   },
@@ -16769,9 +16769,9 @@
     }
   },
   "settingsStepCalibration": "Step calibration",
-  "settingsStepCalibrationSub": "Learns how your strap over- or under-counts your own walking, and corrects it on the phone. Nothing is written to the strap and nothing leaves the device",
+  "settingsStepCalibrationSub": "Learns how your strap over- or under-counts your own walking, and corrects it on the phone. Nothing is written to the strap",
   "stepCalTitle": "Step calibration",
-  "stepCalIntro": "Your strap counts steps off its own motion sensor, and how far off it is depends on you. These routines measure that. Nothing leaves your phone.",
+  "stepCalIntro": "Your strap counts steps off its own motion sensor, and how far off it is depends on you. These routines measure that, here on your phone.",
   "stepCalSlowTitle": "Slow walk",
   "stepCalSlowSub": "walk slowly, phone in your pocket",
   "stepCalSlowGuide": "Walk slowly and evenly, strap snug. Count 100 steps yourself.",

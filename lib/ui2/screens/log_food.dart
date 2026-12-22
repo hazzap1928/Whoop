@@ -825,7 +825,7 @@ Future<bool?> _askLookupConsent(BuildContext c) => showModalBottomSheet<bool>(
                       'A scan sends the barcode to openfoodfacts.org, a free, '
                           'open food database. They see the barcode and your IP '
                           'address. Nothing about you, your meals or your health '
-                          'leaves this phone, and a barcode you have scanned before '
+                          'is sent to them, and a barcode you have scanned before '
                           'is answered from your own copy without asking them again.',
                   style: F.body.copyWith(color: p.ink2, height: 1.5),
                 ),

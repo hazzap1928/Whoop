@@ -1,6 +1,6 @@
 # Privacy Policy — Edge / OpenStrap
 
-_Last updated: October 11, 2026_
+_Last updated: December 22, 2026_
 
 Edge ("the App") is an independent, open-source project. It is not affiliated
 with, sponsored by, or endorsed by WHOOP, Inc.
@@ -16,7 +16,10 @@ Your health information is processed and stored entirely on your device. We do
 not upload it, we do not operate a backend that receives it, and we never see
 it — *unless you explicitly switch on health data contribution, or separately
 enable AI Coach or Health app integration, described below, which send specific
-data to services you configure, or attach your database to an issue report.*
+data to services you configure, or attach your database to an issue report.
+In an EmmaFit build there is one more: the private backup, described below,
+which copies your band data to Harry's private database once you have said
+yes to it.*
 
 Health data contribution is **off by default**, and it is off unless you turn
 it on yourself in Settings › Privacy › "Contribute my health data". When it is
@@ -48,10 +51,11 @@ says "Backup isn't set up in this build".
 - **What is sent:** heart rate as one averaged reading per minute (never
   the second-by-second data); each day's stored result as the app holds it
   (sleep score, sleep duration, need and stages, recovery, strain, stress,
-  resting heart rate, HRV, breathing rate, skin temperature, calories, the
-  charts for that day, and why anything was "not measured"); each sleep and
-  nap, including a correction such as "Not sleep"; each workout's type,
-  times, duration, strain, heart rate, zones and calories; and one line per
+  resting heart rate, HRV, breathing rate, skin temperature, calories, steps,
+  the charts for that day, and why anything was "not measured"); each sleep
+  and nap, including a correction such as "Not sleep"; each workout's type,
+  times, duration, strain, heart rate, zones, calories, steps, cadence,
+  heart-rate recovery, effort rating and VO2max estimate; and one line per
   backup run with the app version, iOS version, band battery, last sync
   time, how much was sent and any error text from the sync.
 - **What is never sent:** your name or profile details, GPS routes or any
@@ -282,6 +286,9 @@ We do not sell your data. We do not send your health data to WHOOP, Inc. or
 any advertising network. We do not require a WHOOP account or credentials to
 use the App. We do not operate a backend that stores your health data, except an issue
 report you choose to send with your database attached (see Issue reports).
+In an EmmaFit build, the private backup you said yes to is stored in Harry's
+private database (see Private backup); it goes to nobody else, and not to
+OpenStrap or WHOOP.
 
 **Your controls**
 Every one of these is a row in Settings › Privacy, and each takes effect the
@@ -296,7 +303,8 @@ moment you tap it:
   further lookup immediately, and the food log keeps working by hand.
 
 You can also disable AI Coach or Health app integration at any time in Settings
-if you'd previously turned them on.
+if you'd previously turned them on. In an EmmaFit build, the private backup
+has its own switch: Me → Band & data → Private backup.
 
 **Getting your data out, and deleting it**
 Settings › Your data exports everything the App holds: your derived days,
@@ -308,7 +316,8 @@ Settings › "Reset all data" deletes everything on the device: every table in
 the database, every preference, any AI key you stored, the home-screen widget's
 copy of your numbers, and every scheduled reminder. The dialog lists what it
 covers. It is not reversible and the band cannot re-send history it has already
-handed over, so export first if you want a copy.
+handed over, so export first if you want a copy. It does not delete a copy
+already in the private backup.
 
 Uninstalling the App deletes all of your locally stored data immediately.
 That's the whole picture *unless* you had separately enabled one of the
@@ -322,6 +331,8 @@ sent:
 - Metrics already written to Apple Health or Google Health Connect are
   retained and governed by that platform's own data controls, not by us —
   manage or delete them from that app directly.
+- In an EmmaFit build, the copy already in the private backup stays in
+  Harry's private database until you ask him to delete it.
 
 **Children**
 This App is not directed to children under 13 (or the relevant age of digital

@@ -1,3 +1,4 @@
+import '../../backup/privacy_copy.dart';
 import '../../l10n/display_text.dart';
 // The one door into pairing.
 //
@@ -560,6 +561,9 @@ class DevicePickerView extends StatelessWidget {
   /// every row and the scan button wait for it.
   final bool locked;
 
+  /// Whether the private backup is on. Null reads the real setting.
+  final bool? privateBackup;
+
   const DevicePickerView({
     super.key,
     required this.query,
@@ -581,6 +585,7 @@ class DevicePickerView extends StatelessWidget {
     this.kindSelection,
     this.notice,
     this.locked = false,
+    this.privateBackup,
   });
 
   static DeviceKind? _kindOf(String entryId) =>
@@ -745,11 +750,19 @@ class DevicePickerView extends StatelessWidget {
                     Icon(LucideIcons.shieldCheck, size: 18, color: p.on(C.blue)),
                     const SizedBox(width: S.x3),
                     Expanded(
-                      child: Text(
-                        l?.devicePickerPrivacyNote ??
-                            'Everything stays on this phone. Nothing is sent '
-                                'anywhere unless you choose to export it.',
-                        style: F.cap.copyWith(color: p.ink3, height: 1.4),
+                      // True only while the private backup is off; with it
+                      // on, say where the copy goes.
+                      child: PrivateBackupAware(
+                        pinned: privateBackup,
+                        builder: (_, on) => Text(
+                          on
+                              ? PrivacyCopy.noteBackupOn
+                              : (l?.devicePickerPrivacyNote ??
+                                  'Everything stays on this phone. Nothing is '
+                                      'sent anywhere unless you choose to '
+                                      'export it.'),
+                          style: F.cap.copyWith(color: p.ink3, height: 1.4),
+                        ),
                       ),
                     ),
                   ]),

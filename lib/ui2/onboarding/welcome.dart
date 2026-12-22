@@ -20,6 +20,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../../backup/privacy_copy.dart';
 import '../../import/backup_crypto.dart';
 import '../../import/import_container.dart';
 import '../../import/journal_csv_import.dart';
@@ -222,9 +223,11 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
             // Both halves, in the same breath. The second half is not a
             // warning bolted onto a feature — it IS the feature: nothing can
             // open this file without the passphrase, including us, because
-            // there is no account and no server holding a key.
+            // nobody else holds it. (The private backup is a separate thing
+            // and never holds this file or its passphrase, so the line says
+            // who has the passphrase rather than "no server".)
             ? (l?.welcomePassphraseCreateNote ??
-                'The file can’t be opened without it. There is no account or server holding a copy, so a forgotten passphrase means the backup is lost.')
+                'The file can’t be opened without it. Nobody else has the passphrase, so if you forget it the file can’t be opened again.')
             : (l?.welcomePassphraseOpenNote ??
                 'The one you chose when this backup was written.')),
         const SizedBox(height: S.x4),
@@ -728,6 +731,9 @@ class WelcomeView extends StatelessWidget {
   /// read before the gate moves on to pairing.
   final VoidCallback? onContinue;
 
+  /// Whether the private backup is on. Null reads the real setting.
+  final bool? privateBackup;
+
   const WelcomeView({
     super.key,
     required this.onNew,
@@ -735,6 +741,7 @@ class WelcomeView extends StatelessWidget {
     this.busy = false,
     this.outcome,
     this.onContinue,
+    this.privateBackup,
   });
 
   @override
@@ -759,8 +766,16 @@ class WelcomeView extends StatelessWidget {
               style: F.body.copyWith(color: p.ink2),
             ),
             const SizedBox(height: S.x6),
-            Pill(l?.pillLocalNoCloud ?? 'Local · no cloud', C.green,
-                icon: LucideIcons.shieldCheck),
+            // "Private backup" only when she has really turned it on.
+            PrivateBackupAware(
+              pinned: privateBackup,
+              builder: (_, on) => Pill(
+                  on
+                      ? PrivacyCopy.pillBackupOn
+                      : (l?.pillLocalNoCloud ?? 'On your phone'),
+                  C.green,
+                  icon: LucideIcons.shieldCheck),
+            ),
             const SizedBox(height: S.x8),
             // With a report to read, the only way on is Continue below it, so
             // nobody leaves before seeing what was rejected.

@@ -58,7 +58,7 @@ void main() {
       // to be the TRUE one. The relay keeps the package names locally, so
       // "nothing is stored" was a promise the code did not keep.
       expect(find.textContaining('stay on this phone'), findsOneWidget);
-      expect(find.textContaining('nothing leaves it'), findsOneWidget);
+      expect(find.textContaining('are never sent anywhere'), findsOneWidget);
       await t.tap(find.text('Grant notification access'));
       expect(asked, isTrue);
     });

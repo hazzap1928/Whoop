@@ -1126,7 +1126,7 @@ class MoreSettingsView extends StatelessWidget {
                       l?.settingsStepsRowTitle ?? 'Steps',
                       sub: l?.settingsStepsRowSub ??
                           'This phone’s own step counter, for the hours the '
-                              'band doesn’t cover. Nothing leaves the device',
+                              'band doesn’t cover',
                       value: phoneSteps ? on : off,
                       onTap: onTogglePhoneSteps),
 
@@ -1141,7 +1141,7 @@ class MoreSettingsView extends StatelessWidget {
                       l?.settingsStepCalibration ?? 'Step calibration',
                       sub: l?.settingsStepCalibrationSub ??
                           'Teaches the strap your own walking, so its step count '
-                              'fits you. Nothing leaves the device',
+                              'fits you',
                       onTap: () => goto(c, const StepCalibrationScreen())),
                 ]),
                 settingsGroup(c, l?.settingsGroupPrivacy ?? 'Privacy', [

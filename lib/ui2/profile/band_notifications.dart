@@ -177,7 +177,7 @@ class BandNotificationsView extends StatelessWidget {
                       l?.bandNotifPermissionBody ??
                           'The permission says which app posted, and that is all '
                               'this uses it for. The names stay on this phone and '
-                              'nothing leaves it.',
+                              'are never sent anywhere.',
                       fix: l?.bandNotifGrantAccess ?? 'Grant notification access',
                       icon: LucideIcons.shieldCheck,
                       onFix: onGrant,
