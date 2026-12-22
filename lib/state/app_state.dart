@@ -31,6 +31,8 @@ import '../ai/nightly_sweep.dart';
 import '../ai/reminder_plan.dart';
 import '../coach/coach_config.dart';
 import '../coach/coach_engine.dart';
+import '../harry/harry_store.dart';
+import '../backup/supabase_gateway.dart';
 import '../models/app_status.dart';
 import '../ble/accessory_setup.dart';
 import '../ble/adapters/_registry.dart' show kBleHrs, kPolarPmd, kWhoopGen4;
@@ -1895,6 +1897,24 @@ class AppState extends ChangeNotifier {
         if (left > 0) _log('[reset] $left coach chat files not deleted');
       } catch (e) {
         _log('[reset] coach chat delete failed: $e');
+      }
+      // Harry's chats and today's greeting are files too. His switch and his
+      // first-open note are preferences, and go back to their defaults with
+      // the rest of them in step 3.
+      try {
+        final left = await HarryStore.deleteEverything();
+        if (left > 0) _log('[reset] $left Harry files not deleted');
+      } catch (e) {
+        _log('[reset] Harry chat delete failed: $e');
+      }
+      // The Supabase sign-in held in memory (shared by the private backup and
+      // Harry). The saved copy is a preference; dropped here first, so the
+      // client cannot write it back after step 3 and nothing carries on under
+      // the old account.
+      try {
+        await SupabaseGateway.instance.forget();
+      } catch (e) {
+        _log('[reset] sign-in not dropped: $e');
       }
       // The ring's, Mi Band's and Helio Strap's pairing keys. iOS keeps keychain
       // items across an uninstall, and a ring still holding the old key needs

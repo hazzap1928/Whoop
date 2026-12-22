@@ -160,7 +160,13 @@ class CoachDb {
 
   /// Validate + normalize an LLM-supplied SELECT. Throws [SqlGuardError] on any
   /// rejection. Returns the (possibly LIMIT-appended) query to execute.
-  static String guardAndPrepare(String raw, {int rowCap = 200}) {
+  ///
+  /// [views] narrows the allow-list for a second caller (Harry); [alsoBanned]
+  /// adds words that caller refuses anywhere. The defaults are the coach's.
+  static String guardAndPrepare(String raw,
+      {int rowCap = 200,
+      Set<String> views = allowedViews,
+      Set<String> alsoBanned = const {}}) {
     var s = raw.trim();
     if (s.isEmpty) throw SqlGuardError('Empty query.');
     if (s.codeUnits.contains(0)) throw SqlGuardError('Illegal character.');
@@ -198,7 +204,7 @@ class CoachDb {
     // (f) Banned keywords + reserved relation names, anywhere.
     for (final t in toks) {
       if (!t.ident) continue;
-      if (_banned.contains(t.text)) {
+      if (_banned.contains(t.text) || alsoBanned.contains(t.text)) {
         throw SqlGuardError('Disallowed keyword: ${t.text}');
       }
       if (t.text.startsWith('sqlite_') || t.text.startsWith('pragma_')) {
@@ -206,7 +212,7 @@ class CoachDb {
       }
       if (reservedTableNames.contains(t.text)) {
         throw SqlGuardError('Table not allowed: ${t.text}. '
-            'Allowed views: ${allowedViews.join(', ')}.');
+            'Allowed views: ${views.join(', ')}.');
       }
     }
 
@@ -216,7 +222,7 @@ class CoachDb {
     //     impossible because (f) rejects every reserved name outright.
     final cte = _cteNames(toks);
     for (final c in cte) {
-      if (allowedViews.contains(c)) {
+      if (views.contains(c)) {
         throw SqlGuardError('A CTE may not shadow the view "$c".');
       }
     }
@@ -226,7 +232,7 @@ class CoachDb {
     //     subqueries in FROM, table-valued functions and schema-qualified
     //     names are all handled here (the old single-regex version only ever
     //     saw the identifier directly after FROM/JOIN).
-    final refs = _tableRefs(toks, allowed: {...allowedViews, ...cte});
+    final refs = _tableRefs(toks, allowed: {...views, ...cte}, views: views);
     if (refs.isEmpty) throw SqlGuardError('No table reference found.');
 
     // (h2) RECURSIVE is optional in SQLite: a CTE that reads itself in its own
@@ -234,7 +240,7 @@ class CoachDb {
     //      table is invisible to layer 2. Without this, dropping the keyword
     //      from a rejected query gets an unbounded generator past both layers,
     //      and the read-only handle can't be closed until the statement ends.
-    final selfRef = _selfReferencingCte(toks, cte);
+    final selfRef = _selfReferencingCte(toks, cte, views);
     if (selfRef != null) {
       throw SqlGuardError(
           'Recursive CTEs are not allowed: "$selfRef" reads from itself.');
@@ -358,7 +364,8 @@ class CoachDb {
   /// The first CTE whose own `AS (...)` body has its name in a table position,
   /// or null. Table positions come from [_tableRefs] run over the body alone,
   /// so a column that merely shares the CTE's name doesn't count.
-  static String? _selfReferencingCte(List<_Tok> toks, Set<String> cte) {
+  static String? _selfReferencingCte(
+      List<_Tok> toks, Set<String> cte, Set<String> views) {
     for (var i = 1; i < toks.length; i++) {
       final prev = toks[i - 1];
       final t = toks[i];
@@ -380,7 +387,8 @@ class CoachDb {
       if (k >= toks.length || toks[k].ident || toks[k].text != '(') continue;
       final end = _skipParens(toks, k);
       final body = toks.sublist(k + 1, end > k + 1 ? end - 1 : k + 1);
-      final refs = _tableRefs(body, allowed: {...allowedViews, ...cte});
+      final refs =
+          _tableRefs(body, allowed: {...views, ...cte}, views: views);
       if (refs.contains(t.text)) return t.text;
     }
     return null;
@@ -403,7 +411,8 @@ class CoachDb {
   /// Every table position in the statement, validated against [allowed].
   /// Walks the FULL table-reference list after each FROM/JOIN — including the
   /// comma-separated members of an implicit cross-join.
-  static List<String> _tableRefs(List<_Tok> toks, {required Set<String> allowed}) {
+  static List<String> _tableRefs(List<_Tok> toks,
+      {required Set<String> allowed, Set<String> views = allowedViews}) {
     final refs = <String>[];
     // Commas that start another table after a join's ON/USING constraint
     // (`a JOIN b ON 1, x`) — validated like a FROM when the walk reaches them.
@@ -439,7 +448,7 @@ class CoachDb {
         if (!allowed.contains(name)) {
           throw SqlGuardError(
               'Table "$name" is not queryable. Allowed views: '
-              '${allowedViews.join(', ')}.');
+              '${views.join(', ')}.');
         }
         refs.add(name);
         // Optional alias: `AS x` or a bare `x`.
@@ -525,11 +534,15 @@ class CoachDb {
   /// Root pages of every btree the ALLOWED VIEWS themselves read. Computed
   /// once per read-only handle by EXPLAINing `SELECT * FROM <view>`; SQLite
   /// expands the view and reports exactly which base tables/indexes it opens.
-  static Future<Set<int>> _allowedRootPages(Database db) async {
-    final cached = _allowedRoots;
+  static Future<Set<int>> _allowedRootPages(Database db,
+      [SqlSurface? surface]) async {
+    // Only the coach's own list is cached. A surface rebuilds its TEMP views
+    // before every query, so its list is read fresh each time (and cannot go
+    // stale when a VACUUM renumbers the pages).
+    final cached = surface == null ? _allowedRoots : null;
     if (cached != null) return cached;
     final roots = <int>{};
-    for (final v in allowedViews) {
+    for (final v in surface?.views ?? allowedViews) {
       try {
         roots.addAll(await _btreeRoots(db, 'SELECT * FROM $v'));
       } catch (_) {/* a view that can't compile contributes nothing */}
@@ -551,7 +564,7 @@ class CoachDb {
     for (final e in tableOfRoot.entries) {
       if (allowedTables.contains(e.value)) roots.add(e.key);
     }
-    _allowedRoots = roots;
+    if (surface == null) _allowedRoots = roots;
     return roots;
   }
 
@@ -576,8 +589,9 @@ class CoachDb {
 
   /// Fail-closed structural gate: reject unless every btree the statement
   /// opens belongs to a base table one of the allowed views is built from.
-  static Future<void> _assertAllowedBtrees(Database db, String sql) async {
-    final allowed = await _allowedRootPages(db);
+  static Future<void> _assertAllowedBtrees(Database db, String sql,
+      [SqlSurface? surface]) async {
+    final allowed = await _allowedRootPages(db, surface);
     if (allowed.isEmpty) {
       throw SqlGuardError('Query surface unavailable.');
     }
@@ -590,7 +604,7 @@ class CoachDb {
     for (final r in used) {
       if (!allowed.contains(r)) {
         throw SqlGuardError('Query reaches storage outside the coach views. '
-            'Allowed views: ${allowedViews.join(', ')}.');
+            'Allowed views: ${(surface?.views ?? allowedViews).join(', ')}.');
       }
     }
   }
@@ -650,11 +664,21 @@ class CoachDb {
   /// the night is final, the pin when there is one). Today's row in v_daily /
   /// v_metric is otherwise whatever the last derive wrote, which mid-sync is a
   /// partial night — the 2 Home once froze on.
+  ///
+  /// [surface] runs the same guard over another caller's narrower views and
+  /// its own handle. Without one this is the coach, exactly as before.
   static Future<String> runCoachSql(String llmSql,
-      {int rowCap = 200, ({String day, num? readiness})? today}) async {
+      {int rowCap = 200,
+      ({String day, num? readiness})? today,
+      SqlSurface? surface}) async {
     String sql;
     try {
-      sql = guardAndPrepare(llmSql, rowCap: rowCap);
+      sql = surface == null
+          ? guardAndPrepare(llmSql, rowCap: rowCap)
+          : guardAndPrepare(llmSql,
+              rowCap: rowCap,
+              views: surface.views,
+              alsoBanned: surface.alsoBanned);
     } on SqlGuardError catch (e) {
       return jsonEncode({'error': e.reason});
     }
@@ -666,7 +690,7 @@ class CoachDb {
     _sqlTail = turn.future;
     await previous;
     try {
-      return await _runServed(sql, rowCap, today);
+      return await _runServed(sql, rowCap, today, surface);
     } finally {
       turn.complete();
     }
@@ -675,12 +699,16 @@ class CoachDb {
   static Future<void> _sqlTail = Future<void>.value();
 
   static Future<String> _runServed(String sql, int rowCap,
-      ({String day, num? readiness})? today) async {
+      ({String day, num? readiness})? today, SqlSurface? surface) async {
     try {
-      final db = await _readonly();
+      final db = surface == null ? await _readonly() : await surface.open();
       await LocalDb.refreshSessionScoreMask();
-      await _serveToday(db, today);
-      await _assertAllowedBtrees(db, sql);
+      if (surface == null) {
+        await _serveToday(db, today);
+      } else {
+        await surface.serve(db, today);
+      }
+      await _assertAllowedBtrees(db, sql, surface);
       // ponytail: sqflite exposes no sqlite3_progress_handler, so a slow
       // query (e.g. a giant cross-join of allowed views) can't be cancelled
       // in-flight — the abandoned native call keeps burning CPU on sqflite's
@@ -697,9 +725,13 @@ class CoachDb {
         // Drop the wedged handle without awaiting its close: sqflite queues
         // close() behind the still-running statement, so awaiting it would
         // put the wait right back. The next query opens a fresh handle.
-        final wedged = _ro;
-        _ro = null;
-        unawaited(wedged?.close().catchError((_) {}));
+        if (surface == null) {
+          final wedged = _ro;
+          _ro = null;
+          unawaited(wedged?.close().catchError((_) {}));
+        } else {
+          surface.abandon(db);
+        }
         return jsonEncode({'error': 'Query took too long and was abandoned. '
             'Add a tighter WHERE, aggregate instead of selecting all rows, '
             'or simplify the query.'});
@@ -737,6 +769,36 @@ class CoachDb {
       return jsonEncode({'error': 'Query failed: $e'});
     }
   }
+}
+
+/// A second, narrower place to run guarded SQL: its own view list, its own
+/// read-only handle, and its own TEMP views. Harry's is the only one. The
+/// coach's own surface is the statics above and does not go through this.
+class SqlSurface {
+  SqlSurface({
+    required this.views,
+    required this.open,
+    required this.serve,
+    required this.abandon,
+    this.alsoBanned = const {},
+  });
+
+  /// The only relations this caller may name.
+  final Set<String> views;
+
+  /// Words refused anywhere in a query, on top of the guard's own.
+  final Set<String> alsoBanned;
+
+  /// This caller's read-only handle, never the coach's.
+  final Future<Database> Function() open;
+
+  /// Builds this caller's TEMP views before each query. A throw refuses the
+  /// query, so a view that could not be built is never fallen through.
+  final Future<void> Function(
+      Database db, ({String day, num? readiness})? today) serve;
+
+  /// Drops a handle wedged behind a query that ran out of time.
+  final void Function(Database db) abandon;
 }
 
 class _Tok {

@@ -64,6 +64,8 @@ const _mustTravel = {
   'health_weight_maybe_landed:d1', 'health_weight_trimmed:d1',
   // Heart rate broadcast mirror; the strap's reading wins on connect.
   'band.hr_broadcast.AA:BB',
+  // Harry (the AI coach): her on/off choice follows her to a new phone.
+  'harry.enabled',
   'future.setting',
 };
 
@@ -91,6 +93,8 @@ const _mustStay = {
   // Tied to a sign-in, bridge or permission that is per install.
   'intervals_icu_auto_push', 'hue_room',
   'integration_weather_on', 'integration_calendar_on',
+  // The one-time "Harry is an AI" note is shown again on each phone.
+  'harry.note_seen',
 };
 
 // Interpolated keys, including ones hidden behind key-building helpers.

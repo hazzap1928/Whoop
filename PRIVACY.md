@@ -78,6 +78,39 @@ says "Backup isn't set up in this build".
 - It runs in the background after a band sync and when the app opens, and
   skips quietly when there is no internet.
 
+**Harry, the AI coach (EmmaFit builds only)**
+
+EmmaFit has an AI coach called Harry. He is an AI, not the real Harry who
+built this copy of the app. This version contains Harry's engine but no
+screen or button for him yet, so nothing described here is sent until a
+later version adds one.
+
+- **When anything is sent:** only when you open Harry or send him a
+  message. Never when the app starts, never in the background, and never
+  while Harry is switched off. He is on by default and has his own on/off
+  setting, separate from the private backup's: neither changes the other.
+- **What is sent:** your messages, and the band data needed to answer them
+  (sleep, heart rate, HRV, recovery, strain, breathing rate, skin
+  temperature, stress, steps, calories and workouts). It goes to the real
+  Harry's private server, which passes it to Anthropic, the company that
+  makes the AI, to write the reply.
+- **What the app never adds:** your name, location, food, medication,
+  journal, cycle tracking, ECG readings, calendar, weather, anything
+  imported from Apple Health, and the details of workouts you marked
+  private or have not finished. Day totals such as strain and calories
+  still include those workouts. Anything you type yourself is sent as you
+  typed it.
+- **Signing in:** Harry uses the same anonymous account as the private
+  backup, with no name or email. If the backup is off, that account is
+  made the first time you use Harry.
+- **Your chats stay on this phone.** They are not in the private backup,
+  not in an export, and are left out of iPhone and iCloud backups, so they
+  do not move to a new phone. The real Harry cannot read them: his server
+  keeps only counts (questions, amount of text, cost, errors, thumbs up or
+  down).
+  "Reset all data" deletes them.
+- Harry can be wrong and is not a doctor.
+
 **Anonymous diagnostics**
 Aside from the optional, user-initiated things described here, the App sends
 basic crash/error and performance monitoring off your device, via Firebase

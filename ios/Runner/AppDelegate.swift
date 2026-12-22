@@ -163,6 +163,24 @@ enum StorageBridge {
         } catch {
           result(nil)
         }
+      case "excludeFromBackup":
+        // Harry's chats stay on this phone: mark their folder so iPhone and
+        // iCloud backups leave it out. Answers true only once the mark holds.
+        guard let path = (call.arguments as? [String: Any])?["path"] as? String
+        else {
+          result(false)
+          return
+        }
+        var url = URL(fileURLWithPath: path, isDirectory: true)
+        do {
+          var values = URLResourceValues()
+          values.isExcludedFromBackup = true
+          try url.setResourceValues(values)
+          let now = try url.resourceValues(forKeys: [.isExcludedFromBackupKey])
+          result(now.isExcludedFromBackup == true)
+        } catch {
+          result(false)
+        }
       default:
         result(FlutterMethodNotImplemented)
       }

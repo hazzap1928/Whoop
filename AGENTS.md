@@ -20,7 +20,13 @@ telemetry/Crashlytics, BYOK LLM calls (or the user's ChatGPT sign-in,
 whose OAuth calls go to auth.openai.com), barcode lookups (openfoodfacts.org,
 `data/off_lookup.dart`), and the opt-in weather lookup (a location rounded to
 0.1° on the phone, sent to Open-Meteo whenever the coach calls `get_weather`, and when an outdoor workout summary opens), intervals.icu (daily wellness push, manual workout upload), the Philips Hue
-discovery lookup, and the OpenRouter sign-in.
+discovery lookup, and the OpenRouter sign-in. In an EmmaFit build (one given
+`supabase.local.json`) there are two more, both to the fork owner's Supabase
+project through the one shared client in `backup/supabase_gateway.dart`: the
+opt-in private backup (`backup/`), and Harry, the AI coach (`harry/`): her
+messages plus allow-listed band data to the `harry` edge function, which
+calls Anthropic, sent only when a screen asks (she opens Harry or sends a
+message), never at launch, and never while `harry.enabled` is off.
 Every network call must have its own paragraph in `PRIVACY.md`; a new one
 lands in the same change as its disclosure.
 
@@ -60,6 +66,11 @@ Line counts drift constantly; don't trust a number here, `wc -l` the file.
 - `notify/` — `notification_center.dart` is the **single emitter**;
   `fired_keys.dart` is the persistent fire-once guard.
 - `coach/` — read-only SQL over allow-listed `v_*` views behind a deny-list guard.
+- `harry/` — EmmaFit's AI coach engine (no UI yet): its own client and
+  Anthropic-format history, three read-only tools, and `harry_db.dart`, a
+  narrower surface over the coach's SQL guard (five views, each shadowed by a
+  TEMP view that lists its columns, keys and curves by name). Separate from
+  `coach/`: it must never make `CoachConfig.configured` true.
 - `ui2/` — 66 files (`lib/ui` was deleted in the UI rebuild): `ui2/theme.dart`
   and `ui2/grammar.dart` (design system), `ui2/charts.dart`, `ui2/screens/`
   (shared metric/trend IA), plus `ui2/onboarding/`, `ui2/activity/`,

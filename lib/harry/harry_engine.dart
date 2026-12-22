@@ -1,0 +1,356 @@
+// harry_engine.dart — one conversation with Harry.
+//
+// Owns the message history in Anthropic's format and the loop that lets the
+// AI look things up: the server answers, and when it asks for a tool the
+// phone runs it (read-only, harry_tools.dart) and sends the results back, up
+// to [kHarryMaxRounds] times per question.
+//
+// RULES THIS FILE KEEPS
+//   * What the server returns is stored exactly and sent back unchanged and
+//     in order, including block types this app does not know. Blocks inside a
+//     turn are never edited or dropped.
+//   * Tools run only when the server stopped FOR tools (`tool_use`). Never
+//     from an answer that was cut off (`max_tokens`) or declined (`refusal`).
+//   * Every tool call of one reply is answered in ONE user message.
+//   * A failed request undoes the whole exchange and hands her question back.
+//   * A history that is too long loses whole oldest exchanges, never half a
+//     tool call.
+//   * Nothing is sent unless a screen calls [greeting], [send] or [thumb].
+//     Creating an engine contacts nothing. The switch itself is enforced in
+//     the client, so it holds even if this file is wrong.
+//
+// Nothing is logged here. Chats are saved on the phone only (harry_store).
+
+import 'dart:convert';
+
+import '../data/day_label.dart';
+import '../sync/reset_gate.dart';
+import 'harry_client.dart';
+import 'harry_copy.dart';
+import 'harry_prefs.dart';
+import 'harry_store.dart';
+import 'harry_tools.dart';
+
+/// Requests to the server per question, at most.
+const int kHarryMaxRounds = 10;
+
+/// What [HarryEngine.send] and [HarryEngine.greeting] report back.
+class HarryResult {
+  const HarryResult.ok({this.text}) : failure = null, restoreText = null;
+  const HarryResult.failed(HarryFailure this.failure, {this.restoreText})
+      : text = null;
+
+  /// The greeting's text. For a chat turn the answer is in the transcript.
+  final String? text;
+  final HarryFailure? failure;
+
+  /// Her question, to put back in the box after a failure.
+  final String? restoreText;
+
+  bool get ok => failure == null;
+
+  /// The line to show for a failure.
+  String? get message => failure == null ? null : harryFailureText(failure!);
+}
+
+class HarryEngine {
+  HarryEngine({
+    required this.client,
+    required this.tools,
+    this.maxRounds = kHarryMaxRounds,
+  });
+
+  final HarryClient client;
+  final HarryTools tools;
+  final int maxRounds;
+
+  HarryChat _chat = HarryChat.fresh();
+  int _resetGen = ResetGate.generation;
+  bool _busy = false;
+
+  /// True while a question is being answered. One at a time.
+  bool get busy => _busy;
+
+  /// What the chat screen shows, oldest first.
+  List<HarryItem> get transcript => _chat.transcript;
+
+  /// The messages that would be sent next, for tests.
+  List<Map<String, dynamic>> get history => _chat.history;
+
+  String get chatId => _chat.id;
+
+  /// Questions left today, as the server last reported it.
+  int? questionsLeft;
+
+  /// A chat from before "Reset all data" must not carry on after it.
+  void _afterReset() {
+    if (ResetGate.active || ResetGate.generation == _resetGen) return;
+    _resetGen = ResetGate.generation;
+    _chat = HarryChat.fresh();
+    questionsLeft = null;
+  }
+
+  // ── greeting ───────────────────────────────────────────────────────────────
+
+  Future<HarryResult>? _greeting;
+
+  /// Today's greeting: the saved one if today already has it, otherwise one
+  /// request. One per local day. The server's text has no name in it; the
+  /// screen puts "Hey Emma, " in front.
+  Future<HarryResult> greeting() =>
+      _greeting ??= _loadGreeting().whenComplete(() => _greeting = null);
+
+  Future<HarryResult> _loadGreeting() async {
+    if (!HarryPrefs.enabled) {
+      return const HarryResult.failed(HarryFailure.switchedOff);
+    }
+    _afterReset();
+    final gen = _resetGen;
+    final day = todayLabel();
+    final saved = await HarryStore.loadGreeting();
+    if (saved != null && saved.day == day) return HarryResult.ok(text: saved.text);
+    try {
+      final String snapshot;
+      try {
+        snapshot = await tools.snapshot();
+      } catch (_) {
+        return const HarryResult.failed(HarryFailure.noAnswer);
+      }
+      final reply = await client.greeting(snapshot);
+      questionsLeft = reply.questionsLeft ?? questionsLeft;
+      if (reply.stopReason == 'refusal') {
+        return const HarryResult.failed(HarryFailure.noAnswer);
+      }
+      final text = _textOf(reply.content);
+      if (text.isEmpty) return const HarryResult.failed(HarryFailure.noAnswer);
+      await HarryStore.saveGreeting(
+          HarryGreeting(day: day, text: text, snapshot: snapshot), gen);
+      return HarryResult.ok(text: text);
+    } on HarryException catch (e) {
+      return HarryResult.failed(e.failure);
+    }
+  }
+
+  /// Thumbs up or down on the greeting.
+  Future<HarryResult> thumb(bool up) async {
+    try {
+      await client.thumb(up);
+      return const HarryResult.ok();
+    } on HarryException catch (e) {
+      return HarryResult.failed(e.failure);
+    }
+  }
+
+  // ── chats ──────────────────────────────────────────────────────────────────
+
+  void newChat() => _chat = HarryChat.fresh();
+
+  Future<List<HarryChatMeta>> pastChats() => HarryStore.listChats();
+
+  /// Opens a saved chat. False if it is gone or unreadable.
+  Future<bool> openChat(String id) async {
+    final chat = await HarryStore.loadChat(id);
+    if (chat == null) return false;
+    _chat = chat;
+    return true;
+  }
+
+  /// "Delete chats": every saved chat on this phone, and the open one.
+  Future<void> deleteAllChats() async {
+    await HarryStore.deleteChats();
+    newChat();
+  }
+
+  // ── a question ─────────────────────────────────────────────────────────────
+
+  /// Sends [typed] and works through the answer. The result of a turn is in
+  /// [transcript]; a failure leaves the chat as it was and returns her text.
+  Future<HarryResult> send(String typed) async {
+    final text = typed.trim();
+    if (text.isEmpty) return const HarryResult.ok();
+    if (!HarryPrefs.enabled) {
+      return HarryResult.failed(HarryFailure.switchedOff, restoreText: text);
+    }
+    if (_busy) {
+      return HarryResult.failed(HarryFailure.noAnswer, restoreText: text);
+    }
+    _afterReset();
+    _busy = true;
+    // The chat this turn began in. "New chat" while it runs starts another;
+    // this answer still lands, and is saved, in its own.
+    final chat = _chat;
+    final gen = _resetGen;
+    final before = List<Map<String, dynamic>>.of(chat.history);
+    final shown = chat.transcript.length;
+    try {
+      if (chat.history.isEmpty) await _startWithGreeting(chat);
+      chat.history.add({
+        'role': 'user',
+        'content': [
+          ..._closeUnfinished(chat.history),
+          {'type': 'text', 'text': '${harryNowLine()}\n$text'},
+        ],
+      });
+      chat.transcript.add(HarryItem.user(text));
+
+      final said = <String>[];
+      final drawn = <HarryItem>[];
+      var cutOff = false;
+      for (var round = 1;; round++) {
+        _fit(chat.history);
+        final reply = await client.chat(chat.history);
+        questionsLeft = reply.questionsLeft ?? questionsLeft;
+        if (reply.stopReason == 'refusal') {
+          // That exchange is not sent again. She still sees what she asked.
+          chat.history = before;
+          chat.transcript.add(HarryItem.note(kHarryRefused));
+          await _save(chat, text, gen);
+          return const HarryResult.ok();
+        }
+        if (reply.content.isEmpty) {
+          throw const HarryException(HarryFailure.noAnswer);
+        }
+        // Exactly as returned: the same list, unknown blocks and all.
+        chat.history.add({'role': 'assistant', 'content': reply.content});
+        final t = _textOf(reply.content);
+        if (t.isNotEmpty) said.add(t);
+
+        final calls = reply.stopReason == 'tool_use'
+            ? _toolCalls(reply.content)
+            : const <Map>[];
+        if (calls.isEmpty) {
+          cutOff = reply.stopReason == 'max_tokens';
+          break;
+        }
+        if (round >= maxRounds) {
+          // Still looking things up at the limit. The calls are left unrun
+          // and closed off in her next message, like any cut-off answer.
+          cutOff = true;
+          break;
+        }
+        final results = <Map<String, dynamic>>[];
+        for (final call in calls) {
+          final r = await tools.run('${call['name']}', call['input']);
+          if (r.chart != null) drawn.add(HarryItem.chart(r.chart!));
+          results.add({
+            'type': 'tool_result',
+            'tool_use_id': call['id'],
+            'content': r.content,
+            'is_error': r.isError,
+          });
+        }
+        chat.history.add({'role': 'user', 'content': results});
+      }
+
+      if (said.isNotEmpty) chat.transcript.add(HarryItem.harry(said.join('\n\n')));
+      chat.transcript.addAll(drawn);
+      if (cutOff) chat.transcript.add(HarryItem.note(kHarryCutOff));
+      await _save(chat, text, gen);
+      return const HarryResult.ok();
+    } on HarryException catch (e) {
+      chat.history = before;
+      chat.transcript.removeRange(shown, chat.transcript.length);
+      return HarryResult.failed(e.failure, restoreText: text);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// A chat may open with today's greeting, so "badly" makes sense as a reply
+  /// to "how did you sleep?": the snapshot as the user message, then the
+  /// greeting as an assistant message holding only its text.
+  Future<void> _startWithGreeting(HarryChat chat) async {
+    final g = await HarryStore.loadGreeting();
+    if (g == null || g.day != todayLabel()) return;
+    chat.history
+      ..add({
+        'role': 'user',
+        'content': [
+          {'type': 'text', 'text': g.snapshot},
+        ],
+      })
+      ..add({
+        'role': 'assistant',
+        'content': [
+          {'type': 'text', 'text': g.text},
+        ],
+      });
+  }
+
+  Future<void> _save(HarryChat chat, String question, int gen) async {
+    if (chat.title.isEmpty) {
+      chat.title = question.length > 60 ? '${question.substring(0, 60)}…' : question;
+    }
+    chat.updatedAt = DateTime.now().millisecondsSinceEpoch;
+    try {
+      await HarryStore.saveChat(chat, gen);
+    } catch (_) {/* a full disk must not lose the answer on screen */}
+  }
+
+  // ── history rules ──────────────────────────────────────────────────────────
+
+  static String _textOf(List<dynamic> content) => [
+        for (final b in content)
+          if (b is Map && b['type'] == 'text' && b['text'] is String)
+            (b['text'] as String).trim(),
+      ].where((t) => t.isNotEmpty).join('\n\n');
+
+  /// The tool calls in one reply. A call with no usable id cannot be
+  /// answered, and the server would reject the next request, so the whole
+  /// reply is treated as a failure.
+  static List<Map> _toolCalls(List<dynamic> content) {
+    final calls = <Map>[];
+    for (final b in content) {
+      if (b is! Map || b['type'] != 'tool_use') continue;
+      if (b['id'] is! String || b['name'] is! String) {
+        throw const HarryException(HarryFailure.noAnswer);
+      }
+      calls.add(b);
+    }
+    return calls;
+  }
+
+  /// If the last answer ended with tool calls that were never run (it was cut
+  /// off), each one gets an error result here, ahead of her next message.
+  /// Without them the server would reject the history.
+  static List<Map<String, dynamic>> _closeUnfinished(
+      List<Map<String, dynamic>> history) {
+    if (history.isEmpty || history.last['role'] != 'assistant') return const [];
+    final content = history.last['content'];
+    return [
+      if (content is List)
+        for (final b in content)
+          if (b is Map && b['type'] == 'tool_use' && b['id'] is String)
+            {
+              'type': 'tool_result',
+              'tool_use_id': b['id'],
+              'content': 'Not run: the answer was cut off.',
+              'is_error': true,
+            },
+    ];
+  }
+
+  /// A user message that begins an exchange: one with no tool results in it.
+  /// (Tool results belong to the answer before them, so a message that
+  /// carries any can never be the first one kept.)
+  static bool _startsExchange(Map<String, dynamic> m) {
+    final c = m['content'];
+    return m['role'] == 'user' &&
+        c is List &&
+        !c.any((b) => b is Map && b['type'] == 'tool_result');
+  }
+
+  static int _bytes(List<Map<String, dynamic>> history) =>
+      utf8.encode(jsonEncode({'kind': 'chat', 'messages': history})).length;
+
+  /// Keeps [history] inside the server's limits by dropping whole oldest
+  /// exchanges. If the newest exchange alone is too big, that is `too_long`.
+  static void _fit(List<Map<String, dynamic>> history) {
+    while (history.length > kHarryMaxMessages ||
+        _bytes(history) > kHarryMaxBodyBytes) {
+      final next = history.indexWhere(_startsExchange, 1);
+      if (next < 0) throw const HarryException(HarryFailure.tooLong);
+      history.removeRange(0, next);
+    }
+  }
+}

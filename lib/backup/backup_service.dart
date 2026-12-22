@@ -236,7 +236,7 @@ class BackupService with WidgetsBindingObserver {
   BackupEngine _engineFor() => _engine ??= BackupEngine(
         reader: BackupReader(
             db: () => LocalDb.instance, algoVersion: kAlgoVersion),
-        remote: SupabaseBackupRemote(config),
+        remote: SupabaseBackupRemote(),
         store: _storeFor(),
         enabled: () => enabled,
         online: _online,

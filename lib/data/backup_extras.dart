@@ -45,6 +45,8 @@ const Map<String, String> kPrefsNotBackedUp = {
       'question; travels with backup.answered',
   'backup.asked_at_ms': 'when this install last asked the private backup '
       'question; travels with backup.answered',
+  'harry.note_seen': 'the "Harry is an AI" note is shown once on each '
+      'phone; a restore must not hide it on a new one',
   'ble.ask_add_pending': 'transient pairing prompt pending on this phone',
   'live.session_draft': 'unfinished workout entries, including private sessions, stay local',
   'live_session_checkpoint': 'write-ahead step recovery for this phone; replay could duplicate steps',
@@ -145,6 +147,7 @@ const Map<String, String> kPrefTypes = {
   'device_alerts.last_charge_event_ts': 'int',
   'device_alerts.last_charge_wall_sec': 'int',
   'gesture_double_tap': 'string',
+  'harry.enabled': 'bool',
   'health_auto_import_last_ms': 'int',
   'health_auto_import_workouts': 'bool',
   'health_import_profile_at': 'int',
@@ -244,7 +247,15 @@ String? expectedPrefType(String key) {
   return null;
 }
 
-bool _backedUp(String key) => !kPrefsNotBackedUp.containsKey(key);
+/// The Supabase client keeps the anonymous sign-in in preferences, under a
+/// key named after the project (`sb-<project>-auth-token`). It is a
+/// credential for this install: an export must not carry it, and a restore
+/// must not replace this phone's sign-in with one from a file.
+bool isSupabaseSessionPref(String key) =>
+    key.startsWith('sb-') && key.contains('-auth-token');
+
+bool _backedUp(String key) =>
+    !kPrefsNotBackedUp.containsKey(key) && !isSupabaseSessionPref(key);
 
 (String, String)? _encode(Object? value) => switch (value) {
   bool b => ('bool', '$b'),
