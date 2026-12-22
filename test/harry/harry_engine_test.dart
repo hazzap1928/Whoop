@@ -502,6 +502,28 @@ void main() {
     });
   });
 
+  test('out of greetings for today: the app greets her itself, and saves '
+      'nothing', () async {
+    final server = FakeServer([refuse(429, 'day_limit')]);
+    final engine = engineFor(server);
+    final g = await engine.greeting();
+    expect(g.ok, isTrue);
+    expect(g.local, isTrue);
+    expect(g.text, kHarryPlainGreeting);
+    expect(await HarryStore.loadGreeting(), isNull);
+    // Questions still work.
+    expect((await engine.send('hello')).ok, isTrue);
+  });
+
+  test('a question that hits the day limit still says so', () async {
+    final engine = engineFor(FakeServer([refuse(429, 'day_limit')]));
+    final turn = await engine.send('hello');
+    expect(turn.ok, isFalse);
+    expect(turn.failure, HarryFailure.dayLimit);
+    expect(harryFailureText(turn.failure!),
+        "That's all of today's questions. Harry's back tomorrow.");
+  });
+
   test('a greeting that cannot be saved is still shown', () async {
     // Something else sits where Harry's folder should be, so saving throws.
     final root = await harryFolder();

@@ -239,7 +239,14 @@ void main() {
                 client: FakeServer([refuse(status, reason), refuse(status, reason)]).client,
                 tools: FakeTools())
             .greeting();
-        expect(greeting.message, line);
+        if (reason == 'day_limit') {
+          // Out of greetings is not out of questions: no error line.
+          expect(greeting.ok, isTrue);
+          expect(greeting.text, kHarryPlainGreeting);
+          expect(greeting.message, isNull);
+        } else {
+          expect(greeting.message, line);
+        }
       });
     }
 

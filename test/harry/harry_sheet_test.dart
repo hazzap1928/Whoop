@@ -620,6 +620,34 @@ void main() {
     }
 
     testWidgets(
+        'out of greetings for today: her own greeting and the suggestions, '
+        'no error; a question at the limit keeps its line', (t) async {
+      final limit = harryFailureText(HarryFailure.dayLimit);
+      final rig = await _rig(t, greet: false, script: [
+        refuse(429, 'day_limit'), // the greeting
+        reply([text('fine')], 'end_turn'),
+        refuse(429, 'day_limit'), // a question
+      ]);
+      await _pump(t, _page(rig));
+      await _open(t);
+      expect(find.text('Hey Emma, $kHarryPlainGreeting'), findsOneWidget);
+      expect(find.text(limit), findsNothing);
+      for (final s in HarrySheetCopy.suggestions) {
+        expect(find.text(s), findsOneWidget);
+      }
+      // Written by the app, so there is nothing to give a thumb to.
+      expect(find.bySemanticsLabel(HarrySheetCopy.thumbUp), findsNothing);
+      // Questions still work.
+      await _ask(t);
+      expect(_says('fine'), findsOneWidget);
+      expect(find.text(limit), findsNothing);
+      // The question limit is still said in the same words.
+      await _ask(t, 'one more');
+      expect(find.text(limit), findsOneWidget);
+      expect(_box(t), 'one more', reason: 'back in the box');
+    });
+
+    testWidgets(
         'a failed suggestion asked again from its chip leaves the box empty',
         (t) async {
       final q = HarrySheetCopy.suggestions.first;

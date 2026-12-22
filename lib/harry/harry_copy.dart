@@ -62,6 +62,12 @@ const String kHarryNoData =
     "I don't have any recent band data to look at. Once your band has "
     'synced, ask me about your sleep, recovery or strain.';
 
+/// The greeting when the server has written all of today's greetings (it
+/// allows a few a day, counted apart from questions). Questions still work,
+/// so this is no error: the app says hello itself, with no numbers, above
+/// the usual suggestions. It follows "Hey Emma, ".
+const String kHarryPlainGreeting = 'what would you like to know?';
+
 /// The button on Today, and the sheet it opens.
 class HarrySheetCopy {
   /// What a screen reader says for the round button on Today.

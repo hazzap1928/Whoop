@@ -207,6 +207,11 @@ class HarryEngine {
       }
       return HarryResult.ok(text: text);
     } on HarryException catch (e) {
+      // Out of greetings for today is not out of questions: the app greets
+      // her itself. Nothing is saved, so tomorrow's is asked for as usual.
+      if (e.failure == HarryFailure.dayLimit) {
+        return const HarryResult.ok(text: kHarryPlainGreeting, local: true);
+      }
       return HarryResult.failed(e.failure);
     }
   }
