@@ -344,7 +344,7 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
     }
   }
 
-  /// Another day, from a swipe. The day on screen goes with the step, so it
+  /// Another day, from a swipe or the switcher. The day on screen goes with the step, so it
   /// never sits under the new date while the new one loads.
   void _goDay(String day) {
     setState(() {
@@ -375,6 +375,9 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
     final today = d.day == null;
 
     final body = <Widget>[
+      // The same switcher as Day strain; a swipe and it move the one day.
+      if (_swipes) ...dayNavRow(_day ?? todayLabel(), _days, _goDay),
+      if (_swipes) const DaySwipeHint(),
       if (_loading && _d == null) ...[
         const SizedBox(height: S.x8),
         const Center(child: CircularProgressIndicator()),
@@ -438,7 +441,6 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
             padding: const EdgeInsets.fromLTRB(_side, S.x3, _side, 0),
             child: _header(c, p, d),
           ),
-          if (_swipes) const DaySwipeHint(),
           Expanded(
             child: DaySwipe(
               day: _day ?? todayLabel(),
@@ -447,11 +449,15 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
               enabled: _swipes,
               onDay: _goDay,
               onPeek: (day) => setState(() => _peek = day),
-              placeholder: (c, day) => const Padding(
-                padding: EdgeInsets.only(top: S.x4 + S.x8),
-                child: Align(
-                    alignment: Alignment.topCenter,
-                    child: CircularProgressIndicator()),
+              placeholder: (c, day) => Padding(
+                padding: const EdgeInsets.fromLTRB(_side, S.x4, _side, 0),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ...dayNavRow(day, _days, (_) {}),
+                      const SizedBox(height: S.x8),
+                      const Center(child: CircularProgressIndicator()),
+                    ]),
               ),
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(_side, S.x4, _side, S.x8),
@@ -489,7 +495,9 @@ class _ReadinessDetailState extends State<ReadinessDetail> {
                 style: F.body.copyWith(
                     color: p.ink, fontWeight: FontWeight.w700)),
           ),
-          Text(prettyDay(day, l), style: F.hint.copyWith(color: p.ink2)),
+          // The switcher below names the day when it is showing.
+          if (!_swipes || _days.length < 2)
+            Text(prettyDay(day, l), style: F.hint.copyWith(color: p.ink2)),
         ]),
       ),
       const SizedBox(width: S.tap),

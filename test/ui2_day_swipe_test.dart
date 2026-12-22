@@ -19,7 +19,6 @@ import 'package:openstrap_edge/data/local_repository.dart';
 import 'package:openstrap_edge/state/app_state.dart';
 import 'package:openstrap_edge/state/prefs.dart';
 import 'package:openstrap_edge/ui2/activity/day_strain.dart';
-import 'package:openstrap_edge/ui2/screens/home_screen.dart' show prettyDay;
 import 'package:openstrap_edge/ui2/screens/metric_detail.dart'
     show DayNav, dayNavLabel, dayNavNeighbours;
 import 'package:openstrap_edge/ui2/screens/readiness_detail.dart';
@@ -241,20 +240,41 @@ void main() {
     }
   });
 
-  testWidgets('Recovery: a swipe right goes back a day and the date follows',
+  testWidgets('Recovery: a swipe right goes back a day and the switcher follows',
       (t) async {
     final repo = await _open(t, const ReadinessDetail());
-    expect(find.text(prettyDay(_ago(0))), findsOneWidget);
+    expect(find.byType(DayNav), findsOneWidget);
+    expect(_showing(_ago(0)), findsOneWidget);
 
     await _swipe(t, 260);
 
-    expect(find.text(prettyDay(_ago(1))), findsOneWidget);
+    expect(_showing(_ago(1)), findsOneWidget);
+    expect(find.byType(DayNav), findsOneWidget);
     expect(repo.asked.last, _ago(1));
 
     // Not past today.
     await _swipe(t, -260);
     await _swipe(t, -260);
-    expect(find.text(prettyDay(_ago(0))), findsOneWidget);
+    expect(_showing(_ago(0)), findsOneWidget);
+  });
+
+  testWidgets('Recovery: the switcher moves the day the next swipe starts from',
+      (t) async {
+    final repo = await _open(t, const ReadinessDetail());
+    await t.tap(find.bySemanticsLabel('Previous day'));
+    await _settle(t);
+    await t.tap(find.bySemanticsLabel('Previous day'));
+    await _settle(t);
+    expect(_showing(_ago(2)), findsOneWidget);
+    expect(repo.asked.last, _ago(2));
+
+    await _swipe(t, -260);
+    expect(_showing(_ago(1)), findsOneWidget);
+    expect(repo.asked.last, _ago(1));
+
+    await t.tap(find.bySemanticsLabel('Next day'));
+    await _settle(t);
+    expect(_showing(_ago(0)), findsOneWidget);
   });
 
   testWidgets('the hint shows the first time, and never again', (t) async {
