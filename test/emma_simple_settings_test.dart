@@ -43,7 +43,7 @@ void main() {
     expect(find.text('Advanced'), findsOneWidget);
     expect(find.text('Report an issue'), findsOneWidget);
     expect(find.text('Makes a file you can share'), findsOneWidget);
-    expect(find.text('Steps'), findsOneWidget);
+    expect(find.text('Count steps with my iPhone'), findsOneWidget);
     expect(find.text('Step calibration'), findsOneWidget);
     expect(find.text('Notices and licences'), findsOneWidget);
     expect(find.text('Open source'), findsOneWidget);

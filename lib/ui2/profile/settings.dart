@@ -251,6 +251,7 @@ class _MoreSettingsState extends State<MoreSettings>
       onRequestBackgroundExempt: app.requestIgnoreBatteryOptimizations,
       onOpenOemAutostart: app.openOemAutostartSettings,
       phoneSteps: app.phoneStepsEnabled,
+      phoneStepsDenied: app.phoneStepsDenied,
       sleepHmm: app.sleepHmmStagesEnabled,
       telemetry: app.telemetryConsent,
       barcodeLookup: _barcode,
@@ -686,6 +687,7 @@ class MoreSettingsView extends StatelessWidget {
   /// 12- or 24-hour clock, or whatever the OS says ("System", the default).
   final ClockFormat clockFormat;
   final bool phoneSteps, telemetry, barcodeLookup, cycleTracking;
+  final bool phoneStepsDenied;
 
   /// The route drawn on the workout screen. Off: a single start pin.
   final bool workoutMap;
@@ -801,6 +803,7 @@ class MoreSettingsView extends StatelessWidget {
     this.onRequestBackgroundExempt,
     this.onOpenOemAutostart,
     this.phoneSteps = false,
+    this.phoneStepsDenied = false,
     this.sleepHmm = false,
     this.healthSync = false,
     this.healthState = HealthLinkState.unknown,
@@ -1123,10 +1126,17 @@ class MoreSettingsView extends StatelessWidget {
                       value: healthSync ? on : off,
                       onTap: () => goto(c, const HealthStoreScreen())),
                   SetRow(LucideIcons.footprints, C.teal,
-                      l?.settingsStepsRowTitle ?? 'Steps',
-                      sub: l?.settingsStepsRowSub ??
-                          'This phone’s own step counter, for the hours the '
-                              'band doesn’t cover',
+                      l?.settingsStepsRowTitle ?? 'Count steps with my iPhone',
+                      // Switched on but refused by iOS: say where to fix it.
+                      // The tap still switches it off, for someone who meant
+                      // the refusal.
+                      sub: phoneSteps && phoneStepsDenied
+                          ? (l?.settingsStepsRowSubDenied ??
+                              'Motion & Fitness is off for EmmaFit. Turn it '
+                                  'on in your iPhone’s Settings')
+                          : (l?.settingsStepsRowSub ??
+                              'All day, from the motion sensor. The band only '
+                                  'counts steps during workouts'),
                       value: phoneSteps ? on : off,
                       onTap: onTogglePhoneSteps),
 

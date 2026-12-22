@@ -618,20 +618,13 @@ class AppState extends ChangeNotifier {
     // The companion-URL override is loaded in _initCompanion (single source of
     // truth for every network call — announcements, OTA, telemetry, import).
     healthSyncEnabled = prefs.getBool(_kHealthSync) ?? false;
-    phoneStepsEnabled = prefs.getBool(_kPhoneSteps) ?? false;
+    phoneStepsEnabled = phoneStepsChoice(prefs.getBool(_kPhoneSteps));
     sleepHmmStagesEnabled = prefs.getBool(kSleepHmmStagesPref) ?? false;
-    // Pull early without delaying launch. syncPhoneSteps queues a fresh light
-    // derive AFTER the sensor rows land, including when an earlier band pass
-    // already finished. The screen must not wait for another BLE drain.
-    //
-    // ROUTINE window only (2 days, ~48 platform round trips). Each hourly
-    // bucket is one platform call, so the 7-day backfill window is up to 168 of
-    // them; only today can still change, and only yesterday if the app did not
-    // run then. The full window runs on the explicit gestures instead.
-    if (phoneStepsEnabled) {
-      unawaited(syncPhoneSteps());
-      unawaited(_refreshPhoneStepsToday());
-    }
+    // Pull early without delaying launch, but only when the motion permission
+    // is already granted: a first read is what raises the iOS prompt, and that
+    // must not happen on a cold launch with nothing on screen. An undecided
+    // permission is asked once Today is showing ([askPhoneStepsIfNeeded]).
+    if (phoneStepsEnabled) unawaited(_startPhoneSteps());
     // Best-effort, no prompt: learn the current health-permission state so the
     // Profile toggle reflects reality on open.
     if (healthSyncEnabled) unawaited(checkHealth());
@@ -1033,6 +1026,99 @@ class AppState extends ChangeNotifier {
   bool phoneStepsEnabled = false;
   static const String _kPhoneSteps = 'phone_steps';
 
+  /// The switch's value from what was saved. ON unless it was switched off:
+  /// the band only counts steps inside a workout, so an install that never
+  /// touched the switch (no saved value) showed a few hundred steps a day.
+  /// A saved `false` is someone's choice and stays off.
+  @visibleForTesting
+  static bool phoneStepsChoice(bool? saved) => saved ?? true;
+
+  /// What the OS says about the motion permission, as last read. `unavailable`
+  /// until the first read.
+  PhoneStepAccess phoneStepsAccess = PhoneStepAccess.unavailable;
+
+  /// The switch is on but the motion permission is refused, so nothing can be
+  /// counted until it is allowed in the phone's Settings. The Steps card and
+  /// the Settings row say so.
+  bool get phoneStepsDenied =>
+      phoneStepsEnabled && phoneStepsAccess == PhoneStepAccess.denied;
+
+  void _setPhoneStepsAccess(PhoneStepAccess a) {
+    if (a == phoneStepsAccess) return;
+    phoneStepsAccess = a;
+    notifyListeners();
+  }
+
+  /// Set once the first full-window read has stored something, so the days
+  /// the phone still remembers are pulled once and later launches go back to
+  /// the cheap two-day read.
+  static const String _kPhoneStepsBackfilled = 'phone_steps_backfilled';
+
+  /// Launch read. Never raises the permission prompt.
+  Future<void> _startPhoneSteps() async {
+    final a = await _phonePedometer.access();
+    if (_disposed || !phoneStepsEnabled) return;
+    _setPhoneStepsAccess(a);
+    if (a != PhoneStepAccess.authorized) return;
+    await _syncPhoneStepsBackfillingOnce();
+    await _refreshPhoneStepsToday();
+  }
+
+  /// The routine read, except the first time, which takes the full window and
+  /// re-analyses so earlier days pick up the phone's counts.
+  Future<void> _syncPhoneStepsBackfillingOnce() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_kPhoneStepsBackfilled) == true) {
+      await syncPhoneSteps();
+      return;
+    }
+    final days = await syncPhoneSteps(days: PhonePedometer.fullSyncDays);
+    if (days <= 0 || _disposed || !phoneStepsEnabled) return;
+    await prefs.setBool(_kPhoneStepsBackfilled, true);
+    await _reanalyzeForOverride();
+  }
+
+  bool _phoneStepsAsking = false;
+
+  /// Ask for the motion permission if it has never been decided, and pick up
+  /// a decision made in the phone's Settings. Called by Today once it is on
+  /// screen and again when the app comes back to the front, never at launch.
+  Future<void> askPhoneStepsIfNeeded() async {
+    if (!phoneStepsEnabled || _phoneStepsAsking || _disposed) return;
+    if (ResetGate.active) return;
+    _phoneStepsAsking = true;
+    try {
+      final was = phoneStepsAccess;
+      var a = await _phonePedometer.access();
+      final asked = a == PhoneStepAccess.notDetermined;
+      if (asked) {
+        await _phonePedometer.requestPermission();
+        a = await _phonePedometer.access();
+      }
+      if (_disposed || !phoneStepsEnabled) return;
+      _setPhoneStepsAccess(a);
+      // Only when the answer just changed to yes: an already-allowed phone
+      // was read by the launch pass, and reading it again here would run the
+      // first backfill's re-analysis twice.
+      final justAllowed = asked ||
+          was == PhoneStepAccess.denied ||
+          was == PhoneStepAccess.notDetermined;
+      if (a == PhoneStepAccess.authorized && justAllowed) {
+        await _syncPhoneStepsBackfillingOnce();
+        await _refreshPhoneStepsToday();
+      }
+    } finally {
+      _phoneStepsAsking = false;
+    }
+  }
+
+  @visibleForTesting
+  Future<void> debugLoadPhoneSteps() async {
+    final prefs = await SharedPreferences.getInstance();
+    phoneStepsEnabled = phoneStepsChoice(prefs.getBool(_kPhoneSteps));
+    if (phoneStepsEnabled) await _startPhoneSteps();
+  }
+
   /// Ask the OS for this phone's own step SENSOR (user gesture).
   ///
   /// `CMPedometer` on iOS, `Sensor.TYPE_STEP_COUNTER` on Android, read straight
@@ -1047,9 +1133,15 @@ class AppState extends ChangeNotifier {
   /// write into (an `HKStatisticsQuery` sum on iOS, a `StepsRecord` aggregate
   /// on Android) — so "real pedometer measurements only" was not enforceable
   /// while we read it. The sensor is the one writer we actually want. Nothing
-  /// is uploaded and nothing is written back.
+  /// is written back; the day's total travels with the day's result in the
+  /// private backup, where that is on.
   Future<bool> requestPhoneSteps() async {
     final ok = await _phonePedometer.requestPermission();
+    final access = await _phonePedometer.access();
+    // The switch records what the user WANTS, so it goes on even when the
+    // permission is refused: the Steps card then says the permission is off
+    // and offers the phone's Settings, where before the switch just bounced
+    // back to off with no explanation.
     // PERSIST BEFORE mutating in-memory state. Setting the field first and
     // then awaiting the write leaves the two disagreeing if the write throws:
     // the toggle reads ON for this run and OFF on the next launch, and the
@@ -1058,8 +1150,9 @@ class AppState extends ChangeNotifier {
     // Steps` is the only thing that clears them and the user never sees the
     // toggle on to turn it off.
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kPhoneSteps, ok);
-    phoneStepsEnabled = ok;
+    await prefs.setBool(_kPhoneSteps, true);
+    phoneStepsEnabled = true;
+    phoneStepsAccess = access;
     notifyListeners();
     // The user just asked for this, so pull the full backfill window rather
     // than the cheap routine one — and then RE-DERIVE, symmetric with
@@ -1071,7 +1164,8 @@ class AppState extends ChangeNotifier {
     // feature not working.
     if (ok) {
       unawaited(() async {
-        await syncPhoneSteps(days: PhonePedometer.fullSyncDays);
+        final days = await syncPhoneSteps(days: PhonePedometer.fullSyncDays);
+        if (days > 0) await prefs.setBool(_kPhoneStepsBackfilled, true);
         // Waits out any derive already running (see _reanalyzeForOverride).
         await _reanalyzeForOverride();
       }());
@@ -1860,7 +1954,10 @@ class AppState extends ChangeNotifier {
       // still on and health export still syncing, which is not "a fresh install".
       healthSyncEnabled = false;
       healthState = HealthLinkState.unknown;
-      phoneStepsEnabled = false;
+      // Back to the fresh-install default (on). Nothing reads until the
+      // permission is checked again from Today.
+      phoneStepsEnabled = phoneStepsChoice(null);
+      phoneStepsAccess = PhoneStepAccess.unavailable;
       phoneStepsToday = 0;
       _phoneStepsDay = null;
       // The data edge, for the same reason. It only ever moves FORWARD, so a

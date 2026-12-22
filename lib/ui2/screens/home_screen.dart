@@ -35,6 +35,7 @@ import 'package:clock/clock.dart' as pc;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../ai/briefing.dart'
     show Briefing, BriefingPeriod, BriefingStore, currentBriefingPeriod, resolveBriefingToShow;
@@ -2487,6 +2488,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
   /// for good if the read failed, since the error card only shows with no day.
   void _onReturnFromBackground() {
     if (!mounted) return;
+    _askPhoneSteps();
     final hiddenAt = _hiddenAt;
     final wall = hiddenAt == null
         ? Duration.zero
@@ -2521,8 +2523,36 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
       return;
     }
     _lifecycle = AppLifecycleListener(
-        onHide: _onHide, onRestart: _onReturnFromBackground);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+        onHide: _onHide,
+        onRestart: _onReturnFromBackground,
+        onResume: _askPhoneSteps);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _load();
+      _askPhoneSteps();
+    });
+  }
+
+  /// Today is on screen: the moment to ask for the motion permission if it
+  /// was never decided, and to notice one changed in the phone's Settings.
+  /// Not while the app is in the background (a Bluetooth relaunch builds this
+  /// screen with nobody looking).
+  void _askPhoneSteps() {
+    if (!mounted) return;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    try {
+      unawaited(context.read<AppState>().askPhoneStepsIfNeeded());
+    } catch (_) {
+      // No AppState above us (goldens).
+    }
+  }
+
+  bool _phoneStepsDenied(BuildContext c) {
+    try {
+      return c.select<AppState, bool>((a) => a.phoneStepsDenied);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Handed its data (golden, gallery) — the screen just renders what it has.
@@ -2991,6 +3021,9 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
           calories: d.calories,
           caloriesTotal: d.caloriesTotal,
           stepGoal: d.stepGoal,
+          stepsDenied: _phoneStepsDenied(c),
+          onOpenSettings: () => launchUrl(Uri.parse('app-settings:'),
+              mode: LaunchMode.externalApplication),
           onSteps: () => go(c,
               today || _day == null ? const MetricDetail('steps') : metricDayScreen('steps', _day!)),
           onCalories: () => go(c,

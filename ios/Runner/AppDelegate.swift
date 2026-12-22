@@ -238,6 +238,19 @@ enum PedometerBridge {
       case "authorized":
         result(CMPedometer.isStepCountingAvailable() && !denied)
 
+      case "status":
+        // The real state, so the app can tell "never asked" (ask once Today is on
+        // screen) from "refused" (point at Settings). Raises no prompt.
+        guard CMPedometer.isStepCountingAvailable() else {
+          result("unavailable")
+          return
+        }
+        switch CMPedometer.authorizationStatus() {
+        case .authorized: result("authorized")
+        case .denied, .restricted: result("denied")
+        default: result("notDetermined")
+        }
+
       case "stop":
         // Nothing to stop and nothing to forget: CMPedometer is query-only, so iOS
         // keeps no store of ours to accumulate into. Android's does — see

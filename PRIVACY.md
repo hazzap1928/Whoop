@@ -62,6 +62,11 @@ says "Backup isn't set up in this build".
   location, journal entries, food, medication, cycle tracking, ECG
   readings, anything imported from Apple Health, anything from the AI
   coach, workout titles, and workouts you marked private.
+- **Steps from your iPhone:** EmmaFit counts steps with your iPhone's own
+  motion sensor (iOS asks you to allow Motion & Fitness), not Apple Health.
+  The sensor's readings stay on the phone; each day's step total goes in
+  the private backup as part of that day's result, listed above. Settings →
+  "Count steps with my iPhone" turns it off.
 - **Who can see it:** only Harry. The app signs in with an anonymous
   account that holds no name or email, and the database only lets that
   account write its own rows.

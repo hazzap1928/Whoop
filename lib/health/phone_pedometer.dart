@@ -18,6 +18,21 @@ typedef StepIntervalReader = Future<int?> Function(DateTime from, DateTime to);
 @visibleForTesting
 const MethodChannel phoneStepsChannel = MethodChannel('openstrap/phone_steps');
 
+/// What the OS says about reading the step sensor.
+enum PhoneStepAccess {
+  authorized,
+
+  /// Never asked. The first read raises the system prompt, so nothing may
+  /// read in this state except the one place that means to ask.
+  notDetermined,
+
+  /// Refused, or restricted on this phone. Only the phone's Settings undo it.
+  denied,
+
+  /// No step sensor, or no answer from the platform.
+  unavailable,
+}
+
 /// REAL step counts, read from the phone's own step sensor.
 ///
 /// WHY THIS EXISTS
@@ -48,9 +63,10 @@ const MethodChannel phoneStepsChannel = MethodChannel('openstrap/phone_steps');
 /// windows only". The motion coprocessor / step-counter sensor is the one
 /// writer we actually want, and going direct removes every other one.
 ///
-/// PRIVACY / LOCAL-FIRST: the sensor is on this device and its counts never
-/// leave it. Nothing is written back — see [HealthExport] for why we
-/// deliberately stopped writing STEPS out.
+/// PRIVACY: the sensor is on this device and its hour-by-hour counts stay
+/// here. The day's step total is part of the day's result, which the private
+/// backup carries where the user turned that on. Nothing is written back to
+/// the health store. See [HealthExport] for why we stopped writing STEPS out.
 class PhonePedometer {
   /// [stepReader] exists so the hour walk is testable without a device sensor —
   /// the walk is where the DST and partial-read bugs live, so it needs coverage
@@ -188,6 +204,38 @@ class PhonePedometer {
     } catch (e) {
       debugPrint('[phone_pedometer] hasPermission: $e');
       return false; // no channel, no sensor — 48 doomed round trips help nobody
+    }
+  }
+
+  /// The permission state, without raising a prompt.
+  ///
+  /// iOS answers `status` with the real `CMAuthorizationStatus`. A platform
+  /// without it (Android) is asked `authorized`, which cannot tell "never
+  /// asked" from "refused".
+  Future<PhoneStepAccess> access() async {
+    try {
+      final s = await phoneStepsChannel.invokeMethod<Object?>('status');
+      switch (s) {
+        case 'authorized':
+          return PhoneStepAccess.authorized;
+        case 'notDetermined':
+          return PhoneStepAccess.notDetermined;
+        case 'denied':
+          return PhoneStepAccess.denied;
+        case 'unavailable':
+          return PhoneStepAccess.unavailable;
+      }
+    } on MissingPluginException {
+      // Fall through to `authorized`.
+    } catch (e) {
+      debugPrint('[phone_pedometer] status: $e');
+      return PhoneStepAccess.unavailable;
+    }
+    try {
+      final ok = await phoneStepsChannel.invokeMethod<bool>('authorized');
+      return ok == true ? PhoneStepAccess.authorized : PhoneStepAccess.denied;
+    } catch (_) {
+      return PhoneStepAccess.unavailable;
     }
   }
 
@@ -472,7 +520,11 @@ class PhonePedometer {
     if (_stepReader == null) {
       await _purgeImportedHealthStoreRows();
       if (!current()) return (daysRead: 0, totalSteps: 0);
-      if (!await hasPermission()) return (daysRead: 0, totalSteps: 0);
+      // Authorized only. A never-asked permission also stops here: reading
+      // would raise the system prompt from a background or launch sync.
+      if (await access() != PhoneStepAccess.authorized) {
+        return (daysRead: 0, totalSteps: 0);
+      }
       if (!current()) return (daysRead: 0, totalSteps: 0);
     }
     final now = clock.now();

@@ -11965,13 +11965,17 @@
   "@settingsGroupThisPhone": {
     "description": "Settings group heading for phone-side sensing rows"
   },
-  "settingsStepsRowTitle": "Steps",
+  "settingsStepsRowTitle": "Count steps with my iPhone",
   "@settingsStepsRowTitle": {
     "description": "Settings row title for the phone's own step counter"
   },
-  "settingsStepsRowSub": "This phone’s own step counter, for the hours the band doesn’t cover",
+  "settingsStepsRowSub": "All day, from the motion sensor. The band only counts steps during workouts",
   "@settingsStepsRowSub": {
     "description": "Settings row subtitle explaining the phone step counter"
+  },
+  "settingsStepsRowSubDenied": "Motion & Fitness is off for EmmaFit. Turn it on in your iPhone’s Settings",
+  "@settingsStepsRowSubDenied": {
+    "description": "Settings row subtitle for the phone step counter when the iOS motion permission is refused"
   },
   "settingsGroupNotifications": "Notifications",
   "@settingsGroupNotifications": {

@@ -88,6 +88,8 @@ class TodayCopy {
   static const notMeasuredShort = 'Not measured';
   static const notYet = 'Not yet';
   static const notRecorded = 'Not recorded';
+  static const motionOff = 'Motion access is off';
+  static const openSettings = 'Open Settings';
   static const healthFootnote =
       'Green dot = within your usual range. Amber = outside it in a direction '
       'worth watching. Grey = outside it, but not a concern. Readings the band '
@@ -1275,6 +1277,12 @@ class StepsCaloriesRow extends StatelessWidget {
   final int stepGoal;
   final VoidCallback? onSteps, onCalories;
 
+  /// The phone's step counting is switched on but iOS refuses the motion
+  /// permission. The tile says so and [onOpenSettings] opens the app's page
+  /// in the phone's Settings, the only place that can be changed.
+  final bool stepsDenied;
+  final VoidCallback? onOpenSettings;
+
   const StepsCaloriesRow({
     super.key,
     required this.steps,
@@ -1283,6 +1291,8 @@ class StepsCaloriesRow extends StatelessWidget {
     required this.stepGoal,
     this.onSteps,
     this.onCalories,
+    this.stepsDenied = false,
+    this.onOpenSettings,
   });
 
   @override
@@ -1290,6 +1300,14 @@ class StepsCaloriesRow extends StatelessWidget {
     final p = P.of(c);
     final l = AppLocalizations.of(c);
     final s = steps.value;
+    final settingsButton = Pressable(
+      onTap: onOpenSettings,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(TodayCopy.openSettings,
+            style: F.cap.copyWith(color: C.accent, fontWeight: FontWeight.w600)),
+      ),
+    );
     final frac = s == null || stepGoal <= 0 ? null : (s / stepGoal).clamp(0.0, 1.0);
     Widget tile(String label, String? value, String absent, Widget under,
             VoidCallback? onTap) =>
@@ -1313,10 +1331,22 @@ class StepsCaloriesRow extends StatelessWidget {
           child: tile(
             l?.homeSteps ?? 'Steps',
             s == null ? null : thousands(s),
-            TodayCopy.notRecorded,
-            // No count (or no goal): no progress line. "0% of 10,000" under a
-            // missing count would claim zero steps.
-            frac == null
+            stepsDenied ? TodayCopy.motionOff : TodayCopy.notRecorded,
+            // Permission refused: the way to fix it, whether or not the band
+            // counted a few steps in a workout. Otherwise, with no count (or
+            // no goal), no progress line: "0% of 10,000" under a missing
+            // count would claim zero steps.
+            stepsDenied
+                ? (s == null
+                    ? settingsButton
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                            Text(TodayCopy.motionOff,
+                                style: F.over.copyWith(color: p.ink3)),
+                            settingsButton,
+                          ]))
+                : frac == null
                 ? const SizedBox.shrink()
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     ClipRRect(
