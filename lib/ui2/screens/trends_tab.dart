@@ -971,6 +971,16 @@ class SparklinePainter extends CustomPainter implements GuidePlot {
   /// The usual band's fill ([P.usual]).
   final Color bandFill;
 
+  /// A dot on every day that has a value (the health trend screen, H4). The
+  /// Trends cards leave it off and dot the newest reading only.
+  final bool dots;
+
+  /// One label per slot, drawn beside its point; null leaves a point bare.
+  /// With labels the plot keeps room for them above and below the line.
+  final List<String?>? labels;
+  final TextStyle? labelStyle;
+  final TextScaler labelScaler;
+
   SparklinePainter({
     required this.values,
     required this.color,
@@ -979,6 +989,10 @@ class SparklinePainter extends CustomPainter implements GuidePlot {
     required this.cursor,
     required this.ink,
     required this.bg,
+    this.dots = false,
+    this.labels,
+    this.labelStyle,
+    this.labelScaler = TextScaler.noScaling,
   });
 
   @override
@@ -996,7 +1010,11 @@ class SparklinePainter extends CustomPainter implements GuidePlot {
     hi += pad;
     final n = values.length;
     double x(int i) => n < 2 ? s.width / 2 : i * s.width / (n - 1);
-    double y(double v) => s.height - 4 - (v - lo) / (hi - lo) * (s.height - 8);
+    final tags = labels;
+    // Room for a label above the highest point and below the lowest.
+    final padY = tags == null ? 4.0 : labelScaler.scale(11) + 12;
+    double y(double v) =>
+        s.height - padY - (v - lo) / (hi - lo) * (s.height - 2 * padY);
 
     if (b != null) {
       final top = y(b.$2), bottom = y(b.$1);
@@ -1033,11 +1051,49 @@ class SparklinePainter extends CustomPainter implements GuidePlot {
     }
     if (path != null) cv.drawPath(path, line);
 
+    if (dots) {
+      final r = n <= 7 ? 3.5 : 2.0;
+      for (var i = 0; i < n; i++) {
+        final v = values[i];
+        if (v != null) cv.drawCircle(Offset(x(i), y(v)), r, Paint()..color = color);
+      }
+    }
     for (var i = n - 1; i >= 0; i--) {
       final v = values[i];
       if (v == null) continue;
       cv.drawCircle(Offset(x(i), y(v)), 3.5, Paint()..color = color);
       break;
+    }
+
+    if (tags != null) {
+      for (var i = 0; i < n && i < tags.length; i++) {
+        final v = values[i];
+        final text = tags[i];
+        if (v == null || text == null) continue;
+        final tp = TextPainter(
+          text: TextSpan(text: text, style: labelStyle),
+          textDirection: TextDirection.ltr,
+          textScaler: labelScaler,
+          maxLines: 1,
+        )..layout();
+        // Above the point, or below it when the line arrives from above (a
+        // dip), so the label sits clear of the line.
+        final prev = i > 0 ? values[i - 1] : null;
+        final next = i + 1 < n ? values[i + 1] : null;
+        final dip = (prev == null || prev >= v) &&
+            (next == null || next >= v) &&
+            (prev != null || next != null) &&
+            (prev ?? next!) > v;
+        var top = dip ? y(v) + 6 : y(v) - 6 - tp.height;
+        if (top < 0) top = y(v) + 6;
+        if (top + tp.height > s.height) top = y(v) - 6 - tp.height;
+        // Edge labels may hang a little outside the plot; the caller insets it.
+        final left = (x(i) - tp.width / 2)
+            .clamp(-14.0, math.max(-14.0, s.width + 14 - tp.width))
+            .toDouble();
+        tp.paint(cv, Offset(left, top));
+        tp.dispose();
+      }
     }
 
     final ci = cursor;
@@ -1067,5 +1123,8 @@ class SparklinePainter extends CustomPainter implements GuidePlot {
       o.band != band ||
       o.bandFill != bandFill ||
       o.cursor != cursor ||
-      o.color != color;
+      o.color != color ||
+      o.dots != dots ||
+      o.labels != labels ||
+      o.labelScaler != labelScaler;
 }

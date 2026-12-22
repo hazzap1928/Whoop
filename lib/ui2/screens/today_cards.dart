@@ -40,7 +40,7 @@ import 'home_screen.dart'
 import 'detected_activities.dart' show DetectedActivitiesCard;
 import 'stress_screen.dart' show StressScreen;
 import 'wellness_screen.dart' show stressLevelLabel;
-import 'metric_detail.dart' show MetricDetail;
+import 'health_trend.dart' show HealthTrendScreen;
 import 'workout_screen.dart' show TodayWorkout;
 
 /// Copy the EmmaFit Today screen adds that has no catalogue entry yet. UK
@@ -884,7 +884,12 @@ class _VitalRow extends StatelessWidget {
     final value = r.measured ? r.valueText : '—';
     final asWords = r.measured && r.words != null;
     return Pressable(
-      onTap: () => go(c, MetricDetail(r.key)),
+      // The legacy SD row is a different quantity from the stored °C nights,
+      // so it is not handed on as last night's reading.
+      onTap: () => go(
+          c,
+          HealthTrendScreen(r.key,
+              lastNight: r.unit == 'SD' ? null : (value: r.raw))),
       semanticLabel: '${r.label}. '
           '${!r.measured ? TodayCopy.notMeasuredShort : asWords ? r.valueText : '${r.valueText} ${r.unit}'}. '
           '$usual',

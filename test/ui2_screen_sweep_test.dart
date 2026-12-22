@@ -222,6 +222,14 @@ Map<String, Widget Function()> _screens() => {
               series: _daily([for (var i = 0; i < 30; i++) 50.0 + i % 6]),
             ),
           ),
+      'health_trend': () => HealthTrendScreen(
+            'skin_temp',
+            data: HealthTrendData(
+              points: _daily([
+                for (var i = 0; i < 30; i++) i % 6 == 2 ? null : 33.2 + i % 5 / 10,
+              ]),
+            ),
+          ),
       'timeline': () => DayTimelineScreen(
             data: TimelineData(
               day: '2026-08-14',

@@ -35,6 +35,7 @@ import '../guides/help_entry.dart';
 import 'advanced.dart';
 import 'ecg.dart' show EcgEntryCard, pairedIsMaverickOf;
 import 'findings_log.dart';
+import 'health_trend.dart';
 import 'slot_scrub.dart';
 import 'home_screen.dart';
 import 'investigate.dart';
@@ -785,7 +786,7 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
           unit: unit,
           series: series,
           rising: rising,
-          onTap: () => go(c, MetricDetail(metricKey))));
+          onTap: () => go(c, metricScreenFor(metricKey))));
     }
 
     // Five of these rows come off the overnight block, and `getToday` holds
@@ -1150,7 +1151,7 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
         dayOf: (i) => prettyDay(
             dayLabelOf(DateTime(n.year, n.month, n.day - (win.length - 1 - i))),
             l),
-        onTap: () => go(c, MetricDetail(metricKey)),
+        onTap: () => go(c, metricScreenFor(metricKey)),
       );
     }
 
@@ -1281,7 +1282,7 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
             ?onNight,
           ].where((s) => s.isNotEmpty).join(' · '),
           unit: skinTempUnit(units),
-          onTap: () => go(c, const MetricDetail('skin_temp')),
+          onTap: () => go(c, const HealthTrendScreen('skin_temp')),
         )
       else if (skinTemp.value != null || tempDevC != null)
         // NAME THE QUANTITY. This is `skin_temp_z` — standard deviations from
@@ -1309,7 +1310,7 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
           // Both this row and the wear row below it carry a FULL, written,
           // cited spec in `metric_detail.dart` that no tap in the app opened.
           // The number was on screen and its method was unreachable.
-          onTap: () => go(c, const MetricDetail('skin_temp')),
+          onTap: () => go(c, const HealthTrendScreen('skin_temp')),
         ),
       if (worn != null)
         MetricRow(LucideIcons.watch, C.green, l?.healthRowWearTime ?? 'Wear time',
@@ -1546,7 +1547,7 @@ class _HealthScreenState extends State<HealthScreen> with RevisionReload {
                           uiText(c, s.title),
                           '',
                           sub: _rowBlurb(l, r.key, r.blurb),
-                          onTap: () => go(c, MetricDetail(r.key)),
+                          onTap: () => go(c, metricScreenFor(r.key)),
                         );
                       },
                     ),
