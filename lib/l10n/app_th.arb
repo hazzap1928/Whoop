@@ -11612,13 +11612,17 @@
   "@settingsGroupThisPhone": {
     "description": "Settings group heading for phone-side sensing rows"
   },
-  "settingsStepsRowTitle": "ก้าว",
+  "settingsStepsRowTitle": "นับก้าวด้วย iPhone ของฉัน",
   "@settingsStepsRowTitle": {
     "description": "Settings row title for the phone's own step counter"
   },
-  "settingsStepsRowSub": "ตัวนับก้าวของโทรศัพท์ สำหรับชั่วโมงที่สายรัดไม่มีข้อมูล ไม่มีข้อมูลออกจากอุปกรณ์",
+  "settingsStepsRowSub": "ตลอดทั้งวัน จากเซ็นเซอร์ตรวจจับการเคลื่อนไหว สายรัดนับก้าวเฉพาะระหว่างออกกำลังกาย",
   "@settingsStepsRowSub": {
     "description": "Settings row subtitle explaining the phone step counter"
+  },
+  "settingsStepsRowSubDenied": "“การเคลื่อนไหวและฟิตเนส” ปิดอยู่สำหรับ EmmaFit เปิดได้ในการตั้งค่าของ iPhone",
+  "@settingsStepsRowSubDenied": {
+    "description": "Settings row subtitle for the phone step counter when the iOS motion permission is refused"
   },
   "settingsGroupNotifications": "การแจ้งเตือน",
   "@settingsGroupNotifications": {

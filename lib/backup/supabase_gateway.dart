@@ -9,9 +9,19 @@
 // The account is anonymous: the app signs in once and the session is kept on
 // the phone and refreshed by the client. If the session is ever gone for
 // good, a new anonymous account is made and both callers carry on under it.
+//
+// KEEPING THE ACCOUNT. A new anonymous account cuts her off from her backup
+// and from Harry until the real Harry lets the new one in, so it is made only
+// when Supabase says clearly that the old one cannot be used again
+// ([signInGoneForGood]). The Supabase client is less careful: after ANY
+// refused refresh (a rate limit, a hotel Wi-Fi login page) it forgets the
+// session and deletes the saved copy, including from its own background
+// refresh. So the saved copy is behind [KeptSession], which only this file
+// can delete, and a session the client forgot is put back from it.
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../sync/reset_gate.dart';
@@ -30,8 +40,12 @@ abstract class GatewayAuth {
   bool get hasSession;
   bool get expired;
 
+  /// Puts back a saved session the client has forgotten. Contacts nothing.
+  Future<void> restore();
+
   /// Throws [SignInLost] when the session cannot be refreshed ever again.
-  /// Any other error (offline, timeout) keeps the account for next time.
+  /// Any other error (offline, timeout, rate limit, server fault, a reply
+  /// that is not Supabase's) keeps the account for next time.
   Future<void> refresh();
   Future<void> signInAnonymously();
   Future<void> dropLocalSession();
@@ -51,6 +65,7 @@ class SupabaseGateway {
   final Future<GatewayAuth> Function()? _authOverride;
 
   Future<SupabaseClient>? _init;
+  KeptSession? _kept;
 
   /// The shared client. Initialised on first use, never twice.
   ///
@@ -65,26 +80,31 @@ class SupabaseGateway {
   }
 
   Future<SupabaseClient> _initialise() async {
-        try {
-          final s = await Supabase.initialize(
-            url: config.url,
-            publishableKey: config.key,
-            // Anonymous sign-in only: no sign-in links to listen for.
-            authOptions:
-                const FlutterAuthClientOptions(detectSessionInUri: false),
-            debug: false,
-          ).timeout(timeout);
-          return s.client;
-        } catch (_) {
-          _init = null; // try again next time
-          rethrow;
-        }
-      }
+    try {
+      // The same preference the client would pick by itself, so a session
+      // saved by an earlier version is still found.
+      final kept = _kept = KeptSession(SharedPreferencesLocalStorage(
+          persistSessionKey:
+              'sb-${Uri.parse(config.url).host.split('.').first}-auth-token'));
+      final s = await Supabase.initialize(
+        url: config.url,
+        publishableKey: config.key,
+        // Anonymous sign-in only: no sign-in links to listen for.
+        authOptions: FlutterAuthClientOptions(
+            detectSessionInUri: false, localStorage: kept),
+        debug: false,
+      ).timeout(timeout);
+      return s.client;
+    } catch (_) {
+      _init = null; // try again next time
+      rethrow;
+    }
+  }
 
   Future<GatewayAuth> _auth() async =>
       _authOverride != null
           ? _authOverride()
-          : _SupabaseAuth((await client()).auth, timeout);
+          : GoTrueGatewayAuth((await client()).auth, _kept!, timeout);
 
   // One sign-in step at a time. A second caller waits for the first and then
   // finds the session already there, so two callers asking at the same moment
@@ -113,6 +133,7 @@ class SupabaseGateway {
   Future<GatewayAuth> _signedIn({required bool refresh}) async {
     if (ResetGate.active) throw StateError('data reset in progress');
     final a = await _auth();
+    if (!a.hasSession) await a.restore();
     if (a.hasSession && (a.expired || refresh)) {
       try {
         await a.refresh();
@@ -143,9 +164,56 @@ class SupabaseGateway {
       });
 }
 
-class _SupabaseAuth implements GatewayAuth {
-  _SupabaseAuth(this._auth, this._timeout);
+/// The codes with which Supabase's sign-in service says a session cannot be
+/// refreshed again: the refresh token is unknown (also what a revoked one
+/// reads as) or already used, the session is gone or past its time limit, or
+/// the user was deleted. (`internal/api/apierrors/errorcode.go` in
+/// supabase/auth; gotrue passes them through as [AuthApiException.code].)
+const _goneCodes = {
+  'refresh_token_not_found',
+  'refresh_token_already_used',
+  'session_not_found',
+  'session_expired',
+  'user_not_found',
+};
+
+/// Whether a failed refresh means the account is gone for good. Only a reply
+/// that really is Supabase's own, carrying one of [_goneCodes]. A rate limit
+/// (429), a server fault, a timeout, no network and a reply that cannot be
+/// read (a Wi-Fi login page) are all "not now": the account is kept.
+@visibleForTesting
+bool signInGoneForGood(Object error) =>
+    error is AuthApiException && _goneCodes.contains(error.code);
+
+/// The saved session. The client may write it but never delete it: only
+/// [drop] does, once the session is known to be gone for good.
+class KeptSession extends LocalStorage {
+  KeptSession(this._inner);
+  final LocalStorage _inner;
+
+  @override
+  Future<void> initialize() => _inner.initialize();
+  @override
+  Future<bool> hasAccessToken() => _inner.hasAccessToken();
+  @override
+  Future<String?> accessToken() => _inner.accessToken();
+  @override
+  Future<void> persistSession(String persistSessionString) =>
+      _inner.persistSession(persistSessionString);
+
+  /// What the client calls whenever it gives a session up. Deliberately
+  /// nothing: it gives up on errors that are not final.
+  @override
+  Future<void> removePersistedSession() async {}
+
+  Future<void> drop() => _inner.removePersistedSession();
+}
+
+/// [GatewayAuth] over the real sign-in client.
+class GoTrueGatewayAuth implements GatewayAuth {
+  GoTrueGatewayAuth(this._auth, this._kept, this._timeout);
   final GoTrueClient _auth;
+  final KeptSession _kept;
   final Duration _timeout;
 
   @override
@@ -158,15 +226,29 @@ class _SupabaseAuth implements GatewayAuth {
   bool get expired => _auth.currentSession?.isExpired ?? false;
 
   @override
+  Future<void> restore() async {
+    if (hasSession || !await _kept.hasAccessToken()) return;
+    final saved = await _kept.accessToken();
+    if (saved == null) return;
+    try {
+      await _auth.setInitialSession(saved);
+    } catch (_) {
+      // Not a session at all: nothing could ever sign in with it.
+      await _kept.drop();
+    }
+  }
+
+  @override
   Future<void> refresh() async {
+    // A session with no refresh token can never be renewed.
+    if (_auth.currentSession?.refreshToken == null) throw const SignInLost();
     try {
       await _auth.refreshSession().timeout(_timeout);
-    } on AuthRetryableFetchException {
-      rethrow; // offline: keep the account, try again next time
-    } on TimeoutException {
+    } on AuthException catch (e) {
+      if (signInGoneForGood(e)) throw const SignInLost();
+      // Anything else fails this once and keeps the account. The client has
+      // forgotten the session by now; [restore] puts it back next time.
       rethrow;
-    } on AuthException {
-      throw const SignInLost();
     }
   }
 
@@ -175,5 +257,8 @@ class _SupabaseAuth implements GatewayAuth {
       _auth.signInAnonymously().timeout(_timeout);
 
   @override
-  Future<void> dropLocalSession() => _auth.signOut(scope: SignOutScope.local);
+  Future<void> dropLocalSession() async {
+    await _auth.signOut(scope: SignOutScope.local);
+    await _kept.drop();
+  }
 }

@@ -307,6 +307,11 @@ const _notComponents = {
   // EmmaFit Stress: a route that reads the stored stress series and today's
   // heart data from the repository.
   'StressScreen',
+  // EmmaFit Health trend: a Scaffold route (detailScaffold) pushed from a
+  // Health monitor row. It reads the stored series and the usual range from
+  // the repository, and reloads when the period changes.
+  // emma_health_trend_test.dart pumps it with preloaded data, state by state.
+  'HealthTrendScreen',
   // EmmaFit Start workout: a route that opens a real session through the
   // ActivityHost it is given.
   'StartWorkoutScreen',

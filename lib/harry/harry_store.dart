@@ -133,7 +133,7 @@ class HarryStore {
   @visibleForTesting
   static Future<bool> Function(String path)? debugExcludeFromBackup;
 
-  /// Moved on by every delete. See [HarryChat.epoch].
+  /// Moved on by every delete. See [HarryChat.epoch] and [saveGreeting].
   static int get epoch => _epoch;
   static int _epoch = 0;
 
@@ -259,9 +259,11 @@ class HarryStore {
     return out;
   }
 
-  static Future<bool> saveGreeting(HarryGreeting g, int resetGen) =>
+  /// Saves today's greeting. [epoch] is [HarryStore.epoch] when the request
+  /// began: a greeting that arrives after "Delete chats" is not written back.
+  static Future<bool> saveGreeting(HarryGreeting g, int resetGen, int epoch) =>
       _serial(() async {
-        if (ResetGate.changedSince(resetGen)) return false;
+        if (ResetGate.changedSince(resetGen) || epoch != _epoch) return false;
         final dir = await _dir();
         if (dir == null) return false;
         await _writeAtomic(File('${dir.path}/greeting.json'),
@@ -276,29 +278,22 @@ class HarryStore {
     return HarryGreeting(day: day, text: text, snapshot: snap);
   }
 
-  /// "Delete chats": every saved chat. Today's greeting stays.
-  /// Returns how many files could not be deleted.
-  static Future<int> deleteChats() => _serial(() => _delete(greeting: false));
-
-  /// "Reset all data": the chats and the greeting.
-  static Future<int> deleteEverything() =>
-      _serial(() => _delete(greeting: true));
-
-  static Future<int> _delete({required bool greeting}) async {
-    _epoch++;
-    final dir = Directory(
-        '${(await getApplicationSupportDirectory()).path}/harry');
-    if (!await dir.exists()) return 0;
-    var failed = 0;
-    await for (final e in dir.list(followLinks: false)) {
-      final name = e.uri.pathSegments.last;
-      if (!greeting && name.startsWith('greeting.')) continue;
-      try {
-        await e.delete(recursive: true);
-      } catch (_) {
-        failed++;
-      }
-    }
-    return failed;
-  }
+  /// "Delete chats" and "Reset all data": every saved chat AND today's
+  /// greeting, which is written from her health data and holds the snapshot
+  /// it was written from. Returns how many files could not be deleted.
+  static Future<int> deleteEverything() => _serial(() async {
+        _epoch++;
+        final dir = Directory(
+            '${(await getApplicationSupportDirectory()).path}/harry');
+        if (!await dir.exists()) return 0;
+        var failed = 0;
+        await for (final e in dir.list(followLinks: false)) {
+          try {
+            await e.delete(recursive: true);
+          } catch (_) {
+            failed++;
+          }
+        }
+        return failed;
+      });
 }

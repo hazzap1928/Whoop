@@ -33,6 +33,9 @@ class FakeAuth implements GatewayAuth {
   bool get expired => isExpired;
 
   @override
+  Future<void> restore() async {}
+
+  @override
   Future<void> refresh() async {
     await Future<void>.delayed(const Duration(milliseconds: 5));
     if (offline) throw const SocketException('offline');

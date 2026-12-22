@@ -64,7 +64,12 @@ class HarryEngine {
   final HarryTools tools;
   final int maxRounds;
 
+  // The open chat. Read it through [_open]: chats can be deleted from
+  // Settings, without this engine being told, and a deleted chat must not
+  // stay on screen or be sent again.
   HarryChat _chat = HarryChat.fresh();
+  HarryChat get _open =>
+      _chat.epoch == HarryStore.epoch ? _chat : _chat = HarryChat.fresh();
   int _resetGen = ResetGate.generation;
   bool _busy = false;
 
@@ -72,12 +77,12 @@ class HarryEngine {
   bool get busy => _busy;
 
   /// What the chat screen shows, oldest first.
-  List<HarryItem> get transcript => _chat.transcript;
+  List<HarryItem> get transcript => _open.transcript;
 
   /// The messages that would be sent next, for tests.
-  List<Map<String, dynamic>> get history => _chat.history;
+  List<Map<String, dynamic>> get history => _open.history;
 
-  String get chatId => _chat.id;
+  String get chatId => _open.id;
 
   /// Questions left today, as the server last reported it.
   int? questionsLeft;
@@ -106,6 +111,7 @@ class HarryEngine {
     }
     _afterReset();
     final gen = _resetGen;
+    final epoch = HarryStore.epoch;
     final day = todayLabel();
     final saved = await HarryStore.loadGreeting();
     if (saved != null && saved.day == day) return HarryResult.ok(text: saved.text);
@@ -124,7 +130,7 @@ class HarryEngine {
       final text = _textOf(reply.content);
       if (text.isEmpty) return const HarryResult.failed(HarryFailure.noAnswer);
       await HarryStore.saveGreeting(
-          HarryGreeting(day: day, text: text, snapshot: snapshot), gen);
+          HarryGreeting(day: day, text: text, snapshot: snapshot), gen, epoch);
       return HarryResult.ok(text: text);
     } on HarryException catch (e) {
       return HarryResult.failed(e.failure);
@@ -155,11 +161,10 @@ class HarryEngine {
     return true;
   }
 
-  /// "Delete chats": every saved chat on this phone, and the open one.
-  Future<void> deleteAllChats() async {
-    await HarryStore.deleteChats();
-    newChat();
-  }
+  /// "Delete chats": every saved chat on this phone, the open one, and
+  /// today's greeting. An answer or greeting still on its way is not saved.
+  /// Returns how many files could not be deleted.
+  Future<int> deleteAllChats() => HarryStore.deleteEverything();
 
   // ── a question ─────────────────────────────────────────────────────────────
 
@@ -178,7 +183,7 @@ class HarryEngine {
     _busy = true;
     // The chat this turn began in. "New chat" while it runs starts another;
     // this answer still lands, and is saved, in its own.
-    final chat = _chat;
+    final chat = _open;
     final gen = _resetGen;
     final before = List<Map<String, dynamic>>.of(chat.history);
     final shown = chat.transcript.length;

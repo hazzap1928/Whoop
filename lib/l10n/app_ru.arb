@@ -5611,8 +5611,9 @@
     }
   },
   "settingsGroupThisPhone": "Этот телефон",
-  "settingsStepsRowTitle": "Шаги",
-  "settingsStepsRowSub": "Счётчик шагов телефона для часов без данных браслета. Данные не покидают устройство",
+  "settingsStepsRowTitle": "Считать шаги с помощью iPhone",
+  "settingsStepsRowSub": "Весь день, по датчику движения. Браслет считает шаги только во время тренировок",
+  "settingsStepsRowSubDenied": "«Движение и фитнес» отключено для EmmaFit. Включите его в Настройках iPhone",
   "settingsGroupNotifications": "Уведомления",
   "settingsManageNotificationsRowTitle": "Управление уведомлениями",
   "settingsManageNotificationsRowSub": "Типы уведомлений, тихие часы и выключатели для каждого типа",

@@ -444,7 +444,7 @@ void main() {
       // A greeting saved for another day is not today's.
       await HarryStore.saveGreeting(
           HarryGreeting(day: '2020-01-01', text: 'old', snapshot: '{}'),
-          ResetGate.generation);
+          ResetGate.generation, HarryStore.epoch);
       final g3 = await engineFor(server, tools).greeting();
       expect(g3.text, 'a new day.');
       expect(server.requests, hasLength(2));
@@ -542,6 +542,79 @@ void main() {
       await engine.deleteAllChats();
       await answering;
       expect(await engine.pastChats(), isEmpty);
+    });
+
+    test('"Delete chats" also deletes today\'s greeting and its snapshot',
+        () async {
+      final dir = Directory('${(await harryFolder()).path}/harry');
+      final server = FakeServer([
+        reply([text('your HRV is up. How did you sleep?')], 'end_turn'),
+      ]);
+      final engine = engineFor(server);
+      await engine.greeting();
+      await engine.send('badly');
+      expect(File('${dir.path}/greeting.json').readAsStringSync(),
+          contains('recovery'), reason: 'the greeting file holds health data');
+      expect(server.messages(1), hasLength(3),
+          reason: 'the chat opened with the greeting');
+
+      expect(await engine.deleteAllChats(), 0);
+      expect(dir.listSync(), isEmpty, reason: 'chats and greeting both gone');
+      expect(await HarryStore.loadGreeting(), isNull);
+      expect(await engine.pastChats(), isEmpty);
+      expect(engine.transcript, isEmpty);
+
+      // Nothing deleted is sent again: the next chat does not open with the
+      // old greeting, and asking for a greeting makes a new request.
+      await engine.send('hello again');
+      expect(server.messages(2), hasLength(1));
+      expect(jsonEncode(server.bodies[2]), isNot(contains('How did you sleep')));
+      final before = server.requests.length;
+      await engine.greeting();
+      expect(server.requests, hasLength(before + 1));
+    });
+
+    test('an answer and a greeting still on their way when she deletes bring '
+        'nothing back', () async {
+      final dir = Directory('${(await harryFolder()).path}/harry');
+      final server = FakeServer();
+      final engine = engineFor(server);
+      await engine.send('one');
+      final answering = engine.send('two');
+      final greeting = engine.greeting();
+      await engine.deleteAllChats();
+      expect((await answering).ok, isTrue);
+      expect((await greeting).ok, isTrue);
+
+      expect(dir.listSync(), isEmpty, reason: 'neither was written back');
+      expect(await engine.pastChats(), isEmpty);
+      expect(await HarryStore.loadGreeting(), isNull);
+      expect(engine.transcript, isEmpty,
+          reason: 'the deleted chat is not on screen');
+      // Nor is it sent again with her next question.
+      await engine.send('three');
+      final sent = jsonEncode(server.bodies.last);
+      expect(sent, isNot(contains('one')));
+      expect(sent, isNot(contains('two')));
+      expect((await engine.pastChats()).single.title, 'three');
+    });
+
+    test('deleted from Settings while a chat is open elsewhere: that chat is '
+        'gone too', () async {
+      await harryFolder();
+      final server = FakeServer();
+      final engine = engineFor(server);
+      await engine.send('before');
+      final answering = engine.send('mid-flight');
+      // Settings has no engine: it deletes through the store.
+      await HarryStore.deleteEverything();
+      await answering;
+      expect(engine.transcript, isEmpty);
+      expect(engine.history, isEmpty);
+      expect(await engine.pastChats(), isEmpty);
+      await engine.send('after');
+      expect(jsonEncode(server.bodies.last), isNot(contains('before')));
+      expect(engine.transcript.first.text, 'after');
     });
 
     test('"New chat" mid-answer: the answer lands in the chat it began in',
