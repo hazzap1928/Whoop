@@ -619,6 +619,42 @@ void main() {
       });
     }
 
+    testWidgets(
+        'a failed suggestion asked again from its chip leaves the box empty',
+        (t) async {
+      final q = HarrySheetCopy.suggestions.first;
+      final rig = await _rig(t, script: [refuse(403, 'not_allowed')]);
+      await _pump(t, _page(rig));
+      await _open(t);
+      await t.ensureVisible(find.text(q));
+      await t.pump();
+      await t.tap(find.text(q));
+      await _wait(t);
+      expect(_box(t), q, reason: 'handed back after the failure');
+      // The same chip again: it is sent, not left behind as well. (The box
+      // holds the same words, and comes after the chips.)
+      await t.ensureVisible(find.text(q).first);
+      await t.pump();
+      await t.tap(find.text(q).first);
+      await _wait(t);
+      expect(_says('ok'), findsOneWidget);
+      expect(_box(t), isEmpty);
+      expect(rig.count('chat'), 2);
+    });
+
+    testWidgets('a suggestion leaves a different half-typed question alone',
+        (t) async {
+      final rig = await _rig(t);
+      await _pump(t, _page(rig));
+      await _open(t);
+      await t.enterText(find.byType(TextField), 'half a thou');
+      await t.ensureVisible(find.text(HarrySheetCopy.suggestions.first));
+      await t.pump();
+      await t.tap(find.text(HarrySheetCopy.suggestions.first));
+      await _wait(t);
+      expect(_box(t), 'half a thou');
+    });
+
     test('each failure has its own plain line', () {
       for (final f in HarryFailure.values) {
         expect(harryFailureText(f), isNotEmpty);

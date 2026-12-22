@@ -243,8 +243,13 @@ class _HarrySheetState extends State<HarrySheet>
   void _send([String? suggestion]) {
     final typed = _box.text;
     if (!_s.send(suggestion ?? typed)) return;
-    // A suggestion leaves what she was typing where it was.
-    if (suggestion != null && typed.isNotEmpty) _box.text = typed;
+    // A suggestion leaves what she was typing where it was, unless that is
+    // the same question (handed back after a failure): it has just been sent.
+    if (suggestion != null &&
+        typed.isNotEmpty &&
+        typed.trim() != suggestion.trim()) {
+      _box.text = typed;
+    }
     setState(() => _notice = null);
     _pullUp();
   }
