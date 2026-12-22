@@ -180,6 +180,11 @@ class HarryStore {
     return run;
   }
 
+  /// Test seam: starts the queue afresh. A widget test's fake clock dies with
+  /// the test, and a queue still tied to it would never move again.
+  @visibleForTesting
+  static void debugNewQueue() => _tail = Future<void>.value();
+
   static Future<void> _writeAtomic(File f, String body) async {
     final tmp = File('${f.path}.tmp');
     await tmp.writeAsString(body, flush: true);

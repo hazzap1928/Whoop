@@ -668,7 +668,7 @@ class _ShellState extends State<AppMainShell> implements GuideShellLink {
       // never saw one.
       _markOnboarded();
       _consume();
-      // The one-time "Back up to Harry?" question: only here, in the main
+      // The one-time "Back up to the real Harry?" question: only here, in the main
       // app, and only with a band paired. Checked again on each return to
       // the app so "ask once more after 3 days" needs no cold start.
       _askBackupConsent();

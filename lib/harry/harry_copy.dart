@@ -1,7 +1,8 @@
 // harry_copy.dart — every line Harry's engine can put in front of Emma.
 //
-// One place, so the wording is a test and no screen invents its own. The
-// first-open note and the Settings page are written in stage 3.
+// One place, so the wording is a test and no screen invents its own.
+// Plain UK English, shown as written: like the private backup's wording,
+// none of it goes through the translation files.
 
 /// Why a request did not produce an answer.
 enum HarryFailure {
@@ -52,3 +53,62 @@ const String kHarryCutOff = 'Harry got cut off. Ask him to carry on.';
 
 /// Shown in place of an answer the AI declined to give (`refusal`).
 const String kHarryRefused = "Harry can't help with that one.";
+
+/// Settings > Harry (AI coach).
+class HarrySettingsCopy {
+  static const title = 'Harry (AI coach)';
+  static const rowSub = 'An AI, not the real Harry';
+  static const on = 'On';
+  static const off = 'Off';
+
+  static const name = 'Harry';
+  static const aiPill = 'AI';
+  static const intro =
+      'Harry is an AI coach that answers questions about your band data. '
+      'He is not the real Harry.';
+
+  static const switchTitle = 'Use Harry';
+  static const switchOn =
+      'On. Nothing is sent until you open Harry or send a message.';
+  static const switchOff =
+      'Off. Nothing is sent. Your chats stay on this phone until you delete '
+      'them.';
+  static const notSaved = "That didn't save. Try again.";
+
+  static const seeHead = 'What Harry can see';
+  static const sentHead = "What's sent";
+  static const sent =
+      'When you open Harry or send a message: your messages, and the band '
+      'data needed to answer them, such as sleep, heart rate, recovery, '
+      "steps and workouts. They go through the real Harry's private server "
+      'to Anthropic, the company that makes the AI. Anthropic normally '
+      "deletes them within 30 days, unless they're flagged for safety or "
+      'the law requires keeping them.';
+  static const neverHead = 'Never sent';
+  static const never =
+      'Your name, location, food, medication, journal, cycle tracking or '
+      'the details of workouts you mark private, unless you type it '
+      'yourself. Day totals, such as strain and calories, still include '
+      'private workouts.';
+  static const whoHead = 'Who can read your chats';
+  static const who =
+      'Not the real Harry. He only sees how many questions you ask, what '
+      'they cost, and your thumbs up or down.';
+  static const foot =
+      "Harry can be wrong and isn't a doctor. You can turn him off here any "
+      'time.';
+
+  static const delete = "Delete Harry's chats";
+  static const deleteSub = "Every chat and today's greeting, from this phone";
+  static const deleteTitle = "Delete Harry's chats?";
+  static const deleteBody =
+      "This deletes every chat with Harry, and today's greeting, from this "
+      "phone. It can't be undone.\n\n"
+      'It does not reach messages already sent to Anthropic, which normally '
+      'deletes them within 30 days.';
+  static const deleteKeep = 'Keep them';
+  static const deleteConfirm = 'Delete';
+  static const deleted = "Harry's chats are deleted.";
+  static const deleteFailed =
+      "Some of Harry's chats couldn't be deleted. Try again.";
+}

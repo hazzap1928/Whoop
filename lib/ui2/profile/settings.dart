@@ -20,6 +20,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../backup/backup_config.dart';
+import '../../backup/privacy_copy.dart';
 import '../../compute/profile.dart'
     show plausibleAgeYears, plausibleHeightCm, plausibleWeightKg;
 import '../../data/off_lookup.dart';
@@ -47,6 +49,7 @@ import 'connected_apps.dart';
 import 'data.dart';
 import 'gallery.dart';
 import 'gestures.dart';
+import 'harry_settings.dart';
 import 'health_store.dart';
 import 'profile.dart';
 import 'report_issue.dart';
@@ -582,11 +585,23 @@ Future<void> _toggleHealthShare(BuildContext c, AppState app) async {
   if (ok == true) await app.setHealthShareConsent(true);
 }
 
+/// What a reset cannot reach, for an EmmaFit build: the private backup's
+/// copy and messages already sent for Harry. Both depend on the build and
+/// not on the switches, because switching one off un-sends nothing.
+String _resetReach() {
+  final emma = BackupConfig.fromBuild.isSet;
+  final note = PrivacyCopy.resetNote(backup: emma, harry: emma);
+  return note.isEmpty ? '' : '\n\n$note';
+}
+
 Future<void> _confirmReset(BuildContext c, AppState app) async {
   final l = AppLocalizations.of(c);
   final ok = await showDialog<bool>(
     context: c,
     builder: (d) => AlertDialog(
+      // Scrolls: the list is longer than a phone screen once the EmmaFit
+      // note is on the end, and a Text that does not fit is cut off silently.
+      scrollable: true,
       title: Text(l?.settingsResetTitle ?? 'Delete everything?'),
       // Enumerated, because the previous wording ("every measured day, session
       // and profile field") was false in about twenty places: it deleted the
@@ -606,7 +621,8 @@ Future<void> _confirmReset(BuildContext c, AppState app) async {
                 'Exported copies and backups in previous or unavailable folders '
                 'may remain. Delete those separately.\n\n'
                 'The band is unpaired, and it cannot re-send history it has already '
-                'handed over. Export from Your data first if you want a copy.'),
+                'handed over. Export from Your data first if you want a copy.') +
+            _resetReach(),
       ),
       actions: [
         TextButton(
@@ -1155,6 +1171,10 @@ class MoreSettingsView extends StatelessWidget {
                       onTap: () => goto(c, const StepCalibrationScreen())),
                 ]),
                 settingsGroup(c, l?.settingsGroupPrivacy ?? 'Privacy', [
+                  // Harry, the AI coach: his switch, what he can see, and
+                  // deleting his chats. First in Privacy, never behind
+                  // Advanced. Absent in a build with no server for him.
+                  if (HarrySettingsRow.shown) const HarrySettingsRow(),
                   if (!simple) crashRow,
                   SetRow(LucideIcons.messageSquareWarning, C.orange,
                       l?.settingsReportIssueRowTitle ?? 'Report an issue',

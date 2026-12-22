@@ -1,13 +1,16 @@
-// backup_remote.dart — the far end of the backup: Harry's Supabase project.
+// backup_remote.dart — the far end of the backup: the real Harry's Supabase
+// project.
 //
 // [BackupRemote] is the whole surface the engine needs, so the tests run
 // against a fake and never touch a network. [SupabaseBackupRemote] is the
 // real one. It is created lazily, on the first run AFTER she has said yes.
-// The client itself lives in supabase_gateway.dart, shared with Harry.
+// The client itself lives in supabase_gateway.dart, shared with Harry, the
+// AI coach, who may have made the sign-in already if she used him first.
 //
 // The account is anonymous: the app signs in once and the session is kept on
-// the phone and refreshed by the client. If the session is ever gone for
-// good, a new anonymous account is made and the backup carries on under it.
+// the phone and refreshed by the client. Only if Supabase says the session
+// is gone for good is a new anonymous account made; the backup then carries
+// on under it.
 
 import 'dart:async';
 
@@ -19,7 +22,7 @@ abstract class BackupRemote {
   /// Returns the signed-in account id, signing in anonymously if needed.
   Future<String> ensureSignedIn();
 
-  /// Harry's remote off-switch (`app_config.backup_enabled`).
+  /// The real Harry's remote off-switch (`app_config.backup_enabled`).
   Future<bool> fetchEnabled();
 
   Future<void> upsertHr(String userId, List<Map<String, Object?>> rows);

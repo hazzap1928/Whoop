@@ -312,6 +312,11 @@ const _notComponents = {
   // the repository, and reloads when the period changes.
   // emma_health_trend_test.dart pumps it with preloaded data, state by state.
   'HealthTrendScreen',
+  // Settings > Harry (AI coach): a Scaffold route that reads and saves his
+  // switch and deletes his chat files. `HarrySettingsView` is the pure half
+  // and is what harry_settings_test.dart pumps, at normal and large text.
+  // (The row that opens it, and his mark, are gallery cases.)
+  'HarrySettingsScreen', 'HarrySettingsView',
   // EmmaFit Start workout: a route that opens a real session through the
   // ActivityHost it is given.
   'StartWorkoutScreen',

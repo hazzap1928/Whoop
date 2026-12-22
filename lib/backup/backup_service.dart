@@ -5,8 +5,11 @@
 // the app coming to the front, and starts a run in the background. Nothing
 // here is awaited by the UI or the Bluetooth path, and a run never throws.
 //
-//   * Nothing is contacted until she has tapped "Yes, back up" (or turned
-//     the switch on in Settings). Not the sign-in, not the run log.
+//   * The backup contacts nothing until she has tapped "Yes, back up" (or
+//     turned the switch on in Settings). Not the sign-in, not the run log.
+//     (Harry, the AI coach, has his own switch and is on by default: if she
+//     uses him first, he makes the shared anonymous sign-in. That sends no
+//     band data to the backup. See supabase_gateway.dart.)
 //   * Off stops uploads straight away, including a run already under way.
 //     Nothing is deleted.
 //   * One run at a time. Automatic runs are at most [kBackupMinGap] apart.

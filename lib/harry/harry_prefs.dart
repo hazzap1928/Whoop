@@ -6,6 +6,8 @@
 //
 // Neither touches the private backup's switch, and nothing here reads it.
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import '../state/prefs.dart';
 
 class HarryPrefs {
@@ -21,7 +23,15 @@ class HarryPrefs {
   static bool get enabled => Prefs.loaded && Prefs.getBool(kEnabled, true);
 
   /// Her Settings switch. True only if the choice was really saved.
-  static Future<bool> setEnabled(bool on) => Prefs.setBoolAcked(kEnabled, on);
+  static Future<bool> setEnabled(bool on) async {
+    final saved = await Prefs.setBoolAcked(kEnabled, on);
+    if (saved) changes.value++;
+    return saved;
+  }
+
+  /// Ticks when the switch is changed, for a screen whose wording depends
+  /// on it.
+  static final ValueNotifier<int> changes = ValueNotifier(0);
 
   static bool get noteSeen => Prefs.getBool(kNoteSeen, false);
   static void markNoteSeen() => Prefs.setBool(kNoteSeen, true);

@@ -6,10 +6,10 @@ Edge ("the App") is an independent, open-source project. It is not affiliated
 with, sponsored by, or endorsed by WHOOP, Inc.
 
 **How the App is distributed**
-There is currently one distribution channel: GitHub Releases. There is no App
-Store or Play Store build of the App today, and nothing in this policy depends
-on which channel you installed from. If that changes, this policy changes with
-it.
+This copy of the App, EmmaFit, is given out privately through Apple's
+TestFlight. There is no public App Store or Play Store build of it, and
+nothing in this policy depends on which channel you installed from. If that
+changes, this policy changes with it.
 
 **We do not collect your health data**
 Your health information is processed and stored entirely on your device. We do
@@ -17,9 +17,11 @@ not upload it, we do not operate a backend that receives it, and we never see
 it — *unless you explicitly switch on health data contribution, or separately
 enable AI Coach or Health app integration, described below, which send specific
 data to services you configure, or attach your database to an issue report.
-In an EmmaFit build there is one more: the private backup, described below,
-which copies your band data to Harry's private database once you have said
-yes to it.*
+In an EmmaFit build there are two more, both described below: the private
+backup, which copies your band data to the real Harry's private database once
+you have said yes to it, and Harry, the AI coach, who is on unless you switch
+him off and sends your messages and the band data needed to answer them, only
+when you ask him something.*
 
 Health data contribution is **off by default**, and it is off unless you turn
 it on yourself in Settings › Privacy › "Contribute my health data". When it is
@@ -42,9 +44,11 @@ responsibility; it is not covered by this policy.
 **Private backup (EmmaFit builds only, optional)**
 
 EmmaFit can keep a private copy of the band data in a database run by
-Harry, the person who built this copy of the app for you. It is **off until
-you say yes**: the app asks once, after the band is paired, and nothing is
-sent, not even a sign-in, before you tap "Yes, back up". A build made
+the real Harry, the person who built this copy of the app for you. It is
+**off until you say yes**: the app asks once, after the band is paired, and
+the backup sends nothing before you tap "Yes, back up". (The AI coach, below,
+is separate; if you use him first, he makes the anonymous sign-in the backup
+would otherwise make.) A build made
 without the backup's settings cannot send anything at all, and Settings
 says "Backup isn't set up in this build".
 
@@ -67,12 +71,12 @@ says "Backup isn't set up in this build".
   The sensor's readings stay on the phone; each day's step total goes in
   the private backup as part of that day's result, listed above. Settings →
   "Count steps with my iPhone" turns it off.
-- **Who can see it:** only Harry. The app signs in with an anonymous
+- **Who can see it:** only the real Harry. The app signs in with an anonymous
   account that holds no name or email, and the database only lets that
   account write its own rows.
 - **Turning it off:** Me → Band & data → Private backup. Off stops uploads
-  straight away. It does not delete what was already sent; ask Harry to
-  delete it and he will.
+  straight away. It does not delete what was already sent; ask the real
+  Harry to delete it and he will.
 - Your yes belongs to this phone. Restoring a phone backup on another
   phone does not turn the private backup on there; you are asked again.
 - It runs in the background after a band sync and when the app opens, and
@@ -81,19 +85,24 @@ says "Backup isn't set up in this build".
 **Harry, the AI coach (EmmaFit builds only)**
 
 EmmaFit has an AI coach called Harry. He is an AI, not the real Harry who
-built this copy of the app. This version contains Harry's engine but no
-screen or button for him yet, so nothing described here is sent until a
-later version adds one.
+built this copy of the app. This version has his page in Settings
+(Settings › Privacy › "Harry (AI coach)") with his on/off switch and
+"Delete Harry's chats". The chat itself arrives in a later version; until
+then nothing described here is sent.
 
 - **When anything is sent:** only when you open Harry or send him a
   message. Never when the app starts, never in the background, and never
   while Harry is switched off. He is on by default and has his own on/off
-  setting, separate from the private backup's: neither changes the other.
+  switch in Settings › Privacy › "Harry (AI coach)", separate from the
+  private backup's: neither changes the other. Off stops all sending at
+  once and keeps your chats on this phone until you delete them.
 - **What is sent:** your messages, and the band data needed to answer them
   (sleep, heart rate, HRV, recovery, strain, breathing rate, skin
   temperature, stress, steps, calories and workouts). It goes to the real
   Harry's private server, which passes it to Anthropic, the company that
-  makes the AI, to write the reply.
+  makes the AI, to write the reply. Anthropic normally deletes them within
+  30 days, unless they're flagged for safety or the law requires keeping
+  them.
 - **What the app never adds:** your name, location, food, medication,
   journal, cycle tracking, ECG readings, calendar, weather, anything
   imported from Apple Health, and the details of workouts you marked
@@ -108,7 +117,10 @@ later version adds one.
   do not move to a new phone. The real Harry cannot read them: his server
   keeps only counts (questions, amount of text, cost, errors, thumbs up or
   down).
-  "Reset all data" deletes them.
+  "Delete Harry's chats" on his Settings page deletes every chat and
+  today's greeting from this phone, whether he is on or off. "Reset all
+  data" deletes them too. Neither can delete what was already sent to
+  Anthropic.
 - Harry can be wrong and is not a doctor.
 
 **Anonymous diagnostics**
@@ -324,8 +336,11 @@ We do not sell your data. We do not send your health data to WHOOP, Inc. or
 any advertising network. We do not require a WHOOP account or credentials to
 use the App. We do not operate a backend that stores your health data, except an issue
 report you choose to send with your database attached (see Issue reports).
-In an EmmaFit build, the private backup you said yes to is stored in Harry's
-private database (see Private backup); it goes to nobody else, and not to
+In an EmmaFit build, the private backup you said yes to is stored in the real
+Harry's private database (see Private backup) and goes to nobody else. When
+you ask Harry, the AI coach, something, your messages and the band data
+needed to answer them go through the real Harry's private server to Anthropic
+(see Harry, the AI coach); that server keeps only counts. Neither goes to
 OpenStrap or WHOOP.
 
 **Your controls**
@@ -342,7 +357,9 @@ moment you tap it:
 
 You can also disable AI Coach or Health app integration at any time in Settings
 if you'd previously turned them on. In an EmmaFit build, the private backup
-has its own switch: Me → Band & data → Private backup.
+has its own switch: Me → Band & data → Private backup. Harry, the AI coach,
+has his: Settings › Privacy › "Harry (AI coach)". It is on by default, off
+stops all sending at once, and the same page has "Delete Harry's chats".
 
 **Getting your data out, and deleting it**
 Settings › Your data exports everything the App holds: your derived days,
@@ -355,7 +372,8 @@ the database, every preference, any AI key you stored, the home-screen widget's
 copy of your numbers, and every scheduled reminder. The dialog lists what it
 covers. It is not reversible and the band cannot re-send history it has already
 handed over, so export first if you want a copy. It does not delete a copy
-already in the private backup.
+already in the private backup, or messages already sent to Anthropic for
+Harry, the AI coach.
 
 Uninstalling the App deletes all of your locally stored data immediately.
 That's the whole picture *unless* you had separately enabled one of the
@@ -370,7 +388,10 @@ sent:
   retained and governed by that platform's own data controls, not by us —
   manage or delete them from that app directly.
 - In an EmmaFit build, the copy already in the private backup stays in
-  Harry's private database until you ask him to delete it.
+  the real Harry's private database until you ask him to delete it.
+- In an EmmaFit build, messages already sent to Anthropic for Harry, the AI
+  coach, are normally deleted by Anthropic within 30 days, unless they're
+  flagged for safety or the law requires keeping them.
 
 **Children**
 This App is not directed to children under 13 (or the relevant age of digital
@@ -381,4 +402,5 @@ We may update this policy; material changes will be reflected here with an
 updated date.
 
 **Contact**
-Questions about this policy: abdulsaheel81@gmail.com.
+Questions about this policy: open an issue on this copy's GitHub page,
+https://github.com/hazzap1928/Whoop.

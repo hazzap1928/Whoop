@@ -48,6 +48,7 @@ import '../../models/metric.dart';
 import '../../models/activity_suggestion.dart';
 import '../screens/detected_activities.dart';
 import '../guides/help_entry.dart';
+import 'harry_settings.dart' show HarrySettingsRow;
 import '../screens/slot_scrub.dart';
 import '../screens/stress_day.dart';
 import '../activity/catalogue.dart';
@@ -637,6 +638,14 @@ Map<String, Widget> componentCases() => {
       // The newest day: forward is dead, and the label reads Today rather than
       // a date. Both halves of that are the honesty — there is no day after
       // this one, and saying so beats a live arrow that does nothing.
+      // Harry's mark, at the Settings row's size and the Today button's.
+      'harry_mark': const Row(mainAxisSize: MainAxisSize.min, children: [
+        HarryMark(size: 32),
+        SizedBox(width: S.x4),
+        HarryMark(size: 56),
+      ]),
+      // The Settings row that opens Harry's page. Reads the stored switch.
+      'harry_settings_row': const HarrySettingsRow(configured: true),
       'day_nav_today': DayNav(
           day: _navDays.first, days: _navDays, onDay: (_) {}),
       // Swipe between days: the page it wraps, at rest, under the one-time

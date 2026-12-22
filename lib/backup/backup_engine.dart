@@ -7,7 +7,7 @@
 // Order of a run:
 //   1. Off, or no internet → stop, nothing is contacted.
 //   2. Sign in (anonymous, kept between runs).
-//   3. Read Harry's remote off-switch. False → upload nothing.
+//   3. Read the real Harry's remote off-switch. False → upload nothing.
 //   4. Heart-rate minutes, then workouts, then days and sleeps: oldest
 //      first, in batches of at most [kBackupBatchRows] rows. After each
 //      batch lands, what it covered is saved, so a run that is cut short

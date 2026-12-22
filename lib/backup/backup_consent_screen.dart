@@ -1,4 +1,7 @@
-// backup_consent_screen.dart — the one-time "Back up to Harry?" question.
+// backup_consent_screen.dart — the one-time "Back up to the real Harry?"
+// question. ("Harry" alone is the AI coach now, so the person who runs the
+// backup is always "the real Harry". Wording only: who is asked, and when,
+// is unchanged.)
 //
 // Shown once the main app is reached with a band paired, never before.
 // Nothing is sent until she taps "Yes, back up". "Not now" is asked again
@@ -13,11 +16,11 @@ import '../ui2/ui2.dart';
 import 'backup_service.dart';
 
 class BackupConsentCopy {
-  static const title = 'Back up to Harry?';
+  static const title = 'Back up to the real Harry?';
   static const body =
-      "EmmaFit can send a copy of your band data to Harry's private "
-      "database, so nothing is lost if your phone is, and he can spot "
-      'problems with the app.';
+      "EmmaFit can send a copy of your band data to the real Harry's "
+      'private database, so nothing is lost if your phone is, and he can '
+      'spot problems with the app.';
   static const sentHead = "What's sent";
   static const sent =
       'Heart rate (one reading a minute), your daily scores, sleep and '
@@ -26,7 +29,8 @@ class BackupConsentCopy {
   static const never =
       'Your name, location, journal, food, medication or cycle tracking.';
   static const foot =
-      'Only Harry can see it. You can turn this off any time in Settings.';
+      'Only the real Harry can see it. You can turn this off any time in '
+      'Settings.';
   static const yes = 'Yes, back up';
   static const notNow = 'Not now';
 }

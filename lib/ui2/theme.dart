@@ -205,6 +205,12 @@ class C {
   static const teal = Color(0xFF14B8A6);
   static const yellow = Color(0xFFEAB308);
   static const pink = accentDeepLine;
+
+  /// Harry, the AI coach: the blue of his mark (ring and H) and the dark
+  /// circle behind it. For the mark and small accents only; buttons stay
+  /// [accent].
+  static const harry = Color(0xFF6FA8FF);
+  static const harryWell = Color(0xFF1B2230);
   static const indigo = sleep;
 
   /// Two light blues the ramps need and nothing else does: the light-sleep

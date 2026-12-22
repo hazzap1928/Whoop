@@ -564,6 +564,9 @@ class DevicePickerView extends StatelessWidget {
   /// Whether the private backup is on. Null reads the real setting.
   final bool? privateBackup;
 
+  /// Whether Harry, the AI coach, is on. Null reads the real setting.
+  final bool? harry;
+
   const DevicePickerView({
     super.key,
     required this.query,
@@ -586,6 +589,7 @@ class DevicePickerView extends StatelessWidget {
     this.notice,
     this.locked = false,
     this.privateBackup,
+    this.harry,
   });
 
   static DeviceKind? _kindOf(String entryId) =>
@@ -750,14 +754,15 @@ class DevicePickerView extends StatelessWidget {
                     Icon(LucideIcons.shieldCheck, size: 18, color: p.on(C.blue)),
                     const SizedBox(width: S.x3),
                     Expanded(
-                      // True only while the private backup is off; with it
-                      // on, say where the copy goes.
-                      child: PrivateBackupAware(
-                        pinned: privateBackup,
-                        builder: (_, on) => Text(
-                          on
-                              ? PrivacyCopy.noteBackupOn
-                              : (l?.devicePickerPrivacyNote ??
+                      // "Everything stays" is true only while the private
+                      // backup and Harry are both off; with either on, say
+                      // what goes where.
+                      child: PrivacyAware(
+                        backup: privateBackup,
+                        harry: harry,
+                        builder: (_, backupOn, harryOn) => Text(
+                          PrivacyCopy.note(backup: backupOn, harry: harryOn) ??
+                              (l?.devicePickerPrivacyNote ??
                                   'Everything stays on this phone. Nothing is '
                                       'sent anywhere unless you choose to '
                                       'export it.'),

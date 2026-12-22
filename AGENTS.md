@@ -66,7 +66,8 @@ Line counts drift constantly; don't trust a number here, `wc -l` the file.
 - `notify/` — `notification_center.dart` is the **single emitter**;
   `fired_keys.dart` is the persistent fire-once guard.
 - `coach/` — read-only SQL over allow-listed `v_*` views behind a deny-list guard.
-- `harry/` — EmmaFit's AI coach engine (no UI yet): its own client and
+- `harry/` — EmmaFit's AI coach engine (Settings page in
+  `ui2/profile/harry_settings.dart`; no chat UI yet): its own client and
   Anthropic-format history, three read-only tools, and `harry_db.dart`, a
   narrower surface over the coach's SQL guard (five views, each shadowed by a
   TEMP view that lists its columns, keys and curves by name). Separate from

@@ -734,6 +734,9 @@ class WelcomeView extends StatelessWidget {
   /// Whether the private backup is on. Null reads the real setting.
   final bool? privateBackup;
 
+  /// Whether Harry, the AI coach, is on. Null reads the real setting.
+  final bool? harry;
+
   const WelcomeView({
     super.key,
     required this.onNew,
@@ -742,6 +745,7 @@ class WelcomeView extends StatelessWidget {
     this.outcome,
     this.onContinue,
     this.privateBackup,
+    this.harry,
   });
 
   @override
@@ -766,15 +770,18 @@ class WelcomeView extends StatelessWidget {
               style: F.body.copyWith(color: p.ink2),
             ),
             const SizedBox(height: S.x6),
-            // "Private backup" only when she has really turned it on.
-            PrivateBackupAware(
-              pinned: privateBackup,
-              builder: (_, on) => Pill(
-                  on
-                      ? PrivacyCopy.pillBackupOn
-                      : (l?.pillLocalNoCloud ?? 'On your phone'),
+            // Plain "On your phone" only while nothing can leave it: the
+            // private backup and Harry each add their part when on.
+            PrivacyAware(
+              backup: privateBackup,
+              harry: harry,
+              builder: (_, backupOn, harryOn) => Pill(
+                  PrivacyCopy.pill(backup: backupOn, harry: harryOn) ??
+                      (l?.pillLocalNoCloud ?? 'On your phone'),
                   C.green,
-                  icon: LucideIcons.shieldCheck),
+                  icon: LucideIcons.shieldCheck,
+                  // The longer ones need a second line on a narrow phone.
+                  wrap: backupOn || harryOn),
             ),
             const SizedBox(height: S.x8),
             // With a report to read, the only way on is Continue below it, so

@@ -1058,7 +1058,7 @@ class ProfileHomeView extends StatelessWidget {
                       valueColour: backupColour,
                       onTap: onBackup,
                     ),
-                    // The copy sent to Harry's private database (lib/backup/).
+                    // The copy sent to the real Harry's private database (lib/backup/).
                     // Its own switch; the status line is the backup's own.
                     ValueListenableBuilder<BackupStatus>(
                       valueListenable: BackupService.instance.status,
