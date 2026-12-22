@@ -502,6 +502,17 @@ void main() {
     });
   });
 
+  test('a greeting that cannot be saved is still shown', () async {
+    // Something else sits where Harry's folder should be, so saving throws.
+    final root = await harryFolder();
+    File('${root.path}/harry').writeAsStringSync('in the way');
+    final server = FakeServer([reply([text('a good night behind you.')], 'end_turn')]);
+    final g = await engineFor(server).greeting();
+    expect(g.ok, isTrue);
+    expect(g.text, 'a good night behind you.');
+    expect(server.requests, hasLength(1));
+  });
+
   group('chats on the phone', () {
     test('new chat, past chats, delete all', () async {
       final dir = Directory('${(await harryFolder()).path}/harry');

@@ -198,8 +198,13 @@ class HarryEngine {
       }
       final text = _textOf(reply.content);
       if (text.isEmpty) return const HarryResult.failed(HarryFailure.noAnswer);
-      await HarryStore.saveGreeting(
-          HarryGreeting(day: day, text: text, snapshot: snapshot), gen, epoch);
+      try {
+        await HarryStore.saveGreeting(
+            HarryGreeting(day: day, text: text, snapshot: snapshot), gen, epoch);
+      } catch (_) {
+        // A greeting that cannot be saved is still shown: the server has
+        // already written it and counted it against today's allowance.
+      }
       return HarryResult.ok(text: text);
     } on HarryException catch (e) {
       return HarryResult.failed(e.failure);
