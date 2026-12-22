@@ -20,8 +20,9 @@ data to services you configure, or attach your database to an issue report.
 In an EmmaFit build there are two more, both described below: the private
 backup, which copies your band data to the real Harry's private database once
 you have said yes to it, and Harry, the AI coach, who is on unless you switch
-him off and sends your messages and the band data needed to answer them, only
-when you ask him something.*
+him off. When you open him he sends a short summary of your band data so he
+can greet you, and when you send him a message he sends that message and the
+band data needed to answer it. Nothing is sent before you open him.*
 
 Health data contribution is **off by default**, and it is off unless you turn
 it on yourself in Settings › Privacy › "Contribute my health data". When it is
@@ -85,22 +86,39 @@ says "Backup isn't set up in this build".
 **Harry, the AI coach (EmmaFit builds only)**
 
 EmmaFit has an AI coach called Harry. He is an AI, not the real Harry who
-built this copy of the app. This version has his page in Settings
-(Settings › Privacy › "Harry (AI coach)") with his on/off switch and
-"Delete Harry's chats". The chat itself arrives in a later version; until
-then nothing described here is sent.
+built this copy of the app. A round blue "H" button sits in the bottom
+corner of Today. Tapping it opens Harry in a sheet over Today: a short
+greeting about your day, three suggested questions, and a box to ask your
+own. The first time, a small note above the greeting says he is an AI and
+where your messages go; it stays until you tap "Got it" and blocks nothing.
+The sheet's "..." menu has New chat, Past chats, Delete chats and About
+Harry, which opens his page in Settings (Settings › Privacy ›
+"Harry (AI coach)") with his on/off switch and "Delete Harry's chats". While
+he is switched off the button is hidden.
 
-- **When anything is sent:** only when you open Harry or send him a
-  message. Never when the app starts, never in the background, and never
-  while Harry is switched off. He is on by default and has his own on/off
-  switch in Settings › Privacy › "Harry (AI coach)", separate from the
-  private backup's: neither changes the other. Off stops all sending at
-  once and keeps your chats on this phone until you delete them.
-- **What is sent:** your messages, and the band data needed to answer them
-  (sleep, heart rate, HRV, recovery, strain, breathing rate, skin
+- **When anything is sent:** when you open Harry, when you send him a
+  message, and when you tap a thumb. Opening him counts: the first time you
+  open him each day, the app sends a summary of today and the seven most
+  recent days your band recorded before it, so he can write the greeting.
+  After that the day's greeting is kept on the phone, and opening him again
+  that day sends nothing (unless the greeting failed, in which case opening
+  him tries once more). If the app has no band data at all, he says so
+  himself and nothing is sent. A thumbs up or down sends only "up" or
+  "down". Never when the app starts, never in the background, never before
+  your first tap on his button, and never while Harry is switched off. He
+  is on by default and has his own on/off switch in Settings › Privacy ›
+  "Harry (AI coach)", separate from the private backup's: neither changes
+  the other. Off stops all sending at once and keeps your chats on this
+  phone until you delete them.
+- **What is sent:** for the greeting, the summary above (recovery, strain
+  and sleep for today, and each day's band figures for those seven days).
+  For a question, your messages in that chat and the band data needed to
+  answer them (sleep, heart rate, HRV, recovery, strain, breathing rate, skin
   temperature, stress, steps, calories and workouts). It goes to the real
   Harry's private server, which passes it to Anthropic, the company that
-  makes the AI, to write the reply. Anthropic normally deletes them within
+  makes the AI, to write the reply. Both the summary and each message
+  carry your phone's date, time and time zone, so he knows what "today" and
+  "last night" mean. Anthropic normally deletes them within
   30 days, unless they're flagged for safety or the law requires keeping
   them.
 - **What the app never adds:** your name, location, food, medication,
@@ -117,10 +135,14 @@ then nothing described here is sent.
   do not move to a new phone. The real Harry cannot read them: his server
   keeps only counts (questions, amount of text, cost, errors, thumbs up or
   down).
-  "Delete Harry's chats" on his Settings page deletes every chat and
-  today's greeting from this phone, whether he is on or off. "Reset all
+  "Delete Harry's chats" on his Settings page, and "Delete chats" in the
+  sheet's menu, ask the same question and delete every chat and today's
+  greeting from this phone, whether he is on or off. An open sheet clears
+  at once, and an answer still on its way is neither shown nor saved. "Reset all
   data" deletes them too. Neither can delete what was already sent to
   Anthropic.
+- **What he shows:** text, simple bold and lists, and charts drawn on the
+  phone. An answer cannot load a picture or open a link.
 - Harry can be wrong and is not a doctor.
 
 **Anonymous diagnostics**
@@ -165,16 +187,21 @@ after 90 days. You can delete a report sooner at any time from "My reports" on t
 screen. "Share locally" hands the report to your phone's share sheet and uploads nothing; that ZIP is not encrypted.
 
 **Update checks**
-Because the App is distributed outside an app store, it can check our release
-server for a newer version and for any urgent notice we need to show you. That
-check is a plain request for a small file: it carries no health data, no
-account and no identifier, but like any network request it discloses your IP
-address (and therefore your approximate location) and the time you opened the
-App. It runs when the App starts and when you bring it back to the foreground.
+EmmaFit comes through TestFlight, and TestFlight is what tells you about a
+new version and installs it. This copy makes no update check of its own: the
+check below is left out when EmmaFit is built, so no such request is made and
+Settings has no "Check for updates" switch.
 
-You can turn it off in Settings › Privacy › "Check for updates", and then the
-App makes no network request of its own accord at all. It is on by default
-because a sideloaded app has no store to tell you a security fix exists.
+The check exists for copies of the App handed out outside an app store
+(an Android file installed by hand), and only when the person building that
+copy turns it on. Such a copy can check its release server for a newer
+version and for any urgent notice. That check is a plain request for a small
+file: it carries no health data, no account and no identifier, but like any
+network request it discloses your IP address (and therefore your approximate
+location) and the time you opened the App. It runs when the App starts and
+when you bring it back to the foreground. In such a copy it is on by default,
+because an app installed by hand has no store to tell you a security fix
+exists, and Settings › Privacy › "Check for updates" turns it off.
 
 **Barcode lookup for food logging**
 The food log can read a barcode with the camera and fill in the nutrition
@@ -338,9 +365,10 @@ use the App. We do not operate a backend that stores your health data, except an
 report you choose to send with your database attached (see Issue reports).
 In an EmmaFit build, the private backup you said yes to is stored in the real
 Harry's private database (see Private backup) and goes to nobody else. When
-you ask Harry, the AI coach, something, your messages and the band data
-needed to answer them go through the real Harry's private server to Anthropic
-(see Harry, the AI coach); that server keeps only counts. Neither goes to
+you open Harry, the AI coach, or send him a message, a summary of your band
+data, your messages and the band data needed to answer them go through the
+real Harry's private server to Anthropic (see Harry, the AI coach); that
+server keeps only counts. Neither goes to
 OpenStrap or WHOOP.
 
 **Your controls**
@@ -350,8 +378,9 @@ moment you tap it:
   collection immediately.
 - **Contribute my health data** — off by default; turning it off stops any
   further upload immediately, and the App tells you when the last one was.
-- **Check for updates** — turning it off stops the App making any network
-  request of its own accord.
+- **Check for updates** — only in a copy installed by hand that has the
+  check built in (not EmmaFit, see Update checks); turning it off stops the
+  App making any network request of its own accord.
 - **Look barcodes up online** — on by default; turning it off stops any
   further lookup immediately, and the food log keeps working by hand.
 
@@ -402,5 +431,5 @@ We may update this policy; material changes will be reflected here with an
 updated date.
 
 **Contact**
-Questions about this policy: open an issue on this copy's GitHub page,
+Questions about this policy: this copy's page on GitHub is
 https://github.com/hazzap1928/Whoop.

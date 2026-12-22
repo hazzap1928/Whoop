@@ -483,8 +483,11 @@ void main() {
         'content': [text('you slept well. How do you feel?')],
       });
       expect(serverKind(server.bodies[1]), 'question');
-      // The greeting is not a chat bubble: the screen draws it itself.
-      expect(engine.transcript.first.text, 'great');
+      // The chat shows the greeting it began with, as its own kind of item:
+      // the screen puts "Hey Emma, " in front of it.
+      expect(engine.transcript.first.kind, HarryItemKind.greeting);
+      expect(engine.transcript.first.text, 'you slept well. How do you feel?');
+      expect(engine.transcript[1].text, 'great');
     });
 
     test('thumbs', () async {

@@ -27,8 +27,8 @@ class PrivacyCopy {
       switch ((backup, harry)) {
         (false, false) => null,
         (true, false) => pillBackupOn,
-        (false, true) => 'On your phone · AI coach when you ask',
-        (true, true) => 'On your phone · private backup · AI coach when you ask',
+        (false, true) => 'On your phone · AI coach when you open him',
+        (true, true) => 'On your phone · private backup · AI coach when you open him',
       };
 
   static const _backupGoes =

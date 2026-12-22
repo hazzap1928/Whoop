@@ -54,6 +54,70 @@ const String kHarryCutOff = 'Harry got cut off. Ask him to carry on.';
 /// Shown in place of an answer the AI declined to give (`refusal`).
 const String kHarryRefused = "Harry can't help with that one.";
 
+/// The greeting when the app has no band data for today or any day before it:
+/// a new band, or one that has not synced for a while. Written by the app,
+/// so it holds no numbers and nothing is sent. It follows "Hey Emma, ", like
+/// a greeting from the server.
+const String kHarryNoData =
+    "I don't have any recent band data to look at. Once your band has "
+    'synced, ask me about your sleep, recovery or strain.';
+
+/// The button on Today, and the sheet it opens.
+class HarrySheetCopy {
+  /// What a screen reader says for the round button on Today.
+  static const buttonLabel = 'Ask Harry, your AI coach';
+
+  static const name = 'Harry';
+  static const aiPill = 'AI';
+  static const menuLabel = 'More';
+  static const close = 'Close Harry';
+
+  /// The one-time note above the first greeting. It blocks nothing.
+  static const note =
+      'Harry is an AI, not the real Harry. To answer you, he sends your '
+      'messages and band data to Anthropic, the company that makes the AI. '
+      'More in Settings.';
+  static const noteGotIt = 'Got it';
+
+  /// "Hey Emma, " in front of the greeting; "Hey, " when she has no name set.
+  static String hey(String name) => name.isEmpty ? 'Hey, ' : 'Hey $name, ';
+
+  static const suggestions = [
+    'How was my sleep this week?',
+    'Why is my recovery what it is?',
+    'What should I do today?',
+  ];
+
+  static const boxHint = 'Ask Harry anything';
+  static const send = 'Send';
+  static const thumbUp = 'Good answer';
+  static const thumbDown = 'Not a good answer';
+
+  static const waiting = "Harry's looking at your data";
+  static const waitingGreeting = 'Harry is having a look at your day';
+  static const busyElsewhere = "Harry's still answering in your other chat.";
+  static const footer = 'Harry is an AI and can be wrong. Not medical advice.';
+
+  /// The quiet count, shown once she is down to five.
+  static String questionsLeft(int n) => switch (n) {
+        <= 0 => 'No questions left today',
+        1 => '1 question left today',
+        _ => '$n questions left today',
+      };
+
+  static const menuNew = 'New chat';
+  static const menuPast = 'Past chats';
+  static const menuDelete = 'Delete chats';
+  static const menuAbout = 'About Harry';
+
+  static const pastTitle = 'Past chats';
+  static const pastBack = 'Back to the chat';
+  static const pastEmpty = 'No past chats yet.';
+  static const pastUntitled = 'Untitled chat';
+  static const pastAnswering = 'Harry is answering';
+  static const pastGone = "That chat couldn't be opened.";
+}
+
 /// Settings > Harry (AI coach).
 class HarrySettingsCopy {
   static const title = 'Harry (AI coach)';

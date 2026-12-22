@@ -317,6 +317,14 @@ const _notComponents = {
   // and is what harry_settings_test.dart pumps, at normal and large text.
   // (The row that opens it, and his mark, are gallery cases.)
   'HarrySettingsScreen', 'HarrySettingsView',
+  // Harry's chat sheet and the round button on Today that opens it. The
+  // sheet is a modal route's whole content: it owns a text box, a pulse and
+  // a drag, and everything it shows comes from a HarrySession that reads
+  // chat files and talks to his server. The button reads the stored switch
+  // and opens that sheet, so a gallery cell would open a real chat.
+  // harry_sheet_test.dart pumps both against a fake server, including at
+  // large text, on a small phone and with the keyboard up.
+  'HarryButton', 'HarrySheet',
   // EmmaFit Start workout: a route that opens a real session through the
   // ActivityHost it is given.
   'StartWorkoutScreen',

@@ -77,6 +77,12 @@ import '../profile/wearable_numbers.dart'
     show WearableCells, kHomeWearableRows;
 import '../ui2.dart';
 import '../guides/help_entry.dart';
+import '../../harry/harry_client.dart';
+import '../../harry/harry_engine.dart';
+import '../../harry/harry_tools.dart';
+import '../harry/harry_session.dart';
+import '../harry/harry_sheet.dart';
+import '../profile/harry_settings.dart' show HarrySettingsRow;
 import 'ai_briefing.dart' show AiBriefingScreen;
 import 'coach.dart';
 import 'detected_activities.dart';
@@ -101,8 +107,17 @@ import '../widgets/day_swipe.dart';
 /// Page padding. The bottom inset clears the shell's floating nav.
 const pad = EdgeInsets.fromLTRB(S.x4, 0, S.x4, S.x16 + S.x8);
 
-/// Today's own padding: the EmmaFit brief's 18 pt sides.
-const _todayPad = EdgeInsets.fromLTRB(18, 0, 18, S.x16 + S.x8);
+/// Today's own padding: the EmmaFit brief's 18 pt sides. The bottom inset
+/// also has to clear the round Harry button that floats over the end of the
+/// scroll, so the last card is never under it ([kTodayBottomPad]).
+const _todayPad = EdgeInsets.fromLTRB(18, 0, 18, kTodayBottomPad);
+
+/// The room under Today's last card: the Harry button, its margin, and a
+/// gap above it. Never less than the page's usual inset.
+const double kTodayBottomPad = kHarryButtonSize + kHarryButtonMargin + S.x6 >
+        S.x16 + S.x8
+    ? kHarryButtonSize + kHarryButtonMargin + S.x6
+    : S.x16 + S.x8;
 
 /// Push a detail screen. Every drill-down in ui2 goes through here.
 ///
@@ -2301,8 +2316,17 @@ class HomeScreen extends StatefulWidget {
   /// calendar, so a test of "a day later" needs to move it.
   final DateTime? now;
 
+  /// Harry, injected only by tests. Production makes its own, once, for a
+  /// build that has a server for him ([HarrySettingsRow.shown]).
+  final HarrySession? harry;
+
   const HomeScreen(
-      {super.key, this.data, this.hour, this.workoutLive, this.now});
+      {super.key,
+      this.data,
+      this.hour,
+      this.workoutLive,
+      this.now,
+      this.harry});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -2361,6 +2385,32 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
 
   /// The day switcher is folded behind the date on Today.
   bool _showDays = false;
+
+  /// Harry's chat state. Made here, not in the sheet, because Home is never
+  /// disposed: an answer still on its way when the sheet closes lands in its
+  /// own chat. Making it contacts nothing.
+  HarrySession? _harryOwn;
+  HarrySession? _harry(BuildContext c) {
+    if (widget.harry != null) return widget.harry;
+    if (_harryOwn != null) return _harryOwn;
+    if (!HarrySettingsRow.shown) return null;
+    final repo = repoOf(c);
+    if (repo == null) return null;
+    return _harryOwn = HarrySession(HarryEngine(
+        client: HarryClient(), tools: HarryTools(getToday: repo.getToday)));
+  }
+
+  /// Her name as Today greets her, for "Hey Emma, ". Empty if none is set.
+  String _harryName() {
+    String? name = _d?.name;
+    try {
+      final user = context.read<AppState>().user;
+      if (user != null) name = user['name']?.toString();
+    } catch (_) {
+      // No AppState above us (tests): the loaded name stands.
+    }
+    return (name ?? '').trim();
+  }
 
   /// The day requested by the switcher, or null for "today" — the same
   /// null-means-today convention [_load] and [HomeData.load] already used
@@ -2459,6 +2509,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
     _stripTimer?.cancel();
     _stopLive(rebuild: false);
     _lifecycle?.dispose();
+    _harryOwn?.dispose();
     super.dispose();
   }
 
@@ -2718,8 +2769,24 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
     return (word: l?.homeGreetingEvening ?? 'Good evening', icon: LucideIcons.moon, color: C.indigo);
   }
 
+  /// Today, with the round Harry button floating over its bottom right
+  /// corner, above the tab bar. The page under it is unchanged.
   @override
   Widget build(BuildContext c) {
+    final page = _page(c);
+    final harry = _harry(c);
+    if (harry == null) return page;
+    return Stack(children: [
+      Positioned.fill(child: page),
+      Positioned(
+        right: kHarryButtonMargin,
+        bottom: kHarryButtonMargin,
+        child: HarryButton(session: harry, name: _harryName),
+      ),
+    ]);
+  }
+
+  Widget _page(BuildContext c) {
     final l = AppLocalizations.of(c);
     final d = _d;
     final g = _greeting(widget.hour ?? DateTime.now().hour, l);

@@ -18,6 +18,9 @@
 //   * Nothing is sent unless a screen calls [greeting], [send] or [thumb].
 //     Creating an engine contacts nothing. The switch itself is enforced in
 //     the client, so it holds even if this file is wrong.
+//   * An engine outlives the screen that asked. A turn writes to the chat it
+//     began in, whatever is open when the answer lands, and a chat deleted
+//     while its answer is on the way gets nothing more sent for it.
 //
 // Nothing is logged here. Chats are saved on the phone only (harry_store).
 
@@ -36,12 +39,19 @@ const int kHarryMaxRounds = 10;
 
 /// What [HarryEngine.send] and [HarryEngine.greeting] report back.
 class HarryResult {
-  const HarryResult.ok({this.text}) : failure = null, restoreText = null;
+  const HarryResult.ok({this.text, this.local = false})
+      : failure = null,
+        restoreText = null;
   const HarryResult.failed(HarryFailure this.failure, {this.restoreText})
-      : text = null;
+      : text = null,
+        local = false;
 
   /// The greeting's text. For a chat turn the answer is in the transcript.
   final String? text;
+
+  /// True for a greeting written by the app itself, with nothing sent: the
+  /// line shown when the band has given it no data yet.
+  final bool local;
   final HarryFailure? failure;
 
   /// Her question, to put back in the box after a failure.
@@ -51,6 +61,34 @@ class HarryResult {
 
   /// The line to show for a failure.
   String? get message => failure == null ? null : harryFailureText(failure!);
+}
+
+/// The chat was deleted while its answer was on the way.
+class _Deleted implements Exception {
+  const _Deleted();
+}
+
+/// Whether the greeting's [snapshot] holds no band data at all: nothing for
+/// today, and nothing in the week before it but (at most) the phone's own
+/// step count.
+bool harrySnapshotIsEmpty(String snapshot) {
+  try {
+    final j = jsonDecode(snapshot);
+    if (j is! Map) return false;
+    final today = j['today'];
+    if (today is Map &&
+        ['recovery', 'strain', 'sleep_min'].any((k) => today[k] != null)) {
+      return false;
+    }
+    final days = j['last_7_days'];
+    if (days is! List) return today is Map;
+    return !days.any((d) =>
+        d is Map &&
+        d.entries.any((e) =>
+            e.value != null && e.key != 'date' && e.key != 'steps'));
+  } catch (_) {
+    return false;
+  }
 }
 
 class HarryEngine {
@@ -73,8 +111,24 @@ class HarryEngine {
   int _resetGen = ResetGate.generation;
   bool _busy = false;
 
+  // The chat whose answer is on its way, and the question asked in it.
+  HarryChat? _running;
+  String _runningQuestion = '';
+
   /// True while a question is being answered. One at a time.
   bool get busy => _busy;
+
+  /// The chat being answered right now, if any. Its title is the question
+  /// when the chat has none yet, so a list can show it before it is saved.
+  ({String id, String title})? get running {
+    final r = _running;
+    if (r == null || r.epoch != HarryStore.epoch) return null;
+    return (id: r.id, title: r.title.isEmpty ? _runningQuestion : r.title);
+  }
+
+  /// Called whenever what a screen shows may have changed: her question
+  /// appearing, an answer landing, a turn ending.
+  void Function()? onChange;
 
   /// What the chat screen shows, oldest first.
   List<HarryItem> get transcript => _open.transcript;
@@ -84,15 +138,24 @@ class HarryEngine {
 
   String get chatId => _open.id;
 
-  /// Questions left today, as the server last reported it.
-  int? questionsLeft;
+  /// Questions left today, as the server last reported it, and the local
+  /// day it said so: yesterday's count says nothing about today.
+  int? get questionsLeft =>
+      _leftDay == todayLabel() ? _questionsLeft : null;
+  int? _questionsLeft;
+  String? _leftDay;
+  void _heard(HarryReply reply) {
+    if (reply.questionsLeft == null) return;
+    _questionsLeft = reply.questionsLeft;
+    _leftDay = todayLabel();
+  }
 
   /// A chat from before "Reset all data" must not carry on after it.
   void _afterReset() {
     if (ResetGate.active || ResetGate.generation == _resetGen) return;
     _resetGen = ResetGate.generation;
     _chat = HarryChat.fresh();
-    questionsLeft = null;
+    _questionsLeft = null;
   }
 
   // ── greeting ───────────────────────────────────────────────────────────────
@@ -122,8 +185,14 @@ class HarryEngine {
       } catch (_) {
         return const HarryResult.failed(HarryFailure.noAnswer);
       }
+      // No band data yet: say so, kindly, without asking the AI to write
+      // about a day it has nothing for. Nothing is sent and nothing is saved,
+      // so the real greeting is fetched once there is something to read.
+      if (harrySnapshotIsEmpty(snapshot)) {
+        return const HarryResult.ok(text: kHarryNoData, local: true);
+      }
       final reply = await client.greeting(snapshot);
-      questionsLeft = reply.questionsLeft ?? questionsLeft;
+      _heard(reply);
       if (reply.stopReason == 'refusal') {
         return const HarryResult.failed(HarryFailure.noAnswer);
       }
@@ -154,7 +223,16 @@ class HarryEngine {
   Future<List<HarryChatMeta>> pastChats() => HarryStore.listChats();
 
   /// Opens a saved chat. False if it is gone or unreadable.
+  ///
+  /// A chat whose answer is still on its way is the SAME chat, not a second
+  /// copy read off the disk: a copy would miss the answer when it lands and
+  /// then overwrite it with the next question.
   Future<bool> openChat(String id) async {
+    final live = _running;
+    if (live != null && live.id == id && live.epoch == HarryStore.epoch) {
+      _chat = live;
+      return true;
+    }
     final chat = await HarryStore.loadChat(id);
     if (chat == null) return false;
     _chat = chat;
@@ -184,6 +262,8 @@ class HarryEngine {
     // The chat this turn began in. "New chat" while it runs starts another;
     // this answer still lands, and is saved, in its own.
     final chat = _open;
+    _running = chat;
+    _runningQuestion = text.length > 60 ? '${text.substring(0, 60)}…' : text;
     final gen = _resetGen;
     final before = List<Map<String, dynamic>>.of(chat.history);
     final shown = chat.transcript.length;
@@ -197,14 +277,18 @@ class HarryEngine {
         ],
       });
       chat.transcript.add(HarryItem.user(text));
+      onChange?.call();
 
       final said = <String>[];
       final drawn = <HarryItem>[];
       var cutOff = false;
       for (var round = 1;; round++) {
         _fit(chat.history);
+        // Deleted while this was running: nothing more is sent for it.
+        if (chat.epoch != HarryStore.epoch) throw const _Deleted();
         final reply = await client.chat(chat.history);
-        questionsLeft = reply.questionsLeft ?? questionsLeft;
+        _heard(reply);
+        if (chat.epoch != HarryStore.epoch) throw const _Deleted();
         if (reply.stopReason == 'refusal') {
           // That exchange is not sent again. She still sees what she asked.
           chat.history = before;
@@ -252,12 +336,22 @@ class HarryEngine {
       if (cutOff) chat.transcript.add(HarryItem.note(kHarryCutOff));
       await _save(chat, text, gen);
       return const HarryResult.ok();
+    } on _Deleted {
+      // The chat is gone, and her question with it: nothing is handed back.
+      return const HarryResult.ok();
     } on HarryException catch (e) {
       chat.history = before;
       chat.transcript.removeRange(shown, chat.transcript.length);
       return HarryResult.failed(e.failure, restoreText: text);
+    } catch (_) {
+      // A reply shaped in a way nothing above expected. Same as no answer.
+      chat.history = before;
+      chat.transcript.removeRange(shown, chat.transcript.length);
+      return HarryResult.failed(HarryFailure.noAnswer, restoreText: text);
     } finally {
       _busy = false;
+      _running = null;
+      onChange?.call();
     }
   }
 
@@ -280,6 +374,7 @@ class HarryEngine {
           {'type': 'text', 'text': g.text},
         ],
       });
+    chat.transcript.add(HarryItem.greeting(g.text));
   }
 
   Future<void> _save(HarryChat chat, String question, int gen) async {

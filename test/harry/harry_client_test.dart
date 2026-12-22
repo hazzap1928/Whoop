@@ -48,9 +48,11 @@ void main() {
       expect(server.link.tokens, 0, reason: 'not even a sign-in');
     });
 
-    test('at launch: nothing outside lib/harry starts Harry', () {
-      // Stage 4 adds the one screen that does. Until then nothing in the app
-      // may build a client or an engine, so nothing can send at launch.
+    test('at launch: only the Today screen makes Harry, and it sends nothing',
+        () {
+      // Today is the one screen that builds a client and an engine, for the
+      // round Harry button. Building them contacts nothing (the test above);
+      // harry_sheet_test.dart shows Today itself stays silent until her tap.
       final starts = RegExp(r'\bHarry(Client|Engine)\(');
       final callers = [
         for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
@@ -59,7 +61,7 @@ void main() {
               starts.hasMatch(f.readAsStringSync()))
             f.path,
       ];
-      expect(callers, isEmpty);
+      expect(callers, ['lib/ui2/screens/home_screen.dart']);
       // And inside lib/harry nothing runs by itself: no timers, no listeners.
       for (final f in Directory('lib/harry').listSync().whereType<File>()) {
         final src = f.readAsStringSync();

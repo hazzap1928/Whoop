@@ -25,8 +25,9 @@ discovery lookup, and the OpenRouter sign-in. In an EmmaFit build (one given
 project through the one shared client in `backup/supabase_gateway.dart`: the
 opt-in private backup (`backup/`), and Harry, the AI coach (`harry/`): her
 messages plus allow-listed band data to the `harry` edge function, which
-calls Anthropic, sent only when a screen asks (she opens Harry or sends a
-message), never at launch, and never while `harry.enabled` is off.
+calls Anthropic, sent only when a screen asks (she opens Harry's sheet, which
+fetches the day's greeting once; sends a message; or taps a thumb), never at
+launch, and never while `harry.enabled` is off.
 Every network call must have its own paragraph in `PRIVACY.md`; a new one
 lands in the same change as its disclosure.
 
@@ -66,8 +67,12 @@ Line counts drift constantly; don't trust a number here, `wc -l` the file.
 - `notify/` — `notification_center.dart` is the **single emitter**;
   `fired_keys.dart` is the persistent fire-once guard.
 - `coach/` — read-only SQL over allow-listed `v_*` views behind a deny-list guard.
-- `harry/` — EmmaFit's AI coach engine (Settings page in
-  `ui2/profile/harry_settings.dart`; no chat UI yet): its own client and
+- `harry/` — EmmaFit's AI coach engine. Its screens are in `ui2/`: the
+  round button on Today and the chat sheet (`ui2/harry/harry_sheet.dart`),
+  the state that outlives the sheet (`ui2/harry/harry_session.dart`, made
+  once by `HomeScreen`), and the Settings page
+  (`ui2/profile/harry_settings.dart`). `harry/` itself holds nothing that
+  listens or runs by itself (a test keeps it so): its own client and
   Anthropic-format history, three read-only tools, and `harry_db.dart`, a
   narrower surface over the coach's SQL guard (five views, each shadowed by a
   TEMP view that lists its columns, keys and curves by name). Separate from

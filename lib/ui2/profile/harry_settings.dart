@@ -50,6 +50,29 @@ class HarrySettingsRow extends StatelessWidget {
   }
 }
 
+/// "Delete Harry's chats?" The one confirmation, used by this page and by
+/// the chat sheet's own "Delete chats". True when she chose Delete.
+Future<bool> confirmDeleteHarryChats(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      // Scrolls, so at large text the second paragraph is still readable.
+      scrollable: true,
+      title: const Text(HarrySettingsCopy.deleteTitle),
+      content: const Text(HarrySettingsCopy.deleteBody),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(d).pop(false),
+            child: const Text(HarrySettingsCopy.deleteKeep)),
+        TextButton(
+            onPressed: () => Navigator.of(d).pop(true),
+            child: const Text(HarrySettingsCopy.deleteConfirm)),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
 class HarrySettingsScreen extends StatefulWidget {
   const HarrySettingsScreen({super.key});
 
@@ -72,24 +95,7 @@ class _HarrySettingsScreenState extends State<HarrySettingsScreen> {
   }
 
   Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        // Scrolls, so at large text the second paragraph is still readable.
-        scrollable: true,
-        title: const Text(HarrySettingsCopy.deleteTitle),
-        content: const Text(HarrySettingsCopy.deleteBody),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(d).pop(false),
-              child: const Text(HarrySettingsCopy.deleteKeep)),
-          TextButton(
-              onPressed: () => Navigator.of(d).pop(true),
-              child: const Text(HarrySettingsCopy.deleteConfirm)),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    if (!await confirmDeleteHarryChats(context)) return;
     var left = 1;
     try {
       left = await HarryStore.deleteEverything();

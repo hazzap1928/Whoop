@@ -18,21 +18,26 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, ValueNotifier, visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../coach/coach_engine.dart' show ChartSpec;
 import '../sync/reset_gate.dart';
 
-enum HarryItemKind { user, harry, chart, note }
+enum HarryItemKind { user, harry, chart, note, greeting }
 
 /// One thing on the chat screen. `note` is a small grey line (cut off,
-/// can't help with that one).
+/// can't help with that one). `greeting` is the day's greeting a chat began
+/// with, as the server wrote it: the screen puts "Hey Emma, " in front.
 class HarryItem {
   HarryItem.user(String this.text) : kind = HarryItemKind.user, chart = null;
   HarryItem.harry(String this.text) : kind = HarryItemKind.harry, chart = null;
   HarryItem.note(String this.text) : kind = HarryItemKind.note, chart = null;
+  HarryItem.greeting(String this.text)
+      : kind = HarryItemKind.greeting,
+        chart = null;
   HarryItem.chart(ChartSpec this.chart)
       : kind = HarryItemKind.chart,
         text = null;
@@ -54,6 +59,8 @@ class HarryItem {
         return t is String ? HarryItem.harry(t) : null;
       case 'note':
         return t is String ? HarryItem.note(t) : null;
+      case 'greeting':
+        return t is String ? HarryItem.greeting(t) : null;
       case 'chart':
         final c = j['chart'] is Map
             ? ChartSpec.tryParse((j['chart'] as Map).cast<String, dynamic>())
@@ -136,6 +143,11 @@ class HarryStore {
   /// Moved on by every delete. See [HarryChat.epoch] and [saveGreeting].
   static int get epoch => _epoch;
   static int _epoch = 0;
+
+  /// Ticks the moment a delete begins, so an open chat screen can clear
+  /// itself at once instead of showing text that is being deleted.
+  static ValueListenable<int> get deletes => _deletes;
+  static final ValueNotifier<int> _deletes = ValueNotifier(0);
 
   static String? _excludedPath;
 
@@ -288,6 +300,7 @@ class HarryStore {
   /// it was written from. Returns how many files could not be deleted.
   static Future<int> deleteEverything() => _serial(() async {
         _epoch++;
+        _deletes.value = _epoch;
         final dir = Directory(
             '${(await getApplicationSupportDirectory()).path}/harry');
         if (!await dir.exists()) return 0;

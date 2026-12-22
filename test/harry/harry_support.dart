@@ -1,5 +1,6 @@
 // Shared fakes for Harry's tests. No real network: the "server" is a list of
 // scripted replies behind package:http's MockClient.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -69,6 +70,10 @@ class FakeServer {
   final FakeLink link = FakeLink();
   final List<String> log = [];
 
+  /// When set, every request waits here before it is answered: an answer
+  /// that is still on its way. Complete it to let them through.
+  Completer<void>? hold;
+
   List<Map<String, dynamic>> get bodies =>
       [for (final r in requests) jsonDecode(r.body) as Map<String, dynamic>];
 
@@ -80,6 +85,7 @@ class FakeServer {
     log: log.add,
     httpClient: MockClient((req) async {
       requests.add(req);
+      await hold?.future;
       final next = script.isEmpty ? reply([text('ok')], 'end_turn') : script.removeAt(0);
       if (next is http.Response) return next;
       throw next;

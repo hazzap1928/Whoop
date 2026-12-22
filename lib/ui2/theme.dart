@@ -211,6 +211,11 @@ class C {
   /// [accent].
   static const harry = Color(0xFF6FA8FF);
   static const harryWell = Color(0xFF1B2230);
+
+  /// Harry's sheet (10-Harry): the blue glow in its top-left corner, which
+  /// fades into the card colour, and the dark fill of the message box.
+  static const harryGlow = Color(0xFF26304A);
+  static const harryBox = Color(0xFF1A1418);
   static const indigo = sleep;
 
   /// Two light blues the ramps need and nothing else does: the light-sleep
@@ -594,6 +599,14 @@ class F {
       letterSpacing: -.3);
   static const hint = TextStyle(
       fontFamily: _f, fontFamilyFallback: _fb, fontSize: 12, height: 16 / 12);
+
+  /// Harry's greeting (10-Harry): the mock-up's 19 at 1.45.
+  static const lead = TextStyle(
+      fontFamily: _f,
+      fontFamilyFallback: _fb,
+      fontSize: 19,
+      height: 1.45,
+      letterSpacing: -.2);
   static const n22 = TextStyle(
       fontFamily: _num,
       fontFamilyFallback: _fb,
@@ -771,6 +784,20 @@ class Motion {
   }
 
   static const guidePlanInterval = Duration(milliseconds: 50);
+
+  /// One gentle pulse of Harry's mark while he is working on an answer. With
+  /// reduced motion the mark stays still at full strength.
+  static const harryPulse = Duration(milliseconds: 1400);
+  static void configureHarryPulse(AnimationController clock,
+      {required bool enabled}) {
+    clock.duration = harryPulse;
+    if (enabled) {
+      if (!clock.isAnimating) clock.repeat(reverse: true);
+    } else {
+      clock.stop();
+      clock.value = 0;
+    }
+  }
 
   /// The guide's auto-scroll to a target that is off screen (owner, round 4: ~600 ms,
   /// ease-in-out). Passed through [motion], so reduced motion jumps.
